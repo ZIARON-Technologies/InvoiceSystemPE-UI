@@ -1,0 +1,139 @@
+import {
+  HttpErrorResponse,
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { API } from '../../config/api.config';
+import { authInterceptor } from '../../interceptors/auth.interceptor';
+import { Sesion } from '../../models/sesion.model';
+import { AuthService, RUTAS_AUTH } from './auth.service';
+
+const sesion = (token: string): Sesion => ({
+  accessToken: token,
+  expiraEl: '2027-01-15T15:00:00Z',
+  usuario: {
+    idPublico: 'u1',
+    nombres: 'Wilmer',
+    apellidos: 'Gómez',
+    correo: 'w@e.pe',
+    correoConfirmado: false,
+    debeCambiarClave: false,
+  },
+  empresa: null,
+});
+
+describe('AuthService e interceptor', () => {
+  let auth: AuthService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    auth = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function entrar(token = 'token-1'): Promise<void> {
+    const promesa = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
+    http.expectOne(API.auth.iniciarSesion).flush(sesion(token));
+    await promesa;
+  }
+
+  it('guarda el token solo en memoria', async () => {
+    await entrar();
+
+    expect(auth.autenticado()).toBe(true);
+    expect(auth.token()).toBe('token-1');
+    expect(
+      JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
+    ).not.toContain('token-1');
+  });
+
+  it('restaura la sesión con la cookie y no falla si no hay ninguna', async () => {
+    const sinSesion = auth.restaurar();
+    http
+      .expectOne(API.auth.renovar)
+      .flush({ title: 'Tu sesión venció.' }, { status: 401, statusText: 'Unauthorized' });
+    await sinSesion;
+    expect(auth.autenticado()).toBe(false);
+
+    const conSesion = auth.restaurar();
+    http.expectOne(API.auth.renovar).flush(sesion('token-r'));
+    await conSesion;
+    expect(auth.token()).toBe('token-r');
+  });
+
+  it('agrega el token y, ante un 401, renueva una sola vez y repite la llamada', async () => {
+    await entrar();
+    const cliente = TestBed.inject(HttpClient);
+    const a = firstValueFrom(cliente.get(API.empresas));
+    const b = firstValueFrom(cliente.get(API.empresas));
+
+    const primeras = http.match(API.empresas);
+    expect(primeras.map((r) => r.request.headers.get('Authorization'))).toEqual([
+      'Bearer token-1',
+      'Bearer token-1',
+    ]);
+    primeras.forEach((r) => r.flush(null, { status: 401, statusText: 'Unauthorized' }));
+
+    http.expectOne(API.auth.renovar).flush(sesion('token-2'));
+    const repetidas = http.match(API.empresas);
+    expect(repetidas.map((r) => r.request.headers.get('Authorization'))).toEqual([
+      'Bearer token-2',
+      'Bearer token-2',
+    ]);
+    repetidas.forEach((r) => r.flush({ items: [], total: 0 }));
+
+    await expect(Promise.all([a, b])).resolves.toHaveLength(2);
+  });
+
+  it('si no se puede renovar, cierra la sesión con el aviso de sesión vencida', async () => {
+    await entrar();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.empresas));
+
+    http.expectOne(API.empresas).flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(API.auth.renovar).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.autenticado()).toBe(false);
+    expect(navegar).toHaveBeenCalledWith([RUTAS_AUTH.login]);
+    expect(auth.tomarMotivoSalida()).toBe('vencida');
+    expect(auth.tomarMotivoSalida()).toBeNull();
+  });
+
+  it('no envía el token a otros dominios', async () => {
+    await entrar();
+    void firstValueFrom(TestBed.inject(HttpClient).get('https://otro.pe/datos'));
+
+    expect(http.expectOne('https://otro.pe/datos').request.headers.has('Authorization')).toBe(
+      false,
+    );
+  });
+
+  it('al cerrar sesión avisa a la API y vuelve al inicio de sesión', async () => {
+    await entrar();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    auth.cerrarSesion();
+
+    http.expectOne(API.auth.cerrarSesion).flush(null, { status: 204, statusText: 'No Content' });
+    expect(auth.token()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith([RUTAS_AUTH.login]);
+    expect(auth.tomarMotivoSalida()).toBe('salida');
+  });
+});

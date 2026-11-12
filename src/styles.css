@@ -1,0 +1,2381 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   ESTILOS GLOBALES — InvoiceSystem (panel web de facturación electrónica)
+
+   Tailwind CSS v4 + tokens propios. Sigue el sistema de diseño de la web de ZIARON
+   (ziaron-website/DESIGN.md): base neutra, acento teal/cian y el degradado de marca
+   solo como detalle. Guía completa: docs/DISENO.md.
+
+   Reglas:
+   - Los colores se usan SIEMPRE por token (var(--…) o clases de Tailwind mapeadas en
+     @theme: bg-surface, text-muted, border-line…). Nunca un color fijo en un componente:
+     así funcionan solos el modo claro y el oscuro.
+   - El layout (brand, header, sidebar, contenido, footer, barra inferior) vive aquí, en la
+     sección 4; los componentes de layout solo ponen las clases.
+   - Clases propias con prefijo: .app-* (layout), .ui-* (componentes reutilizables) y
+     .auth-* (pantallas sin sesión: inicio de sesión, recuperar contraseña).
+
+   Índice
+     1. Tailwind y modo oscuro
+     2. Tokens ................ 2.1 marca · 2.2 modo claro · 2.3 modo oscuro · 2.4 medidas
+     3. Base .................. tipografía, foco, scroll
+     4. Layout ................ 4.1 estructura · 4.2 brand · 4.3 header · 4.4 selector de empresa
+                                4.5 sidebar · 4.6 menú (3 niveles) · 4.7 contenido · 4.8 footer
+                                4.9 barra inferior (celular) · 4.10 responsive
+     5. Componentes ........... tarjeta, botones, campos, avisos, estado SUNAT, ambiente,
+                                desplegable, tabla, indicador, notificaciones, lista desplegable,
+                                barra de tabla, buscador, botón de icono, etiqueta, vacío,
+                                paginación, lista en celular, modal, sugerencias, secreto
+     6. Pantallas sin sesión .. inicio de sesión y recuperar contraseña
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   1. TAILWIND Y MODO OSCURO
+   El modo oscuro se activa con la clase .dark en <html> (ThemeService), no con
+   prefers-color-scheme directo: así el usuario elige claro, oscuro o automático.
+   ══════════════════════════════════════════════════════════════════════════════ */
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   2. TOKENS
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 2.1 Marca (iguales en claro y oscuro) ─────────────────────────────────────
+   Paleta del isotipo de ZIARON. No se usa para pintar superficies: solo en el
+   degradado (línea superior, marca del producto, botón Emitir, barra destacada). */
+:root {
+  --z-violet: #8b5cf6;
+  --z-indigo: #6366f1;
+  --z-blue: #4f7fff;
+  --z-cyan: #06b6d4;
+  --z-cyan-light: #22d3ee;
+  /* Degradado para RELLENOS con texto blanco encima (botón Emitir, marca): tonos
+     profundos para que el texto se lea en ambos modos. */
+  --z-gradient-solid: linear-gradient(96deg, #7c3aed 0%, #3b63d9 48%, #0e7490 100%);
+}
+
+/* ── 2.2 Modo claro ───────────────────────────────────────────────────────────
+   Base neutra y luminosa; el color aparece solo donde hay una acción o un estado. */
+:root {
+  /* Degradado para LÍNEAS y TEXTO: en claro, tonos profundos para que se lea */
+  --z-gradient: linear-gradient(96deg, #7c3aed 0%, #3b63d9 48%, #0e7490 100%);
+
+  /* Superficies y texto */
+  --bg: #f6f8fb; /* fondo del contenido */
+  --surface: #ffffff; /* tarjetas, header, sidebar, desplegables */
+  --surface-2: #f1f4f8; /* cabecera de tablas, campos de búsqueda, hover */
+  --text: #0b1220;
+  --muted: #3f4856; /* textos secundarios */
+  --dim: #5d6675; /* textos de apoyo, placeholders (AA sobre blanco) */
+  --line: #e6e9ef; /* bordes suaves */
+  --line-strong: #cdd3dd; /* bordes de campos y botones */
+
+  /* Acción: teal de la web de ZIARON */
+  --primary: #0e7490;
+  --primary-hover: #0b5f77;
+  --on-primary: #ffffff;
+  --primary-soft: rgba(14, 116, 144, 0.08); /* fondo de la opción activa, chips */
+  --primary-border: rgba(14, 116, 144, 0.3);
+  --primary-text: #0e7490; /* enlaces y textos en color de acción */
+  --focus-ring: rgba(14, 116, 144, 0.28);
+
+  /* Header y sidebar */
+  --header-bg: rgba(255, 255, 255, 0.86); /* translúcido: el contenido se intuye al desplazar */
+  --side-bg: #ffffff;
+  --side-text: #3f4856;
+  --side-dim: #6b7482;
+  --side-border: #e6e9ef;
+  --side-hover: #f1f4f8;
+
+  /* Estados (SUNAT y avisos) */
+  --ok: #15803d;
+  --ok-bg: #e7f6ec;
+  --warn: #a8560a;
+  --warn-bg: #fdf3dc;
+  --err: #b91c1c;
+  --err-bg: #fdeaea;
+  --info: #0e7490;
+  --info-bg: #e3f4f8;
+
+  --shadow: 0 1px 2px rgba(11, 18, 32, 0.04), 0 8px 24px -16px rgba(11, 18, 32, 0.18);
+  --shadow-pop: 0 18px 44px -18px rgba(11, 18, 32, 0.32), 0 2px 6px rgba(11, 18, 32, 0.06);
+  --scrim: rgba(11, 18, 32, 0.45); /* fondo oscurecido detrás de paneles */
+}
+
+/* ── 2.3 Modo oscuro: casi negro y neutro (no azul), con el cian como acento ─── */
+.dark {
+  --z-gradient: linear-gradient(96deg, #8b5cf6 0%, #4f7fff 45%, #22d3ee 100%);
+
+  --bg: #080a0f;
+  --surface: #10141b;
+  --surface-2: #171c25;
+  --text: #f2f5f9;
+  --muted: #b4bcc8;
+  --dim: #8891a0;
+  --line: #1e242e;
+  --line-strong: #2d3542;
+
+  --primary: #22d3ee;
+  --primary-hover: #67e8f9;
+  --on-primary: #04222b;
+  --primary-soft: rgba(34, 211, 238, 0.1);
+  --primary-border: rgba(34, 211, 238, 0.3);
+  --primary-text: #5fdff2;
+  --focus-ring: rgba(34, 211, 238, 0.35);
+
+  --header-bg: rgba(12, 15, 21, 0.86);
+  --side-bg: #0c0f15;
+  --side-text: #b4bcc8;
+  --side-dim: #7d8695;
+  --side-border: #1b212a;
+  --side-hover: #151a22;
+
+  --ok: #4ade80;
+  --ok-bg: rgba(74, 222, 128, 0.11);
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.11);
+  --err: #f87171;
+  --err-bg: rgba(248, 113, 113, 0.11);
+  --info: #22d3ee;
+  --info-bg: rgba(34, 211, 238, 0.1);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 20px 48px -16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --scrim: rgba(0, 0, 0, 0.62);
+}
+
+/* ── 2.4 Medidas del layout ──────────────────────────────────────────────────── */
+:root {
+  --header-h: 4rem; /* 64px: header y brand miden lo mismo */
+  --sidebar-w: 17rem; /* 272px */
+  --sidebar-w-mini: 4.5rem; /* 72px: sidebar contraído (solo iconos) */
+  --sidebar-w-panel: min(19rem, 88vw); /* panel en tablet y celular */
+  --bottom-nav-h: 4.25rem; /* barra inferior en celular */
+  --radius: 0.875rem; /* tarjetas, paneles */
+  --radius-sm: 0.55rem; /* botones, campos, opciones del menú */
+}
+
+/* Tokens disponibles como clases de Tailwind: bg-surface, text-muted, border-line… */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-border: var(--primary-border);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif; /* títulos y cifras */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* texto */
+  --font-mono:
+    'JetBrains Mono', ui-monospace, monospace; /* RUC, números de comprobante, etiquetas */
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   3. BASE
+   ══════════════════════════════════════════════════════════════════════════════ */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.9rem; /* 14.4px: cómodo para leer todo el día */
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Foco visible solo con teclado, en todo control */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Iconos (app-icon): heredan color y no deforman el texto */
+.app-icon {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+/* Cifras alineadas en tablas y totales */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra de desplazamiento discreta (sidebar, tablas, desplegables) */
+.ui-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Icono que gira (cargando) */
+.ui-spin {
+  animation: ui-spin 0.8s linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   4. LAYOUT — misma estructura que peajes:
+      ┌────────┬───────────────────────────────┐
+      │ brand  │ header                        │
+      ├────────┼───────────────────────────────┤
+      │sidebar │ título ············ breadcrumb│
+      │buscador│ contenido (router-outlet)     │
+      │menú    ├───────────────────────────────┤
+      │        │ footer                        │
+      └────────┴───────────────────────────────┘
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 4.1 Estructura (main-layout) ──────────────────────────────────────────────
+   Grilla de 2 columnas: el sidebar ocupa toda la altura; header, contenido y
+   footer van a la derecha. .is-contraido reduce la primera columna a iconos. */
+.app-wrapper {
+  /* El fondo de la primera columna es el del sidebar: así se ve continuo hasta abajo
+     aunque el sidebar (sticky) mida lo que la ventana y la página sea más larga. */
+  --col-sidebar: var(--sidebar-w);
+  display: grid;
+  background: linear-gradient(
+    to right,
+    var(--side-bg) var(--col-sidebar),
+    var(--side-border) var(--col-sidebar),
+    var(--side-border) calc(var(--col-sidebar) + 1px),
+    var(--bg) calc(var(--col-sidebar) + 1px)
+  );
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--header-h) 1fr auto;
+  min-height: 100dvh;
+  transition: grid-template-columns 0.2s ease;
+}
+
+.app-wrapper.is-contraido {
+  --col-sidebar: var(--sidebar-w-mini);
+  grid-template-columns: var(--sidebar-w-mini) minmax(0, 1fr);
+}
+
+/* Línea superior con el degradado de la marca: la firma visual del producto.
+   Va fija arriba de toda la ventana (también en el inicio de sesión). */
+.app-topline {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 90;
+  height: 2px;
+  background: var(--z-gradient);
+  pointer-events: none;
+}
+
+/* Fondo oscurecido detrás del panel del menú (tablet y celular) */
+.app-scrim {
+  display: none;
+}
+
+/* ── 4.2 Brand (arriba del sidebar) ────────────────────────────────────────────
+   Marca del producto solo con tipografía: "Invoice" + "System" y debajo
+   "Facturación electrónica". El recuadro con el icono es lo que queda visible con
+   el sidebar contraído. No lleva el logo de ZIARON (solo la firma del footer). */
+.app-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  height: var(--header-h);
+  padding: 0 1rem;
+  overflow: hidden;
+  border-bottom: 1px solid var(--side-border);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-brand-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  color: #fff;
+  background: var(--z-gradient-solid);
+  box-shadow: 0 6px 14px -8px rgba(59, 99, 217, 0.9);
+}
+
+.app-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.app-brand-name {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+/* "System": más liviano y con el degradado de la marca */
+.app-brand-name em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--primary-text);
+  background: var(--z-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.app-brand-tagline {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--side-dim);
+}
+
+/* ── 4.3 Header ────────────────────────────────────────────────────────────────
+   Izquierda: botón del menú y empresa activa (el contexto de todo lo que se hace).
+   Derecha: Emitir (la acción principal, siempre a un clic), tema, pantalla completa
+   y usuario. Siempre visible arriba (sticky). */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--header-h);
+  padding: 0 1.25rem 0 0.85rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+/* Botón cuadrado del header (menú, tema, pantalla completa) */
+.app-header-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-header-btn:hover,
+.app-header-btn[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Separador vertical entre grupos del header */
+.app-header-sep {
+  flex: none;
+  width: 1px;
+  height: 1.6rem;
+  margin: 0 0.25rem;
+  background: var(--line);
+}
+
+/* Usuario: avatar con iniciales, nombre y rol */
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 0;
+  border-radius: 99px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-user:hover,
+.app-user[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+
+.app-user > .app-icon {
+  color: var(--dim);
+}
+
+.app-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--text);
+}
+
+.app-user-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.app-user-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.app-user-role {
+  font-size: 0.7rem;
+  color: var(--dim);
+}
+
+/* ── 4.4 Selector de empresa (company-switcher) ────────────────────────────────
+   Botón con la empresa activa; al abrirlo, un panel con buscador por RUC o razón
+   social. Sin escribir muestra las últimas usadas; al escribir, los resultados.
+   En celular el panel ocupa toda la pantalla. */
+.app-company-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.app-company {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 23rem;
+  min-width: 0;
+  padding: 0.35rem 0.6rem 0.35rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.app-company:hover,
+.app-company[aria-expanded='true'] {
+  border-color: var(--primary-border);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.app-company > .app-icon {
+  color: var(--dim);
+}
+
+/* Recuadro con las iniciales de la empresa (también en las opciones de la lista) */
+.app-company-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--primary-border);
+  border-radius: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+
+.app-company-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.app-company-name {
+  overflow: hidden;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-company-ruc {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--dim);
+}
+
+.app-company-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: 26rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: min(34rem, calc(100dvh - var(--header-h) - 1.5rem));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.app-company-panel-head {
+  display: none; /* solo en celular: título y botón cerrar */
+}
+
+.app-company-search {
+  position: relative;
+  flex: none;
+  padding: 0.75rem 0.75rem 0.5rem;
+}
+
+.app-company-search > .app-icon {
+  position: absolute;
+  top: 50%;
+  left: 1.55rem;
+  margin-top: 0.125rem;
+  color: var(--dim);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.app-company-search input {
+  width: 100%;
+  height: 2.6rem;
+  padding: 0 0.85rem 0 2.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+}
+
+.app-company-search input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.app-company-search input::placeholder {
+  color: var(--dim);
+}
+
+.app-company-caption {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.app-company-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.4rem 0.4rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.app-company-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* Opción señalada con el mouse o con las flechas del teclado */
+.app-company-option.is-senalada {
+  background: var(--surface-2);
+}
+
+.app-company-option .app-company-avatar {
+  border-color: var(--line);
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.app-company-option.is-actual .app-company-avatar {
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+
+.app-company-option > .app-icon {
+  color: var(--primary-text);
+}
+
+.app-company-rol {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+/* Coincidencia con lo escrito */
+.app-company-option .is-coincide {
+  font-weight: 700;
+  color: var(--primary-text);
+}
+
+.app-company-empty {
+  padding: 1.25rem 1rem 1.5rem;
+  color: var(--dim);
+  text-align: center;
+}
+
+.app-company-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.55rem 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+
+.app-company-foot kbd,
+.app-menu-search kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.3rem;
+  font: 500 0.64rem var(--font-mono);
+  color: var(--dim);
+  background: var(--surface);
+}
+
+/* ── 4.5 Sidebar ───────────────────────────────────────────────────────────────
+   Brand + buscador + menú. Ocupa toda la altura y se desplaza por dentro.
+   Contraído (escritorio): solo iconos; al pasar el mouse se despliega encima del
+   contenido sin mover el layout (como el modo "mini" de AdminLTE en peajes). */
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  grid-row: 1 / -1;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-w);
+  height: 100dvh;
+  border-right: 1px solid var(--side-border);
+  background: var(--side-bg);
+  transition:
+    width 0.2s ease,
+    transform 0.25s ease,
+    box-shadow 0.2s ease;
+}
+
+.app-sidebar-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.85rem 0.7rem 1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Buscador del menú (Ctrl + K) */
+.app-menu-search {
+  position: relative;
+  flex: none;
+  margin-bottom: 0.75rem;
+}
+
+.app-menu-search input {
+  width: 100%;
+  height: 2.4rem;
+  padding: 0 3.4rem 0 2.2rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.84rem;
+  color: var(--text);
+  background: var(--surface-2);
+  outline: none;
+}
+
+.app-menu-search input:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.app-menu-search input::placeholder {
+  color: var(--side-dim);
+}
+
+.app-menu-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  color: var(--side-dim);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.app-menu-search kbd {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  transform: translateY(-50%);
+}
+
+.app-menu-empty {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.82rem;
+  color: var(--side-dim);
+}
+
+/* ── Sidebar contraído (escritorio) ───────────────────────────────────────── */
+.is-contraido .app-sidebar:not(:hover) {
+  width: var(--sidebar-w-mini);
+}
+
+.is-contraido .app-sidebar:hover {
+  box-shadow: 16px 0 40px -20px rgba(0, 0, 0, 0.45);
+}
+
+.is-contraido
+  .app-sidebar:not(:hover)
+  :is(
+    .app-brand-text,
+    .app-menu-search,
+    .app-menu-label,
+    .app-menu-caret,
+    .app-menu-badge,
+    .app-menu-children
+  ) {
+  display: none;
+}
+
+.is-contraido .app-sidebar:not(:hover) .app-brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.is-contraido .app-sidebar:not(:hover) .app-menu-link {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* ── 4.6 Menú (hasta 3 niveles) ────────────────────────────────────────────────
+   Se lee como un árbol:
+   - Nivel 1 (sección): icono y texto en negrita; agrupa.
+   - Nivel 2 (pantalla o grupo): cuelga de una línea guía a la izquierda.
+   - Nivel 3 (pantalla dentro de un grupo): otra línea guía, sin icono.
+   La pantalla actual lleva fondo suave, texto en color de acción y una marca sobre
+   la línea guía; la sección y el grupo que la contienen, el icono en color de acción. */
+.app-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-menu-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.15rem 0 0.4rem 1.27rem; /* la guía baja desde el centro del icono del padre */
+  padding: 0 0 0 0.6rem;
+  border-left: 1px solid var(--side-border);
+  list-style: none;
+}
+
+.app-menu-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--side-text);
+  background: transparent;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.app-menu-link:hover {
+  color: var(--text);
+  background: var(--side-hover);
+}
+
+.app-menu-link > .app-icon:first-child {
+  color: var(--side-dim);
+}
+
+.app-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-menu-caret {
+  color: var(--side-dim);
+  transition: transform 0.2s ease;
+}
+
+.is-open > .app-menu-link .app-menu-caret {
+  transform: rotate(90deg);
+}
+
+.app-menu-badge {
+  padding: 0.05rem 0.45rem;
+  border-radius: 99px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+/* Nivel 1: sección */
+.app-menu-item.lvl-1 > .app-menu-link {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Nivel 3: sin icono, texto algo menor */
+.app-menu-item.lvl-3 > .app-menu-link {
+  min-height: 2.2rem;
+  font-size: 0.83rem;
+}
+
+/* Pantalla actual (en cualquier nivel) */
+.app-menu-item > .app-menu-link.is-active {
+  font-weight: 600;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+
+.app-menu-item > .app-menu-link.is-active > .app-icon:first-child {
+  color: var(--primary-text);
+}
+
+/* Marca de la pantalla actual sobre la línea guía */
+.app-menu-children > .app-menu-item > .app-menu-link.is-active::before {
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: calc(-0.6rem - 1.5px);
+  width: 2px;
+  border-radius: 2px;
+  content: '';
+  background: var(--primary);
+}
+
+/* Sección o grupo que contiene la pantalla actual (con el sidebar contraído es la pista
+   de dónde está el usuario) */
+.app-menu-item.contiene-activa > .app-menu-link > .app-icon:first-child {
+  color: var(--primary-text);
+}
+
+.app-menu-item.lvl-2.contiene-activa > .app-menu-link {
+  color: var(--text);
+}
+
+/* ── 4.7 Contenido (wrapper) ───────────────────────────────────────────────────
+   Título de la página a la izquierda y breadcrumb a la derecha (como peajes);
+   debajo, la pantalla. Los textos salen del menú (PageService). */
+.app-main {
+  grid-row: 2;
+  grid-column: 2;
+  min-width: 0;
+  padding: 1.5rem 1.75rem 2rem;
+}
+
+.app-content-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.app-page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.app-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--dim);
+  list-style: none;
+}
+
+.app-breadcrumb li + li::before {
+  margin-right: 0.4rem;
+  content: '/';
+  color: var(--line-strong);
+}
+
+.app-breadcrumb [aria-current] {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.app-breadcrumb a {
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.app-breadcrumb a:hover {
+  color: var(--primary-text);
+}
+
+/* ── 4.8 Footer ────────────────────────────────────────────────────────────────
+   Izquierda: producto, versión y ambiente de SUNAT. Derecha: la firma de ZIARON
+   (la única mención de la empresa en el producto). */
+.app-footer {
+  grid-row: 3;
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding: 0.9rem 1.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+
+.app-footer strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.app-footer-firma {
+  margin-left: auto;
+}
+
+/* "ZIARON Technologies" con el degradado de la marca */
+.app-firma-ziaron {
+  font-weight: 600;
+  color: var(--primary-text);
+  background: var(--z-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── 4.9 Barra inferior (solo celular) ─────────────────────────────────────────
+   Accesos rápidos con el botón Emitir al centro. Se oculta desde 768 px. */
+.app-bottom-nav {
+  display: none;
+}
+
+/* ── 4.10 Responsive ───────────────────────────────────────────────────────────
+   - Escritorio (≥ 992 px): todo lo anterior.
+   - Tablet y celular (< 992 px): una sola columna; el sidebar es un panel que se
+     abre sobre el contenido con fondo oscurecido.
+   - Celular (< 768 px): barra inferior; el header queda con menú, empresa y usuario;
+     el selector de empresa se abre a pantalla completa.
+   - Pantallas grandes (≥ 1920 px, 2K, 4K): se escala todo para que no se vea diminuto. */
+@media (max-width: 991.98px) {
+  .app-wrapper,
+  .app-wrapper.is-contraido {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--bg);
+  }
+
+  .app-header,
+  .app-main,
+  .app-footer {
+    grid-column: 1;
+  }
+
+  .app-sidebar,
+  .is-contraido .app-sidebar:not(:hover) {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: var(--sidebar-w-panel);
+    height: 100dvh;
+    transform: translateX(-102%);
+  }
+
+  .is-contraido
+    .app-sidebar:not(:hover)
+    :is(.app-brand-text, .app-menu-search, .app-menu-label, .app-menu-caret, .app-menu-badge) {
+    display: revert;
+  }
+
+  .is-contraido .app-sidebar:not(:hover) .app-menu-children {
+    display: flex;
+  }
+
+  .is-contraido .app-sidebar:not(:hover) .app-brand {
+    justify-content: flex-start;
+    padding: 0 1rem;
+  }
+
+  .is-contraido .app-sidebar:not(:hover) .app-menu-link {
+    justify-content: flex-start;
+    padding-inline: 0.65rem;
+  }
+
+  /* Opciones más altas: se tocan con el dedo */
+  .app-menu-link {
+    min-height: 2.75rem;
+  }
+
+  .app-menu-item.lvl-3 > .app-menu-link {
+    min-height: 2.6rem;
+  }
+
+  .is-panel-abierto .app-sidebar {
+    transform: translateX(0);
+    box-shadow: 24px 0 48px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  .is-panel-abierto .app-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: block;
+    background: var(--scrim);
+  }
+
+  .app-main {
+    padding: 1.15rem 1rem 1.5rem;
+  }
+
+  .app-footer {
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .app-header {
+    gap: 0.35rem;
+    padding: 0 0.6rem 0 0.4rem;
+    /* Sin desenfoque: con backdrop-filter el header pasaría a ser el marco del selector de
+       empresa (position: fixed) y este no podría ocupar toda la pantalla. */
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .app-header .hide-celular,
+  .app-user-text,
+  .app-user > .app-icon {
+    display: none;
+  }
+
+  .app-user {
+    padding: 0.2rem;
+  }
+
+  /* La empresa ocupa el espacio libre del header */
+  .app-company-wrap {
+    flex: 1;
+  }
+
+  .app-company {
+    max-width: none;
+  }
+
+  /* Selector de empresa a pantalla completa (el header sube para tapar la barra inferior) */
+  .app-header:has(.app-company-panel) {
+    z-index: 95;
+  }
+
+  .app-company-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app-company-panel-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--header-h);
+    padding: 0 0.5rem 0 1rem;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .app-company-search input {
+    height: 2.9rem;
+    font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
+  }
+
+  .app-company-option {
+    padding-block: 0.7rem;
+  }
+
+  .app-company-foot span.solo-teclado {
+    display: none;
+  }
+
+  .app-main {
+    padding-bottom: calc(var(--bottom-nav-h) + 1.25rem);
+  }
+
+  .app-footer {
+    padding-bottom: calc(var(--bottom-nav-h) + 0.9rem);
+  }
+
+  .app-footer-firma {
+    margin-left: 0;
+  }
+
+  .app-page-title {
+    font-size: 1.3rem;
+  }
+
+  .app-breadcrumb {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .app-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    height: var(--bottom-nav-h);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .app-bottom-nav a,
+  .app-bottom-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--dim);
+    background: none;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .app-bottom-nav .is-active {
+    color: var(--primary-text);
+  }
+
+  .app-bottom-nav-fab {
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    height: 3.1rem;
+    margin-top: -1.6rem;
+    border: 3px solid var(--surface);
+    border-radius: 1rem;
+    color: #fff;
+    background: var(--z-gradient-solid);
+    box-shadow: 0 10px 22px -10px rgba(59, 99, 217, 0.9);
+  }
+}
+
+/* Celulares muy angostos (320 px): el nombre de la empresa cede espacio */
+@media (max-width: 359.98px) {
+  .app-company > .app-company-avatar {
+    display: none;
+  }
+
+  .app-company {
+    padding-left: 0.6rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 20px;
+  }
+}
+
+@media (min-width: 3840px) {
+  html {
+    font-size: 28px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   5. COMPONENTES REUTILIZABLES (.ui-*)
+   ══════════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* Tarjeta: <section class="ui-card"> con .ui-card-header opcional */
+  .ui-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .ui-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.95rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .ui-card-subtitle {
+    font-size: 0.8rem;
+    color: var(--dim);
+  }
+
+  /* Botones: .ui-btn + variante (.ui-btn-primary, .ui-btn-brand, .ui-btn-ghost) y
+     tamaño (.ui-btn-sm, .ui-btn-lg). Uno solo principal por bloque. */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      filter 0.15s ease;
+  }
+
+  .ui-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .ui-btn-primary {
+    color: var(--on-primary);
+    background: var(--primary);
+  }
+
+  .ui-btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  /* Acción estrella (Emitir): con el degradado de la marca */
+  .ui-btn-brand {
+    color: #fff;
+    background: var(--z-gradient-solid);
+    box-shadow: 0 8px 18px -10px rgba(59, 99, 217, 0.9);
+  }
+
+  .ui-btn-brand:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  .ui-btn-ghost {
+    border-color: var(--line-strong);
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  .ui-btn-ghost:hover:not(:disabled) {
+    border-color: var(--primary-border);
+    background: var(--surface-2);
+  }
+
+  .ui-btn-sm {
+    height: 2.1rem;
+    padding: 0 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .ui-btn-lg {
+    height: 2.9rem;
+    padding: 0 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  /* Enlace de texto en color de acción */
+  .ui-link {
+    font-weight: 500;
+    color: var(--primary-text);
+    text-decoration: none;
+  }
+
+  .ui-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Campo de formulario:
+       <div class="ui-field">
+         <label class="ui-label" for="x">Correo</label>
+         <div class="ui-input-wrap"><app-icon …/><input id="x" class="ui-input" /></div>
+         <p class="ui-field-error">…</p>
+       </div> */
+  .ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .ui-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .ui-input-wrap {
+    position: relative;
+  }
+
+  /* Icono a la izquierda del campo */
+  .ui-input-wrap > .app-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.85rem;
+    color: var(--dim);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .ui-input {
+    width: 100%;
+    height: 2.9rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .ui-input-wrap > .app-icon + .ui-input {
+    padding-left: 2.6rem;
+  }
+
+  .ui-input::placeholder {
+    color: var(--dim);
+  }
+
+  .ui-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .ui-input.is-invalid {
+    border-color: var(--err);
+  }
+
+  /* Botón dentro del campo, a la derecha (ver u ocultar la contraseña) */
+  .ui-input-action {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 0.4rem;
+    color: var(--dim);
+    background: none;
+    transform: translateY(-50%);
+    cursor: pointer;
+  }
+
+  .ui-input-action:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .ui-field-error {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--err);
+  }
+
+  /* Reglas de la contraseña: se marcan en verde mientras se escribe (registro) */
+  .ui-reglas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.1rem 0 0;
+    padding: 0;
+    font-size: 0.8rem;
+    color: var(--dim);
+    list-style: none;
+  }
+
+  .ui-reglas li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .ui-reglas li.is-ok {
+    color: var(--ok);
+  }
+
+  /* Casilla con texto */
+  .ui-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .ui-check input {
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+
+  /* Aviso dentro de la página: .ui-alert + .is-info | .is-ok | .is-warn | .is-err */
+  .ui-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    color: var(--muted);
+    background: var(--surface-2);
+  }
+
+  .ui-alert > .app-icon {
+    margin-top: 0.1rem;
+  }
+
+  .ui-alert.is-info {
+    background: var(--info-bg);
+  }
+  .ui-alert.is-info > .app-icon {
+    color: var(--info);
+  }
+  .ui-alert.is-ok {
+    background: var(--ok-bg);
+  }
+  .ui-alert.is-ok > .app-icon {
+    color: var(--ok);
+  }
+  .ui-alert.is-warn {
+    background: var(--warn-bg);
+  }
+  .ui-alert.is-warn > .app-icon {
+    color: var(--warn);
+  }
+  .ui-alert.is-err {
+    background: var(--err-bg);
+  }
+  .ui-alert.is-err > .app-icon {
+    color: var(--err);
+  }
+
+  .ui-alert strong {
+    color: var(--text);
+  }
+
+  /* Estado del comprobante en SUNAT: .ui-status + .is-ok | .is-info | .is-warn | .is-err.
+     Mismos colores en todo el sistema: aceptado, con observaciones, pendiente, rechazado. */
+  .ui-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 99px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ui-status::before {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 99px;
+    content: '';
+    background: currentColor;
+  }
+
+  .ui-status.is-ok {
+    color: var(--ok);
+    background: var(--ok-bg);
+  }
+  .ui-status.is-info {
+    color: var(--info);
+    background: var(--info-bg);
+  }
+  .ui-status.is-warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+  }
+  .ui-status.is-err {
+    color: var(--err);
+    background: var(--err-bg);
+  }
+
+  /* Ambiente de SUNAT: BETA en ámbar, PRODUCCIÓN en verde. Siempre visible en el footer. */
+  .ui-env {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.12rem 0.55rem;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--warn);
+    background: var(--warn-bg);
+  }
+
+  .ui-env::before {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 99px;
+    content: '';
+    background: currentColor;
+  }
+
+  .ui-env.is-produccion {
+    color: var(--ok);
+    background: var(--ok-bg);
+  }
+
+  /* Desplegable (tema, usuario): posición absoluta bajo su botón */
+  .ui-dropdown {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 70;
+    min-width: 15.5rem;
+    padding: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .ui-dropdown-title {
+    padding: 0.45rem 0.65rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .ui-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    min-height: 2.4rem;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.86rem;
+    color: var(--text);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ui-dropdown-item > .app-icon:first-child {
+    color: var(--dim);
+  }
+
+  .ui-dropdown-item:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+
+  .ui-dropdown-item:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .ui-dropdown-item.is-selected,
+  .ui-dropdown-item.is-selected > .app-icon {
+    font-weight: 600;
+    color: var(--primary-text);
+  }
+
+  .ui-dropdown-divider {
+    height: 1px;
+    margin: 0.35rem 0;
+    background: var(--line);
+  }
+
+  /* Tabla: dentro de .ui-table-wrap para desplazarse en horizontal sin romper la página */
+  .ui-table-wrap {
+    overflow-x: auto;
+  }
+
+  .ui-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .ui-table th {
+    padding: 0.65rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--dim);
+    background: var(--surface-2);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .ui-table td {
+    padding: 0.8rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .ui-table tbody tr:hover td {
+    background: var(--surface-2);
+  }
+
+  .ui-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .ui-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Indicador (KPI): etiqueta, cifra grande y una nota; el icono va en un recuadro
+     con el color del dato (--kpi-color y --kpi-bg). */
+  .ui-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.05rem 1.15rem;
+  }
+
+  .ui-kpi-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.6rem;
+    color: var(--kpi-color, var(--primary-text));
+    background: var(--kpi-bg, var(--primary-soft));
+  }
+
+  .ui-kpi-value {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 4.8vw, 1.7rem); /* cabe "S/ 4,862.30" desde 320 px */
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Notificaciones (ToastService): abajo a la derecha; en celular, sobre la barra inferior */
+  .ui-toasts {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(24rem, calc(100vw - 2rem));
+    pointer-events: none;
+  }
+
+  .ui-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--primary);
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    pointer-events: auto;
+    animation: ui-toast-in 0.2s ease-out;
+  }
+
+  .ui-toast > .app-icon {
+    margin-top: 0.1rem;
+    color: var(--primary-text);
+  }
+
+  .ui-toast.is-ok {
+    border-left-color: var(--ok);
+  }
+  .ui-toast.is-ok > .app-icon {
+    color: var(--ok);
+  }
+  .ui-toast.is-err {
+    border-left-color: var(--err);
+  }
+  .ui-toast.is-err > .app-icon {
+    color: var(--err);
+  }
+
+  @keyframes ui-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .ui-toasts {
+      right: 1rem;
+      bottom: calc(var(--bottom-nav-h) + 0.75rem);
+    }
+  }
+
+  /* Lista desplegable nativa con el mismo aspecto que .ui-input */
+  .ui-select {
+    width: 100%;
+    height: 2.9rem;
+    padding: 0 2.4rem 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--surface)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238891a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 0.8rem center;
+    outline: none;
+    appearance: none;
+  }
+
+  .ui-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .ui-select.is-invalid {
+    border-color: var(--err);
+  }
+
+  /* Ayuda bajo un campo */
+  .ui-field-help {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--dim);
+  }
+
+  /* Barra sobre una tabla: buscador a la izquierda, acciones a la derecha */
+  .ui-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-search {
+    position: relative;
+    flex: 1 1 16rem;
+    max-width: 26rem;
+  }
+
+  .ui-search > .app-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.8rem;
+    color: var(--dim);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .ui-search input {
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.85rem 0 2.35rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+  }
+
+  .ui-search input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  /* Botón de solo icono (acciones de una fila) */
+  .ui-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border: 0;
+    border-radius: 0.45rem;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .ui-icon-btn:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .ui-icon-btn.is-danger:hover:not(:disabled) {
+    color: var(--err);
+    background: var(--err-bg);
+  }
+
+  .ui-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .ui-btn-danger {
+    color: #fff;
+    background: var(--err);
+  }
+
+  .ui-btn-danger:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  /* Etiqueta neutra (tipo de documento, perfil…) */
+  .ui-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  .ui-tag.is-primary {
+    border-color: var(--primary-border);
+    color: var(--primary-text);
+    background: var(--primary-soft);
+  }
+
+  /* Estado vacío (sin resultados, sin datos) */
+  .ui-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2.5rem 1.5rem;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  .ui-empty strong {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Paginación bajo una tabla */
+  .ui-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1.15rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.82rem;
+    color: var(--dim);
+  }
+
+  /* Lista de una tabla en celular: una tarjeta por fila */
+  .ui-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ui-list > li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-list > li:last-child {
+    border-bottom: 0;
+  }
+
+  /* Ventana modal (<dialog>, ModalComponent). En celular sube desde abajo a lo ancho. */
+  .ui-modal {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto; /* centrada (el reset de Tailwind quita el margen del <dialog>) */
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .ui-modal.is-lg {
+    width: min(44rem, calc(100vw - 2rem));
+  }
+
+  .ui-modal.is-sm {
+    width: min(26rem, calc(100vw - 2rem));
+  }
+
+  .ui-modal[open] {
+    display: flex;
+    flex-direction: column;
+    animation: ui-modal-in 0.18s ease-out;
+  }
+
+  .ui-modal::backdrop {
+    background: var(--scrim);
+  }
+
+  .ui-modal-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1.1rem 1.25rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-modal-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .ui-modal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 1.15rem 1.25rem;
+    overflow-y: auto;
+  }
+
+  .ui-modal-foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  @keyframes ui-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.98);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .ui-modal,
+    .ui-modal.is-lg,
+    .ui-modal.is-sm {
+      width: 100vw;
+      max-width: none;
+      max-height: 92dvh;
+      margin: auto 0 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .ui-modal-foot {
+      padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+      border-radius: 0;
+    }
+
+    .ui-modal-foot .ui-btn {
+      flex: 1;
+    }
+  }
+
+  /* Lista de sugerencias de un campo con búsqueda (UbigeoSelectComponent) */
+  .ui-suggest {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    left: 0;
+    z-index: 20;
+    max-height: 17rem;
+    margin: 0;
+    padding: 0.3rem;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    list-style: none;
+  }
+
+  .ui-suggest li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.4rem;
+    cursor: pointer;
+  }
+
+  .ui-suggest li.is-senalada {
+    background: var(--surface-2);
+  }
+
+  .ui-suggest li small {
+    font-size: 0.74rem;
+    color: var(--dim);
+  }
+
+  /* Valor secreto que se muestra una sola vez (contraseña temporal) */
+  .ui-secret {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px dashed var(--primary-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    letter-spacing: 0.06em;
+    background: var(--primary-soft);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   6. PANTALLAS SIN SESIÓN (.auth-*) — inicio de sesión y recuperar contraseña
+      ┌──────────────────────┬─────────────────────┐
+      │ panel de marca       │ formulario          │
+      │ (solo ≥ 1024 px)     │                     │
+      └──────────────────────┴─────────────────────┘
+   El panel de marca es siempre oscuro (en ambos modos), con la retícula de puntos y
+   el brillo de la web de ZIARON. En tablet y celular queda solo el formulario.
+   ══════════════════════════════════════════════════════════════════════════════ */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh; /* respaldo para navegadores sin dvh */
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.auth-aside {
+  display: none;
+}
+
+.auth-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem;
+}
+
+/* Barra superior del formulario: marca (en celular y tablet) y botón de tema */
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+.auth-top .app-brand {
+  height: auto;
+  padding: 0;
+  border: 0;
+}
+
+.auth-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  width: 100%;
+  max-width: 25rem;
+}
+
+.auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.auth-subtitle {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+.auth-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.8rem;
+  font-size: 0.76rem;
+  color: var(--dim);
+}
+
+@media (min-width: 1024px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .auth-main {
+    padding: 1.5rem 2.5rem;
+  }
+
+  /* La marca ya está en el panel de la izquierda */
+  .auth-top .app-brand {
+    visibility: hidden;
+  }
+
+  .auth-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.75rem 3.25rem;
+    overflow: hidden;
+    color: #f2f5f9;
+    background:
+      radial-gradient(circle at 88% 8%, rgba(79, 127, 255, 0.22), transparent 42%),
+      radial-gradient(circle at 12% 96%, rgba(34, 211, 238, 0.14), transparent 40%),
+      radial-gradient(rgba(129, 140, 248, 0.2) 1px, transparent 1px) 0 0 / 2.75rem 2.75rem,
+      #080a0f;
+  }
+
+  .auth-aside .app-brand {
+    height: auto;
+    padding: 0;
+    border: 0;
+    color: #f2f5f9;
+  }
+
+  /* Sobre el panel oscuro: degradado claro para "System" y gris claro para la bajada */
+  .auth-aside .app-brand-name em {
+    background: linear-gradient(96deg, #a78bfa 0%, #7da2ff 45%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  .auth-aside .app-brand-tagline,
+  .auth-aside-foot {
+    color: rgba(230, 237, 247, 0.6);
+  }
+
+  .auth-aside-title {
+    max-width: 30rem;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 2.9vw, 2.9rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+
+  .auth-aside-title em {
+    font-style: normal;
+    background: linear-gradient(96deg, #a78bfa 0%, #7da2ff 45%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .auth-aside-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    max-width: 30rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    color: rgba(230, 237, 247, 0.78);
+    list-style: none;
+  }
+
+  .auth-aside-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .auth-aside-list .app-icon {
+    margin-top: 0.15rem;
+    color: #22d3ee;
+  }
+
+  .auth-aside-foot {
+    font-size: 0.78rem;
+  }
+
+  .auth-aside-foot strong {
+    font-weight: 600;
+    color: #f2f5f9;
+  }
+}

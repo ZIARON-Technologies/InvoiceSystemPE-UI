@@ -1,0 +1,128 @@
+<button
+  type="button"
+  class="app-header-btn"
+  aria-label="Mostrar u ocultar el menú"
+  aria-controls="menu-principal"
+  (click)="layout.alternarSidebar()"
+>
+  <app-icon name="menu" [size]="21" />
+</button>
+
+<!-- Empresa activa, con buscador para cambiarla -->
+<app-company-switcher />
+
+<span class="flex-1 max-md:hidden"></span>
+
+<!-- La acción principal del sistema, siempre a un clic (en celular está en la barra inferior) -->
+@if (puedeEmitir()) {
+  <a routerLink="/ventas/emitir" class="ui-btn ui-btn-brand hide-celular">
+    <app-icon name="plus" [size]="17" [strokeWidth]="2.4" />
+    <span>Emitir<span class="max-lg:hidden">&nbsp;comprobante</span></span>
+  </a>
+
+  <span class="app-header-sep hide-celular" aria-hidden="true"></span>
+}
+
+<!-- Tema: claro, oscuro o automático -->
+<div class="relative hide-celular" data-desplegable>
+  <button
+    type="button"
+    class="app-header-btn"
+    aria-label="Cambiar el tema"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="abierto() === 'tema'"
+    (click)="alternar('tema', $event)"
+  >
+    <app-icon [name]="theme.esOscuro() ? 'moon' : 'sun'" [size]="19" />
+  </button>
+  @if (abierto() === 'tema') {
+    <div class="ui-dropdown" role="menu">
+      <div class="ui-dropdown-title">Tema</div>
+      @for (modo of modos; track modo.valor) {
+        <button
+          type="button"
+          role="menuitemradio"
+          class="ui-dropdown-item"
+          [class.is-selected]="theme.modo() === modo.valor"
+          [attr.aria-checked]="theme.modo() === modo.valor"
+          (click)="elegirTema(modo.valor)"
+        >
+          <app-icon [name]="modo.icono" [size]="17" />
+          <span class="flex-1">{{ modo.texto }}</span>
+          @if (theme.modo() === modo.valor) {
+            <app-icon name="check" [size]="16" />
+          }
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<!-- Pantalla completa -->
+<button
+  type="button"
+  class="app-header-btn hide-celular"
+  [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+  (click)="alternarPantallaCompleta()"
+>
+  <app-icon [name]="pantallaCompleta() ? 'minimize' : 'maximize'" [size]="18" />
+</button>
+
+<!-- Usuario -->
+<div class="relative" data-desplegable>
+  <button
+    type="button"
+    class="app-user"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="abierto() === 'usuario'"
+    [attr.aria-label]="'Menú de ' + session.nombreCompleto()"
+    (click)="alternar('usuario', $event)"
+  >
+    <span class="app-avatar" aria-hidden="true">{{ session.iniciales() }}</span>
+    <span class="app-user-text">
+      <span class="app-user-name">{{ session.nombreCompleto() }}</span>
+      <span class="app-user-role">{{ session.rolTexto() }}</span>
+    </span>
+    <app-icon name="chevron-down" [size]="15" />
+  </button>
+  @if (abierto() === 'usuario') {
+    <div class="ui-dropdown" role="menu">
+      <div class="px-2.5 py-2">
+        <div class="font-semibold">{{ session.nombreCompleto() }}</div>
+        <div class="truncate text-xs text-dim">{{ session.usuario()?.correo }}</div>
+      </div>
+      <div class="ui-dropdown-divider"></div>
+      <!-- En celular el tema se elige aquí (el botón del header se oculta) -->
+      <div class="md:hidden">
+        @for (modo of modos; track modo.valor) {
+          <button
+            type="button"
+            role="menuitemradio"
+            class="ui-dropdown-item"
+            [class.is-selected]="theme.modo() === modo.valor"
+            [attr.aria-checked]="theme.modo() === modo.valor"
+            (click)="elegirTema(modo.valor)"
+          >
+            <app-icon [name]="modo.icono" [size]="17" />
+            <span class="flex-1">Tema {{ modo.texto.toLowerCase() }}</span>
+            @if (theme.modo() === modo.valor) {
+              <app-icon name="check" [size]="16" />
+            }
+          </button>
+        }
+        <div class="ui-dropdown-divider"></div>
+      </div>
+      <a
+        routerLink="/perfil"
+        role="menuitem"
+        class="ui-dropdown-item no-underline"
+        (click)="abierto.set(null)"
+      >
+        <app-icon name="user" [size]="17" />Mi perfil
+      </a>
+      <button type="button" role="menuitem" class="ui-dropdown-item" (click)="cerrarSesion()">
+        <app-icon name="log-out" [size]="17" />Cerrar sesión
+      </button>
+    </div>
+  }
+</div>

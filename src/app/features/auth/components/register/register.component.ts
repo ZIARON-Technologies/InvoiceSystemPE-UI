@@ -1,0 +1,154 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
+import { ToastService } from '../../../../core/services/ui/toast.service';
+import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
+import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+
+type Campo = 'nombres' | 'apellidos' | 'correo' | 'clave' | 'confirmacion' | 'acepta';
+
+/** La contraseña cumple las reglas de la API (8 caracteres, una letra y un número). */
+function reglasClave(control: AbstractControl<string>): ValidationErrors | null {
+  return claveValida(control.value ?? '') ? null : { reglas: true };
+}
+
+/**
+ * Crear cuenta (/auth/register). Al registrarse se abre la sesión y se entra al panel.
+ * Pendiente (API): verificar el correo con un código o un enlace antes de activar la cuenta.
+ */
+@Component({
+  selector: 'app-register',
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  templateUrl: './register.component.html',
+  host: { class: 'auth-card' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RegisterComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly rutas = RUTAS_AUTH;
+  protected readonly reglas = REGLAS_CLAVE;
+  protected readonly verClave = signal(false);
+  protected readonly enviando = signal(false);
+  protected readonly enviado = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Errores por campo que devolvió la API (400). */
+  protected readonly erroresApi = signal<Record<string, string>>({});
+  /** El correo ya tiene una cuenta (409): se ofrece iniciar sesión o recuperar la contraseña. */
+  protected readonly correoRegistrado = signal(false);
+
+  protected readonly form = this.fb.nonNullable.group({
+    nombres: ['', [Validators.required, Validators.maxLength(80)]],
+    apellidos: ['', [Validators.required, Validators.maxLength(80)]],
+    correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    clave: ['', [Validators.required, reglasClave]],
+    confirmacion: ['', Validators.required],
+    acepta: [false, Validators.requiredTrue],
+  });
+
+  private readonly clave = toSignal(this.form.controls.clave.valueChanges, { initialValue: '' });
+  protected readonly cumplidas = computed(() => this.reglas.map((r) => r.cumple(this.clave())));
+
+  protected mostrarError(campo: Campo): boolean {
+    const control = this.form.controls[campo];
+    const local = control.invalid && (control.touched || this.enviado());
+    return local || !!this.erroresApi()[campo] || (campo === 'confirmacion' && this.noCoincide());
+  }
+
+  protected noCoincide(): boolean {
+    const { clave, confirmacion } = this.form.controls;
+    return (
+      confirmacion.value !== '' &&
+      clave.value !== confirmacion.value &&
+      (confirmacion.touched || this.enviado())
+    );
+  }
+
+  protected mensaje(campo: Campo): string {
+    const api = this.erroresApi()[campo];
+    if (api) {
+      return api;
+    }
+    const control = this.form.controls[campo];
+    switch (campo) {
+      case 'nombres':
+        return control.hasError('required') ? 'Escribe tus nombres.' : 'Máximo 80 caracteres.';
+      case 'apellidos':
+        return control.hasError('required') ? 'Escribe tus apellidos.' : 'Máximo 80 caracteres.';
+      case 'correo':
+        return control.hasError('required')
+          ? 'Escribe tu correo.'
+          : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe';
+      case 'clave':
+        return control.hasError('required')
+          ? 'Crea una contraseña.'
+          : 'La contraseña aún no cumple las reglas de abajo.';
+      case 'confirmacion':
+        return control.hasError('required')
+          ? 'Vuelve a escribir la contraseña.'
+          : 'Las contraseñas no coinciden.';
+      case 'acepta':
+        return 'Para crear la cuenta debes aceptar los términos.';
+    }
+  }
+
+  /** Al corregir un campo, se quita el error que había devuelto la API. */
+  protected limpiarErrorApi(campo: Campo): void {
+    if (this.erroresApi()[campo]) {
+      this.erroresApi.update(({ [campo]: _, ...resto }) => resto);
+    }
+    if (campo === 'correo') {
+      this.correoRegistrado.set(false);
+    }
+  }
+
+  protected registrar(): void {
+    this.enviado.set(true);
+    this.error.set(null);
+    this.correoRegistrado.set(false);
+    if (this.form.invalid || this.noCoincide() || this.enviando()) {
+      return;
+    }
+    const { nombres, apellidos, correo, clave } = this.form.getRawValue();
+    this.enviando.set(true);
+    this.auth
+      .registrar({
+        nombres: nombres.trim(),
+        apellidos: apellidos.trim(),
+        correo: correo.trim(),
+        clave,
+      })
+      .subscribe({
+        next: (sesion) => {
+          this.toast.mostrar(`¡Bienvenido, ${sesion.usuario.nombres}! Tu cuenta está lista.`, 'ok');
+          void this.router.navigateByUrl('/inicio');
+        },
+        error: (error: unknown) => {
+          this.enviando.set(false);
+          const porCampo = erroresPorCampo(error);
+          if (Object.keys(porCampo).length > 0) {
+            this.erroresApi.set(porCampo);
+            return;
+          }
+          if ((error as { status?: number }).status === 409) {
+            this.correoRegistrado.set(true);
+            return;
+          }
+          this.error.set(mensajeDeError(error));
+        },
+      });
+  }
+}

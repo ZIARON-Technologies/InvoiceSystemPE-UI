@@ -23,6 +23,8 @@ export const API = {
     usuarios: `${base}seguridad/usuarios`,
   },
   clientes: `${base}clientes`,
+  series: `${base}series`,
+  seriesTiposDocumento: `${base}series/tipos-documento`,
 } as const;
 
 /** Rutas de autenticación: el interceptor no intenta renovar la sesión cuando una de ellas responde 401. */

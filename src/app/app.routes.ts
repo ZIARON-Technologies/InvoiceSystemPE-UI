@@ -75,7 +75,11 @@ export const routes: Routes = [
       {
         path: 'configuracion',
         children: [
-          { path: 'series', ...pendiente('Etapa 2', PERMISOS.empresaEditar) },
+          {
+            path: 'series',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            loadComponent: () => import('./features/series/components/series/series.component').then((m) => m.SeriesComponent),
+          },
           { path: 'certificado', ...pendiente('Etapa 2', PERMISOS.empresaEditar) },
           { path: 'plan', ...pendiente('Etapa 6', PERMISOS.empresaEditar) },
         ],

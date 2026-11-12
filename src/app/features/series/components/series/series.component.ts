@@ -1,0 +1,114 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
+
+import { DatosSerie, Serie, TipoSerie } from '../../../../core/models/serie.model';
+import { SeriesApi } from '../../../../core/services/api/series.api';
+import { ToastService } from '../../../../core/services/ui/toast.service';
+import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { aplicarErroresApi, errorCampo } from '../../../../core/utils/formularios';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+
+@Component({
+  selector: 'app-series',
+  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  templateUrl: './series.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SeriesComponent {
+  private readonly api = inject(SeriesApi);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly series = signal<Serie[]>([]);
+  protected readonly tipos = signal<TipoSerie[]>([]);
+  protected readonly cargando = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly abierto = signal(false);
+  protected readonly guardando = signal(false);
+  protected readonly enviado = signal(false);
+  protected readonly form = this.fb.nonNullable.group({
+    tipoDocumento: ['', Validators.required],
+    codigo: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{4}$/)]],
+    ultimoNumero: [0, [Validators.required, Validators.min(0), Validators.max(99999998)]],
+  });
+
+  constructor() {
+    this.recargar();
+  }
+
+  protected recargar(): void {
+    this.cargando.set(true);
+    this.error.set(null);
+    this.api.listar().subscribe({
+      next: (series) => {
+        this.series.set(series);
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.error.set(mensajeDeError(error, 'No pudimos cargar las series.'));
+        this.cargando.set(false);
+      },
+    });
+    this.api.tiposDocumento().subscribe({ next: (tipos) => this.tipos.set(tipos) });
+  }
+
+  protected abrir(): void {
+    this.form.reset({ tipoDocumento: '', codigo: '', ultimoNumero: 0 });
+    this.enviado.set(false);
+    this.abierto.set(true);
+  }
+
+  protected guardar(): void {
+    this.enviado.set(true);
+    if (this.form.invalid || this.guardando()) return;
+    const valor = this.form.getRawValue();
+    const datos: DatosSerie = { ...valor, codigo: valor.codigo.trim().toUpperCase() };
+    this.guardando.set(true);
+    this.api.crear(datos).subscribe({
+      next: (serie) => {
+        this.guardando.set(false);
+        this.abierto.set(false);
+        this.toast.mostrar(
+          `Serie ${serie.codigo} creada. El próximo número será ${serie.siguienteNumero}.`,
+          'ok',
+        );
+        this.recargar();
+      },
+      error: (error: unknown) => {
+        this.guardando.set(false);
+        if (!aplicarErroresApi(this.form, error)) this.toast.mostrar(mensajeDeError(error), 'err');
+      },
+    });
+  }
+
+  protected alternar(serie: Serie): void {
+    this.api.cambiarEstado(serie, !serie.activo).subscribe({
+      next: (actualizada) => {
+        this.series.update((items) =>
+          items.map((s) =>
+            s.codigo === actualizada.codigo && s.tipoDocumento === actualizada.tipoDocumento
+              ? actualizada
+              : s,
+          ),
+        );
+        this.toast.mostrar(
+          actualizada.activo
+            ? `Serie ${actualizada.codigo} activada.`
+            : `Serie ${actualizada.codigo} desactivada.`,
+          'ok',
+        );
+      },
+      error: (error: unknown) => this.toast.mostrar(mensajeDeError(error), 'err'),
+    });
+  }
+
+  protected errorCampo(nombre: 'tipoDocumento' | 'codigo' | 'ultimoNumero'): string | null {
+    return errorCampo(this.form.controls[nombre], this.enviado(), {
+      required: 'Este dato es obligatorio.',
+      pattern: 'Escribe cuatro letras o números.',
+      min: 'Debe ser 0 o mayor.',
+      max: 'El número es demasiado alto.',
+    });
+  }
+}

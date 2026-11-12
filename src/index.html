@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>InvoiceSystem</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Facturación electrónica SUNAT: facturas, boletas y notas para varias empresas."
+    />
+    <meta name="theme-color" content="#0e7490" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <!-- Aplica el tema guardado antes de que cargue Angular (evita el parpadeo claro → oscuro).
+         Misma lógica que core/services/ui/theme.service.ts. -->
+    <script>
+      try {
+        var t = localStorage.getItem('isp-tema');
+        var oscuro =
+          t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (oscuro) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

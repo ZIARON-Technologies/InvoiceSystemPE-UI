@@ -1,0 +1,178 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { DatosEmpresa, EmpresaDetalle, Ubigeo } from '../../../../core/models/empresa.model';
+import { EmpresasApi } from '../../../../core/services/api/empresas.api';
+import { AuthService } from '../../../../core/services/auth/auth.service';
+import { ToastService } from '../../../../core/services/ui/toast.service';
+import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
+import { rucValido } from '../../../../core/utils/ruc';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
+
+type Campo = keyof DatosEmpresa;
+
+/**
+ * Registrar una empresa (/empresas/nueva) o editar la empresa activa (/configuracion/empresa).
+ * Al registrarla, la sesión pasa a esa empresa. El certificado digital y el usuario SOL se configuran
+ * aparte (Etapa 2).
+ */
+@Component({
+  selector: 'app-empresa-form',
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, UbigeoSelectComponent],
+  templateUrl: './empresa-form.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EmpresaFormComponent implements OnInit {
+  private readonly api = inject(EmpresasApi);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  /** De la ruta (`data.modo`). */
+  readonly modo = input<'registrar' | 'editar'>('registrar');
+
+  protected readonly cargando = signal(false);
+  protected readonly guardando = signal(false);
+  protected readonly enviado = signal(false);
+  protected readonly empresa = signal<EmpresaDetalle | null>(null);
+  protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
+  protected readonly errorGeneral = signal<string | null>(null);
+
+  protected readonly form = this.fb.nonNullable.group({
+    ruc: [
+      '',
+      [Validators.required, (c: { value: string }) => (rucValido(c.value) ? null : { ruc: true })],
+    ],
+    razonSocial: ['', [Validators.required, Validators.maxLength(200)]],
+    nombreComercial: ['', Validators.maxLength(200)],
+    direccion: ['', [Validators.required, Validators.maxLength(250)]],
+    urbanizacion: ['', Validators.maxLength(100)],
+    ubigeo: ['', Validators.required],
+    correo: ['', [Validators.email, Validators.maxLength(254)]],
+    telefono: ['', Validators.pattern(/^\+?[0-9 ()-]{6,20}$/)],
+  });
+
+  ngOnInit(): void {
+    if (this.modo() === 'editar') {
+      this.form.controls.ruc.disable();
+      this.cargando.set(true);
+      this.api.obtenerActual().subscribe({
+        next: (empresa) => this.cargar(empresa),
+        error: (error: unknown) => {
+          this.cargando.set(false);
+          this.errorGeneral.set(
+            mensajeDeError(error, 'No pudimos cargar los datos de la empresa.'),
+          );
+        },
+      });
+    }
+  }
+
+  protected error(campo: Campo): string | null {
+    return errorCampo(this.form.controls[campo], this.enviado(), MENSAJES[campo]);
+  }
+
+  protected soloDigitos(event: Event): void {
+    const campo = event.target as HTMLInputElement;
+    const limpio = campo.value.replace(/\D/g, '').slice(0, 11);
+    if (limpio !== campo.value) {
+      this.form.controls.ruc.setValue(limpio);
+    }
+  }
+
+  protected async guardar(): Promise<void> {
+    this.enviado.set(true);
+    this.errorGeneral.set(null);
+    if (this.form.invalid || this.guardando()) {
+      document.querySelector<HTMLElement>('.ui-input.is-invalid, .ui-input.ng-invalid')?.focus();
+      return;
+    }
+    const v = this.form.getRawValue();
+    const datos: DatosEmpresa = {
+      ruc: v.ruc,
+      razonSocial: v.razonSocial.trim(),
+      nombreComercial: textoONull(v.nombreComercial),
+      direccion: v.direccion.trim(),
+      urbanizacion: textoONull(v.urbanizacion),
+      ubigeo: v.ubigeo,
+      correo: textoONull(v.correo),
+      telefono: textoONull(v.telefono),
+    };
+
+    this.guardando.set(true);
+    try {
+      if (this.modo() === 'registrar') {
+        const empresa = await firstValueFrom(this.api.registrar(datos));
+        // La sesión pasa a la empresa nueva (el token lleva su perfil Administrador).
+        await firstValueFrom(this.auth.cambiarEmpresa(empresa.idPublico));
+        this.toast.mostrar(
+          `Listo: ${empresa.razonSocial} quedó registrada y ya trabajas con ella`,
+          'ok',
+        );
+        void this.router.navigateByUrl('/inicio');
+      } else {
+        const empresa = await firstValueFrom(this.api.actualizarActual(datos));
+        // Renueva la sesión para que el header muestre el nombre actualizado.
+        await firstValueFrom(this.auth.renovar());
+        this.cargar(empresa);
+        this.toast.mostrar('Guardamos los datos de la empresa.', 'ok');
+      }
+    } catch (error) {
+      if (!aplicarErroresApi(this.form, error)) {
+        this.errorGeneral.set(mensajeDeError(error));
+      }
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  private cargar(empresa: EmpresaDetalle): void {
+    this.empresa.set(empresa);
+    this.ubigeoInicial.set({
+      codigo: empresa.ubigeo,
+      departamento: empresa.departamento,
+      provincia: empresa.provincia,
+      distrito: empresa.distrito,
+    });
+    this.form.reset({
+      ruc: empresa.ruc,
+      razonSocial: empresa.razonSocial,
+      nombreComercial: empresa.nombreComercial ?? '',
+      direccion: empresa.direccion,
+      urbanizacion: empresa.urbanizacion ?? '',
+      ubigeo: empresa.ubigeo,
+      correo: empresa.correo ?? '',
+      telefono: empresa.telefono ?? '',
+    });
+    this.enviado.set(false);
+    this.cargando.set(false);
+  }
+}
+
+const MENSAJES: Record<Campo, Record<string, string>> = {
+  ruc: {
+    required: 'Escribe el RUC.',
+    ruc: 'El RUC debe tener 11 dígitos válidos (empieza con 10, 15, 16, 17 o 20).',
+  },
+  razonSocial: {
+    required: 'Escribe la razón social, como figura en SUNAT.',
+    maxlength: 'Máximo 200 caracteres.',
+  },
+  nombreComercial: { maxlength: 'Máximo 200 caracteres.' },
+  direccion: {
+    required: 'Escribe la dirección del domicilio fiscal.',
+    maxlength: 'Máximo 250 caracteres.',
+  },
+  urbanizacion: { maxlength: 'Máximo 100 caracteres.' },
+  ubigeo: { required: 'Elige el distrito del domicilio fiscal.' },
+  correo: {
+    email: 'Escribe un correo válido. Ejemplo: ventas@empresa.pe',
+    maxlength: 'Máximo 254 caracteres.',
+  },
+  telefono: { pattern: 'Escribe solo números (puede empezar con +).' },
+};

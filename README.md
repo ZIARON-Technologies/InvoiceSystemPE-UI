@@ -1,2 +1,123 @@
 # InvoiceSystemPE-UI
-InvoiceSystemPE-UI es el frontend en Angular, diseñado para interactuar de manera intuitiva con el backend. Permite a los usuarios gestionar facturas electrónicas, consultar el estado de las transacciones y realizar tareas administrativas de forma eficiente y amigable.
+
+Frontend en Angular del sistema de **facturación electrónica SUNAT (Perú)**: panel web multiempresa para
+emitir facturas, boletas y notas, consultar su estado en SUNAT y administrar clientes, productos, series y
+usuarios. Consume la API del repo `InvoiceSystemPE-API`.
+
+> Plan del producto y cronograma: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+
+## Estado
+
+| Parte | Estado |
+|---|---|
+| Layout (brand, header, sidebar con buscador y 3 niveles, contenido, footer), modo claro y oscuro, responsive | Hecho |
+| Crear cuenta (`/auth/register`), iniciar sesión (`/auth/login`), cerrar sesión, rutas protegidas | Hecho, **conectado a la API** |
+| Recuperar contraseña (`/auth/recovery`) | Pantalla hecha; el envío del correo está pendiente en la API |
+| Selector de empresa con buscador por RUC o razón social, y "Registrar empresa" | Hecho, conectado a la API |
+| Registrar empresa (`/empresas/nueva`) y Datos de la empresa (`/configuracion/empresa`), con buscador de distrito (ubigeo) | Hecho |
+| Seguridad: Usuarios (`/seguridad/usuarios`) y Perfiles y permisos (`/seguridad/perfiles`) | Hecho |
+| Menú, botones y pantallas según los permisos del perfil | Hecho |
+| Mi perfil (`/perfil`) y cambio de contraseña; cambio obligatorio de contraseña temporal (`/auth/change-password`) | Hecho |
+| Clientes (`/catalogos/clientes`) | Hecho |
+| Panel principal | Indicadores con **datos de ejemplo** (aún no hay comprobantes en la API); sin empresa, invita a registrar la primera |
+| Resto de pantallas del menú | Página "en construcción" (Etapas 2, 5 y 6) |
+| Verificación del correo | Pendiente (necesita el servicio de correo de la API) |
+
+## Requisitos
+
+- Node.js 24 o superior (Angular CLI 22 exige 22.22.3+, 24.15+ o 26+)
+- Angular CLI 22: `npm install -g @angular/cli`
+
+## Comandos
+
+```bash
+npm install
+ng serve          # http://localhost:4200
+ng build          # producción, en dist/
+ng test           # pruebas (Vitest)
+```
+
+**Para iniciar sesión hace falta la API corriendo** (`InvoiceSystemPE-API`, perfil `https`, en
+`https://localhost:7176`). `ng serve` reenvía todo lo que empieza con `/api` a esa dirección
+(`proxy.conf.json`): así la app y la API comparten origen y la cookie de sesión funciona. La primera vez,
+crea tu usuario en **Crea tu cuenta**.
+
+## Tecnología
+
+| Qué | Con qué |
+|---|---|
+| Framework | Angular 22: componentes standalone, signals, sin zone.js, OnPush |
+| Estilos | Tailwind CSS v4 + tokens propios en `src/styles.css` (sin Bootstrap ni AdminLTE) |
+| Iconos | Lucide, como SVG en línea (`<app-icon name="house" />`) |
+| Tipografías | Space Grotesk (títulos), Inter (texto), JetBrains Mono (números de comprobante y RUC) |
+| Pruebas | Vitest + jsdom |
+
+Peso inicial de la app: unos 390 KB sin comprimir (101 KB transferidos).
+
+## Arquitectura
+
+Misma organización que el frontend de Liquidación de Peajes:
+
+```
+src/app/
+  core/                     → lo que se usa en toda la app (una sola instancia)
+    config/                 → menú lateral (única fuente de títulos y breadcrumb), rutas de la API, nombre del producto
+    models/                 → sesión, permisos, empresa, perfil, seguridad, cliente; ui/ (MenuItem, Breadcrumb)
+    services/auth/          → AuthService (sesión en memoria, renovación) y AuthApi (llamadas a /api/auth)
+    services/api/           → servicios HTTP por entidad (EmpresasApi, PerfilApi, SeguridadApi, ClientesApi)
+    services/ui/            → tema, layout, título y breadcrumb, datos de sesión, avisos, confirmaciones
+    guards/                 → authGuard (sesión), invitadoGuard, permisoGuard(permiso), cambioClaveGuard
+    interceptors/           → token en cada llamada a la API; ante un 401 renueva una vez y repite
+    utils/                  → menú (filtro y permisos), formularios, errores de la API, RUC, reglas de contraseña
+  layout/                   → main-layout, header, company-switcher, sidebar, footer, bottom-nav
+  features/                 → una carpeta por módulo
+    auth/                   → /auth/login, /auth/register, /auth/recovery, /auth/change-password
+    dashboard/              → panel principal
+    perfil/                 → Mi perfil
+    empresas/               → registrar empresa y datos de la empresa activa
+    seguridad/              → usuarios y perfiles
+    catalogos/              → clientes (productos en la Etapa 5)
+    <modulo>/<modulo>.routes.ts
+    <modulo>/components/<pantalla>/
+  shared/components/        → icon, brand, toasts, modal, confirm, ubigeo-select, page-placeholder
+src/environments/           → URL de la API (/api/), versión, ambiente de SUNAT
+proxy.conf.json             → en desarrollo, /api → https://localhost:7176
+docs/DISENO.md              → paleta, tokens, layout, responsive y clases de estilo
+tools/generar-iconos.mjs    → genera el set de iconos usados
+```
+
+**Cómo se conecta con la API:** las pantallas no llaman a `HttpClient` directo; usan un servicio por entidad
+(`AuthApi`, `EmpresasApi`) con las rutas de `core/config/api.config.ts`. El token de acceso dura 15 minutos y
+vive solo en memoria; el de refresco va en una cookie HttpOnly que el navegador envía solo a `/api/auth`. Al
+recargar la página, la app recupera la sesión con esa cookie.
+
+Faltan, para la Etapa 5: selectores de fecha y la tabla de comprobantes (con filtros y exportación).
+
+## Layout
+
+```
+┌────────┬───────────────────────────────┐
+│ brand  │ ☰ empresa ▾      Emitir ☼ ⛶ 👤│
+├────────┼───────────────────────────────┤
+│buscador│ título ············ breadcrumb│
+│menú    │ contenido                     │
+│(árbol) ├───────────────────────────────┤
+│        │ footer                        │
+└────────┴───────────────────────────────┘
+```
+
+- **Escritorio (≥ 992 px):** sidebar fijo; el botón ☰ lo contrae a iconos (se despliega al pasar el mouse).
+- **Tablet y celular (< 992 px):** el sidebar es un panel que se abre sobre el contenido.
+- **Celular (< 768 px):** barra inferior con Inicio, Comprobantes, **Emitir**, Clientes y Menú; el selector
+  de empresa se abre a pantalla completa.
+
+Detalle de colores, medidas y clases: `docs/DISENO.md`.
+
+## Flujo de ramas
+
+`feature/*` → PR → `develop` → PR → `main`. `main` no recibe cambios hasta que el frontend esté estable para
+probar lo implementado. El CI (`.github/workflows/ci.yml`) compila y prueba cada PR.
+
+---
+
+Desarrollado por ZIARON Technologies.

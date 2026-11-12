@@ -1,0 +1,311 @@
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por RUC, DNI o nombre…"
+        aria-label="Buscar clientes"
+        [value]="buscar()"
+        (input)="alBuscar($event)"
+      />
+    </label>
+    <label class="ui-check">
+      <input type="checkbox" [checked]="incluirInactivos()" (change)="alternarInactivos($event)" />
+      Ver desactivados
+    </label>
+    <span class="flex-1 max-sm:hidden"></span>
+    @if (puedeEditar()) {
+      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="abrir(null)">
+        <app-icon name="user-plus" [size]="17" />Nuevo cliente
+      </button>
+    }
+  </div>
+
+  @if (errorCarga(); as mensaje) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ mensaje }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (pagina(); as p) {
+    @if (p.items.length === 0) {
+      <div class="ui-empty">
+        <app-icon name="users" [size]="28" />
+        @if (buscar()) {
+          <strong>Sin resultados</strong>
+          No hay clientes que coincidan con «{{ buscar() }}».
+        } @else {
+          <strong>Aún no tienes clientes</strong>
+          Regístralos aquí o al emitir tu primera factura.
+          @if (puedeEditar()) {
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="abrir(null)">
+              <app-icon name="plus" [size]="15" />Registrar cliente
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Tabla (tablet y escritorio) -->
+      <div class="ui-table-wrap max-md:hidden" [class.opacity-60]="cargando()">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre o razón social</th>
+              <th>Contacto</th>
+              <th>Estado</th>
+              @if (puedeEditar()) {
+                <th class="w-24"><span class="sr-only">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of p.items; track c.idPublico) {
+              <tr [class.opacity-60]="!c.activo">
+                <td class="whitespace-nowrap">
+                  <span class="ui-tag mr-1.5">{{ tipoCorto[c.tipoDocumento] }}</span>
+                  <span class="font-mono text-[0.82rem]">{{ c.numeroDocumento }}</span>
+                </td>
+                <td>
+                  <div class="font-medium">{{ c.nombre }}</div>
+                  @if (c.direccion) {
+                    <div class="max-w-md truncate text-xs text-dim">{{ c.direccion }}</div>
+                  }
+                </td>
+                <td class="text-[0.82rem]">
+                  <div class="truncate">{{ c.correo ?? '—' }}</div>
+                  @if (c.telefono) {
+                    <div class="text-xs text-dim">{{ c.telefono }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="ui-status" [class.is-ok]="c.activo" [class.is-err]="!c.activo">
+                    {{ c.activo ? 'Activo' : 'Desactivado' }}
+                  </span>
+                </td>
+                @if (puedeEditar()) {
+                  <td class="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      class="ui-icon-btn"
+                      title="Editar"
+                      [attr.aria-label]="'Editar a ' + c.nombre"
+                      (click)="abrir(c)"
+                    >
+                      <app-icon name="pencil" [size]="17" />
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-icon-btn"
+                      [class.is-danger]="c.activo"
+                      [title]="c.activo ? 'Desactivar' : 'Activar'"
+                      [attr.aria-label]="(c.activo ? 'Desactivar a ' : 'Activar a ') + c.nombre"
+                      (click)="cambiarEstado(c)"
+                    >
+                      <app-icon [name]="c.activo ? 'ban' : 'rotate-ccw'" [size]="17" />
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Lista (celular) -->
+      <ul class="ui-list md:hidden" [class.opacity-60]="cargando()">
+        @for (c of p.items; track c.idPublico) {
+          <li [class.opacity-60]="!c.activo">
+            <div class="min-w-0 flex-1">
+              <div class="truncate font-medium">{{ c.nombre }}</div>
+              <div class="mt-0.5 flex items-center gap-1.5 text-xs text-dim">
+                <span class="ui-tag">{{ tipoCorto[c.tipoDocumento] }}</span>
+                <span class="font-mono">{{ c.numeroDocumento }}</span>
+                @if (!c.activo) {
+                  <span class="ui-status is-err">Desactivado</span>
+                }
+              </div>
+            </div>
+            @if (puedeEditar()) {
+              <button
+                type="button"
+                class="ui-icon-btn"
+                [attr.aria-label]="'Editar a ' + c.nombre"
+                (click)="abrir(c)"
+              >
+                <app-icon name="pencil" [size]="18" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (totalPaginas() > 1 || p.total > 0) {
+        <div class="ui-pager">
+          <span>{{ rango() }}</span>
+          @if (totalPaginas() > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="p.numeroPagina <= 1"
+                (click)="irA(p.numeroPagina - 1)"
+              >
+                <app-icon name="chevron-left" [size]="16" />Anterior
+              </button>
+              <span class="px-2">Página {{ p.numeroPagina }} de {{ totalPaginas() }}</span>
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="p.numeroPagina >= totalPaginas()"
+                (click)="irA(p.numeroPagina + 1)"
+              >
+                Siguiente<app-icon name="chevron-right" [size]="16" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando clientes…
+    </div>
+  }
+</section>
+
+<app-modal
+  [(abierto)]="abierto"
+  [titulo]="editando() ? 'Editar cliente' : 'Nuevo cliente'"
+  subtitulo="Sus datos salen en las facturas y boletas que le emitas."
+>
+  <form
+    id="form-cliente"
+    class="flex flex-col gap-4"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="guardar()"
+  >
+    <div class="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+      <div class="ui-field">
+        <label class="ui-label" for="cli-tipo">Documento</label>
+        <select id="cli-tipo" class="ui-select" formControlName="tipoDocumento">
+          @for (t of tipos; track t.codigo) {
+            <option [value]="t.codigo">{{ t.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="cli-numero">Número</label>
+        <input
+          id="cli-numero"
+          class="ui-input font-mono tracking-wide"
+          formControlName="numeroDocumento"
+          autocomplete="off"
+          [attr.inputmode]="
+            esRuc() || form.controls.tipoDocumento.value === '1' ? 'numeric' : 'text'
+          "
+          [placeholder]="
+            esRuc() ? '20123456789' : form.controls.tipoDocumento.value === '1' ? '45678901' : ''
+          "
+          [class.is-invalid]="errorNumero()"
+        />
+        @if (errorNumero(); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="cli-nombre">{{
+        esRuc() ? 'Razón social' : 'Nombres y apellidos'
+      }}</label>
+      <input
+        id="cli-nombre"
+        class="ui-input"
+        formControlName="nombre"
+        autocomplete="off"
+        [class.is-invalid]="error('nombre')"
+      />
+      @if (error('nombre'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="cli-direccion"
+        >Dirección <span class="font-normal text-dim">(opcional)</span></label
+      >
+      <input
+        id="cli-direccion"
+        class="ui-input"
+        formControlName="direccion"
+        autocomplete="off"
+        [class.is-invalid]="error('direccion')"
+      />
+      @if (error('direccion'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="ui-field">
+        <label class="ui-label" for="cli-correo"
+          >Correo <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="cli-correo"
+          type="email"
+          class="ui-input"
+          formControlName="correo"
+          autocomplete="off"
+          [class.is-invalid]="error('correo')"
+        />
+        @if (error('correo'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        } @else {
+          <p class="ui-field-help">Para enviarle sus comprobantes.</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="cli-telefono"
+          >Teléfono <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="cli-telefono"
+          type="tel"
+          class="ui-input"
+          formControlName="telefono"
+          autocomplete="off"
+          [class.is-invalid]="error('telefono')"
+        />
+        @if (error('telefono'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+
+    @if (errorGeneral(); as mensaje) {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="17" />{{ mensaje }}
+      </div>
+    }
+  </form>
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cancelar</button>
+    <button
+      type="submit"
+      form="form-cliente"
+      class="ui-btn ui-btn-primary"
+      [disabled]="guardando()"
+    >
+      @if (guardando()) {
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+      } @else {
+        {{ editando() ? 'Guardar cambios' : 'Registrar cliente' }}
+      }
+    </button>
+  </ng-container>
+</app-modal>

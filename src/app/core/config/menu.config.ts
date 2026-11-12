@@ -1,0 +1,166 @@
+import { PERMISOS } from '../models/permisos';
+import { MenuItem } from '../models/ui/menu.model';
+
+/**
+ * Menú lateral (hasta 3 niveles, ver `MenuItem`). Es la única fuente de los textos:
+ * el título de cada página y el breadcrumb se arman a partir de aquí (`PageService`).
+ * Toda ruta nueva se registra aquí y en el archivo de rutas de su feature, con el mismo permiso.
+ */
+export const MENU: MenuItem[] = [
+  {
+    id: 'panel',
+    label: 'Panel principal',
+    icon: 'layout-dashboard',
+    children: [{ id: 'inicio', label: 'Inicio', icon: 'house', route: '/inicio' }],
+  },
+  {
+    id: 'ventas',
+    label: 'Ventas',
+    icon: 'shopping-cart',
+    children: [
+      {
+        id: 'emitir',
+        label: 'Emitir comprobante',
+        icon: 'file-plus-2',
+        route: '/ventas/emitir',
+        permiso: PERMISOS.comprobantesEmitir,
+      },
+      {
+        id: 'comprobantes',
+        label: 'Comprobantes',
+        icon: 'files',
+        children: [
+          {
+            id: 'facturas',
+            label: 'Facturas',
+            route: '/ventas/comprobantes/facturas',
+            permiso: PERMISOS.comprobantesVer,
+          },
+          {
+            id: 'boletas',
+            label: 'Boletas de venta',
+            route: '/ventas/comprobantes/boletas',
+            permiso: PERMISOS.comprobantesVer,
+          },
+          {
+            id: 'notas-credito',
+            label: 'Notas de crédito',
+            route: '/ventas/comprobantes/notas-credito',
+            permiso: PERMISOS.comprobantesVer,
+          },
+          {
+            id: 'notas-debito',
+            label: 'Notas de débito',
+            route: '/ventas/comprobantes/notas-debito',
+            permiso: PERMISOS.comprobantesVer,
+          },
+        ],
+      },
+      {
+        id: 'resumenes',
+        label: 'Resúmenes y bajas',
+        icon: 'archive',
+        route: '/ventas/resumenes',
+        permiso: PERMISOS.comprobantesAnular,
+      },
+    ],
+  },
+  {
+    id: 'catalogos',
+    label: 'Catálogos',
+    icon: 'book-open',
+    children: [
+      {
+        id: 'clientes',
+        label: 'Clientes',
+        icon: 'users',
+        route: '/catalogos/clientes',
+        permiso: PERMISOS.clientesVer,
+      },
+      {
+        id: 'productos',
+        label: 'Productos',
+        icon: 'package',
+        route: '/catalogos/productos',
+        permiso: PERMISOS.productosVer,
+      },
+    ],
+  },
+  {
+    id: 'reportes',
+    label: 'Reportes',
+    icon: 'chart-column',
+    children: [
+      {
+        id: 'ventas-periodo',
+        label: 'Ventas por período',
+        icon: 'chart-column',
+        route: '/reportes/ventas',
+        permiso: PERMISOS.reportesVer,
+      },
+      {
+        id: 'registro-ventas',
+        label: 'Registro de ventas',
+        icon: 'file-spreadsheet',
+        route: '/reportes/registro-ventas',
+        permiso: PERMISOS.reportesVer,
+      },
+    ],
+  },
+  {
+    id: 'configuracion',
+    label: 'Configuración',
+    icon: 'settings',
+    children: [
+      {
+        id: 'empresa',
+        label: 'Datos de la empresa',
+        icon: 'building-2',
+        route: '/configuracion/empresa',
+        permiso: PERMISOS.empresaEditar,
+      },
+      {
+        id: 'series',
+        label: 'Series y numeración',
+        icon: 'list-ordered',
+        route: '/configuracion/series',
+        permiso: PERMISOS.empresaEditar,
+      },
+      {
+        id: 'certificado',
+        label: 'Certificado digital',
+        icon: 'shield-check',
+        route: '/configuracion/certificado',
+        permiso: PERMISOS.empresaEditar,
+      },
+      {
+        id: 'plan',
+        label: 'Plan y facturación',
+        icon: 'credit-card',
+        route: '/configuracion/plan',
+        permiso: PERMISOS.empresaEditar,
+      },
+    ],
+  },
+  {
+    id: 'seguridad',
+    label: 'Seguridad',
+    icon: 'shield',
+    children: [
+      {
+        id: 'usuarios',
+        label: 'Usuarios',
+        icon: 'user-cog',
+        route: '/seguridad/usuarios',
+        permiso: PERMISOS.seguridadAdministrar,
+      },
+      {
+        id: 'perfiles',
+        label: 'Perfiles y permisos',
+        icon: 'list-checks',
+        route: '/seguridad/perfiles',
+        permiso: PERMISOS.seguridadAdministrar,
+      },
+    ],
+  },
+];

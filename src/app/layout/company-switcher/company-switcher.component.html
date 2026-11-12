@@ -1,0 +1,148 @@
+<!-- Empresa activa: todo lo que se emite y consulta es de esta empresa -->
+<button
+  #boton
+  type="button"
+  class="app-company"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-label]="
+    session.empresaActiva()
+      ? 'Empresa activa: ' + session.empresaActiva()?.razonSocial + '. Cambiar de empresa'
+      : 'Aún no tienes empresas'
+  "
+  (click)="alternar()"
+>
+  @if (session.empresaActiva(); as empresa) {
+    <span class="app-company-avatar" aria-hidden="true">{{ session.inicialesEmpresa() }}</span>
+    <span class="app-company-text">
+      <span class="app-company-name">{{ empresa.razonSocial }}</span>
+      <span class="app-company-ruc">RUC {{ empresa.ruc }}</span>
+    </span>
+  } @else {
+    <span class="app-company-avatar" aria-hidden="true"
+      ><app-icon name="building-2" [size]="16"
+    /></span>
+    <span class="app-company-text">
+      <span class="app-company-name">Sin empresa</span>
+      <span class="app-company-ruc">Aún no tienes empresas</span>
+    </span>
+  }
+  <app-icon name="chevrons-up-down" [size]="15" />
+</button>
+
+@if (abierto()) {
+  <div class="app-company-panel" role="dialog" aria-label="Cambiar de empresa">
+    <!-- Solo en celular (pantalla completa) -->
+    <div class="app-company-panel-head">
+      <span class="flex-1">Cambiar de empresa</span>
+      <button type="button" class="app-header-btn" aria-label="Cerrar" (click)="cerrar()">
+        <app-icon name="x" [size]="20" />
+      </button>
+    </div>
+
+    <div class="app-company-search">
+      <app-icon
+        [name]="buscando() ? 'loader-circle' : 'search'"
+        [size]="17"
+        [class.ui-spin]="buscando()"
+      />
+      <input
+        #campo
+        type="text"
+        inputmode="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="lista-empresas"
+        aria-expanded="true"
+        aria-label="Buscar empresa por RUC o razón social"
+        placeholder="Buscar por RUC o razón social…"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [attr.aria-activedescendant]="resultado().items.length ? 'empresa-' + senalada() : null"
+        [value]="consulta()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+      />
+    </div>
+
+    <div class="app-company-caption">
+      @if (hayConsulta()) {
+        <app-icon name="search" [size]="12" />
+        {{ resultado().total }} {{ resultado().total === 1 ? 'coincidencia' : 'coincidencias' }}
+      } @else {
+        <app-icon name="history" [size]="12" />
+        Usadas recientemente
+      }
+    </div>
+
+    <ul class="app-company-list ui-scroll" id="lista-empresas" role="listbox">
+      @for (empresa of resultado().items; track empresa.idPublico; let i = $index) {
+        @let actual = empresa.idPublico === session.empresaActiva()?.idPublico;
+        <li
+          role="option"
+          class="app-company-option"
+          [id]="'empresa-' + i"
+          [class.is-senalada]="i === senalada()"
+          [class.is-actual]="actual"
+          [attr.aria-selected]="actual"
+          (mouseenter)="senalada.set(i)"
+          (click)="elegir(empresa)"
+        >
+          <span class="app-company-avatar" aria-hidden="true">{{
+            iniciales(empresa.razonSocial)
+          }}</span>
+          <span class="app-company-text">
+            <span class="app-company-name">
+              @for (trozo of resaltar(empresa.razonSocial, consulta()); track $index) {
+                <span [class.is-coincide]="trozo.coincide">{{ trozo.texto }}</span>
+              }
+            </span>
+            <span class="app-company-ruc">
+              RUC
+              @for (trozo of resaltar(empresa.ruc, consulta()); track $index) {
+                <span [class.is-coincide]="trozo.coincide">{{ trozo.texto }}</span>
+              }
+            </span>
+          </span>
+          @if (actual) {
+            <app-icon name="check" [size]="17" />
+          } @else {
+            <span class="app-company-rol">{{ empresa.perfil }}</span>
+          }
+        </li>
+      } @empty {
+        @if (!buscando()) {
+          <li class="app-company-empty" role="presentation">
+            @if (hayConsulta()) {
+              No hay empresas que coincidan con «{{ consulta().trim() }}».<br />
+              Prueba con el RUC o con otra parte del nombre.
+            } @else {
+              Aún no tienes empresas.<br />
+              Registra la tuya con el enlace de abajo.
+            }
+          </li>
+        }
+      }
+    </ul>
+
+    <div class="app-company-foot">
+      <a
+        routerLink="/empresas/nueva"
+        class="ui-link inline-flex items-center gap-1 font-semibold"
+        (click)="cerrar(false)"
+      >
+        <app-icon name="plus" [size]="14" />Registrar empresa
+      </a>
+      @if (hayMas()) {
+        <span>
+          Mostrando {{ resultado().items.length }} de {{ resultado().total }}.
+          {{ hayConsulta() ? 'Sigue escribiendo para afinar.' : 'Escribe para buscar las demás.' }}
+        </span>
+      }
+      <span class="solo-teclado ml-auto"
+        ><kbd>↑</kbd> <kbd>↓</kbd> moverse · <kbd>Enter</kbd> elegir</span
+      >
+    </div>
+  </div>
+}

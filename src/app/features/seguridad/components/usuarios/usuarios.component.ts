@@ -1,0 +1,210 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+
+import { PerfilAcceso, UsuarioEmpresa } from '../../../../core/models/seguridad.model';
+import { SeguridadApi } from '../../../../core/services/api/seguridad.api';
+import { SessionService } from '../../../../core/services/ui/session.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
+import { ToastService } from '../../../../core/services/ui/toast.service';
+import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
+import { iniciales } from '../../../../core/utils/texto';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+
+/**
+ * Usuarios con acceso a la empresa activa. Se agregan por correo: si la persona ya tiene cuenta recibe
+ * el acceso al instante; si no, se crea con una contraseña temporal que se muestra una sola vez.
+ * Nadie cambia ni quita su propio acceso, y la empresa conserva siempre un administrador activo (la API
+ * lo controla).
+ */
+@Component({
+  selector: 'app-usuarios',
+  imports: [ReactiveFormsModule, DatePipe, RouterLink, IconComponent, ModalComponent],
+  templateUrl: './usuarios.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class UsuariosComponent {
+  private readonly api = inject(SeguridadApi);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly fb = inject(FormBuilder);
+  protected readonly session = inject(SessionService);
+
+  protected readonly usuarios = signal<UsuarioEmpresa[]>([]);
+  protected readonly perfiles = signal<PerfilAcceso[]>([]);
+  protected readonly cargando = signal(true);
+  protected readonly errorCarga = signal<string | null>(null);
+  protected readonly activos = computed(() => this.usuarios().filter((u) => u.activo).length);
+
+  protected readonly iniciales = (u: UsuarioEmpresa) => iniciales(`${u.nombres} ${u.apellidos}`);
+
+  // Agregar
+  protected readonly agregando = signal(false);
+  protected readonly guardandoNuevo = signal(false);
+  protected readonly enviadoNuevo = signal(false);
+  protected readonly nuevo = this.fb.nonNullable.group({
+    correo: ['', [Validators.required, Validators.email]],
+    perfilIdPublico: ['', Validators.required],
+    nombres: ['', Validators.maxLength(80)],
+    apellidos: ['', Validators.maxLength(80)],
+  });
+  /** La API avisó que el correo aún no tiene cuenta: se piden nombres y apellidos. */
+  protected readonly pideNombres = signal(false);
+  protected readonly claveTemporal = signal<{ correo: string; clave: string } | null>(null);
+
+  // Editar
+  protected readonly editando = signal<UsuarioEmpresa | null>(null);
+  protected readonly guardandoAcceso = signal(false);
+  protected readonly acceso = this.fb.nonNullable.group({
+    perfilIdPublico: ['', Validators.required],
+    activo: [true],
+  });
+
+  constructor() {
+    this.cargar();
+  }
+
+  protected cargar(): void {
+    this.cargando.set(true);
+    this.errorCarga.set(null);
+    forkJoin({ usuarios: this.api.usuarios(), perfiles: this.api.perfiles() }).subscribe({
+      next: ({ usuarios, perfiles }) => {
+        this.usuarios.set(usuarios);
+        this.perfiles.set(perfiles);
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.errorCarga.set(mensajeDeError(error, 'No pudimos cargar los usuarios.'));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  protected abrirNuevo(): void {
+    const emisor = this.perfiles().find((p) => p.nombre === 'Emisor') ?? this.perfiles()[0];
+    this.nuevo.reset({
+      correo: '',
+      perfilIdPublico: emisor?.idPublico ?? '',
+      nombres: '',
+      apellidos: '',
+    });
+    this.enviadoNuevo.set(false);
+    this.pideNombres.set(false);
+    this.agregando.set(true);
+  }
+
+  protected errorNuevo(
+    campo: 'correo' | 'perfilIdPublico' | 'nombres' | 'apellidos',
+  ): string | null {
+    return errorCampo(this.nuevo.controls[campo], this.enviadoNuevo(), {
+      required: campo === 'correo' ? 'Escribe el correo de la persona.' : 'Elige un perfil.',
+      email: 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe',
+      maxlength: 'Máximo 80 caracteres.',
+    });
+  }
+
+  protected agregar(): void {
+    this.enviadoNuevo.set(true);
+    if (this.nuevo.invalid || this.guardandoNuevo()) {
+      return;
+    }
+    const v = this.nuevo.getRawValue();
+    this.guardandoNuevo.set(true);
+    this.api
+      .agregarUsuario({
+        correo: v.correo.trim(),
+        perfilIdPublico: v.perfilIdPublico,
+        nombres: textoONull(v.nombres),
+        apellidos: textoONull(v.apellidos),
+      })
+      .subscribe({
+        next: ({ usuario, claveTemporal }) => {
+          this.guardandoNuevo.set(false);
+          this.agregando.set(false);
+          this.usuarios.update((lista) =>
+            [...lista, usuario].sort((a, b) => a.nombres.localeCompare(b.nombres)),
+          );
+          if (claveTemporal) {
+            this.claveTemporal.set({ correo: usuario.correo, clave: claveTemporal });
+          } else {
+            this.toast.mostrar(`Listo: ${usuario.nombres} ya tiene acceso a la empresa.`, 'ok');
+          }
+        },
+        error: (error: unknown) => {
+          this.guardandoNuevo.set(false);
+          if (aplicarErroresApi(this.nuevo, error)) {
+            // Si faltan nombres o apellidos es porque el correo aún no tiene cuenta.
+            this.pideNombres.set(this.nuevo.controls.nombres.hasError('api') || this.pideNombres());
+            return;
+          }
+          this.toast.mostrar(mensajeDeError(error), 'err');
+        },
+      });
+  }
+
+  protected async copiarClave(): Promise<void> {
+    const dato = this.claveTemporal();
+    if (!dato) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(dato.clave);
+      this.toast.mostrar('Copiamos la contraseña temporal.', 'ok');
+    } catch {
+      this.toast.mostrar('No se pudo copiar. Selecciónala y cópiala a mano.', 'err');
+    }
+  }
+
+  protected abrirEdicion(usuario: UsuarioEmpresa): void {
+    this.acceso.reset({ perfilIdPublico: usuario.perfil.idPublico, activo: usuario.activo });
+    this.editando.set(usuario);
+  }
+
+  protected guardarAcceso(): void {
+    const usuario = this.editando();
+    if (!usuario || this.guardandoAcceso()) {
+      return;
+    }
+    this.guardandoAcceso.set(true);
+    this.api.actualizarAcceso(usuario.idPublico, this.acceso.getRawValue()).subscribe({
+      next: (actualizado) => {
+        this.guardandoAcceso.set(false);
+        this.editando.set(null);
+        this.usuarios.update((lista) =>
+          lista.map((u) => (u.idPublico === actualizado.idPublico ? actualizado : u)),
+        );
+        this.toast.mostrar(
+          `Acceso actualizado: ${actualizado.nombres} ${actualizado.apellidos}`,
+          'ok',
+        );
+      },
+      error: (error: unknown) => {
+        this.guardandoAcceso.set(false);
+        this.toast.mostrar(mensajeDeError(error), 'err');
+      },
+    });
+  }
+
+  protected async quitar(usuario: UsuarioEmpresa): Promise<void> {
+    const confirmado = await this.confirm.preguntar({
+      titulo: 'Quitar acceso',
+      mensaje: `${usuario.nombres} ${usuario.apellidos} ya no podrá entrar a ${this.session.empresaActiva()?.razonSocial}. Su cuenta y sus accesos a otras empresas no cambian.`,
+      aceptar: 'Quitar acceso',
+      peligro: true,
+    });
+    if (!confirmado) {
+      return;
+    }
+    this.api.quitarAcceso(usuario.idPublico).subscribe({
+      next: () => {
+        this.usuarios.update((lista) => lista.filter((u) => u.idPublico !== usuario.idPublico));
+        this.toast.mostrar(`Acceso quitado: ${usuario.nombres} ${usuario.apellidos}`, 'ok');
+      },
+      error: (error: unknown) => this.toast.mostrar(mensajeDeError(error), 'err'),
+    });
+  }
+}

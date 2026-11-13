@@ -12,6 +12,7 @@ import {
 import { PERMISOS } from '../../../../core/models/permisos';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
@@ -51,6 +52,7 @@ export class ClientesComponent {
   private readonly api = inject(ClientesApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly tipos = TIPOS_DOCUMENTO;
@@ -194,7 +196,7 @@ export class ClientesComponent {
     });
   }
 
-  protected guardar(): void {
+  protected async guardar(): Promise<void> {
     this.enviado.set(true);
     this.errorGeneral.set(null);
     const v = this.form.getRawValue();
@@ -214,6 +216,16 @@ export class ClientesComponent {
       telefono: textoONull(v.telefono),
     };
     const actual = this.editando();
+    const confirmado = await this.confirm.preguntar({
+      titulo: actual ? '¿Guardar los cambios del cliente?' : '¿Registrar el cliente?',
+      mensaje: actual
+        ? `Se actualizarán los datos de ${datos.nombre}.`
+        : `Se registrará a ${datos.nombre} (${datos.numeroDocumento}) en tus clientes.`,
+      aceptar: actual ? 'Sí, guardar' : 'Sí, registrar',
+    });
+    if (!confirmado) {
+      return;
+    }
     this.guardando.set(true);
     (actual ? this.api.actualizar(actual.idPublico, datos) : this.api.crear(datos)).subscribe({
       next: (cliente) => {

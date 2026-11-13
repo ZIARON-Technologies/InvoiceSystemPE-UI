@@ -5,11 +5,21 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PREFIJO_AUTH } from '../config/api.config';
 import { AuthService } from '../services/auth/auth.service';
+import { CODIGOS_ERROR, codigoDeError } from '../utils/errores-api';
+
+/** Cabecera con la empresa que ve el usuario en pantalla; la API rechaza (409) la que no sea la de la sesión. */
+export const CABECERA_EMPRESA = 'X-Empresa';
 
 /**
- * Agrega el token a las llamadas a nuestra API (nunca a otros dominios). Si la API responde 401 (el token
- * de 15 minutos venció), renueva la sesión con la cookie una sola vez y repite la llamada; si tampoco se
- * puede renovar, cierra la sesión con el aviso "tu sesión venció".
+ * Llamadas a nuestra API (nunca a otros dominios):
+ * - Agrega el token y la empresa de la pantalla (`X-Empresa`). La empresa se toma al crear la llamada y se
+ *   conserva al repetirla: si mientras tanto se cambió de empresa en otra pestaña, la API la rechaza en vez
+ *   de registrarla en la empresa equivocada.
+ * - Si la API responde 401 (el token de 15 minutos venció), renueva la sesión con la cookie una sola vez y
+ *   repite la llamada. Si tampoco se puede renovar, cierra la sesión con el aviso que corresponda: "tu
+ *   sesión venció" o "se inició sesión con tu cuenta en otro dispositivo".
+ * - Si la API responde que la empresa cambió en otra pestaña, pone la pestaña al día y deja pasar el
+ *   error (la pantalla muestra su mensaje).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -17,26 +27,46 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const conToken = (peticion: HttpRequest<unknown>, token: string | null) =>
-    token ? peticion.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : peticion;
+  const esAuth = req.url.startsWith(PREFIJO_AUTH);
+  const empresaEnPantalla = auth.empresa()?.idPublico ?? '';
+  const preparar = (token: string | null): HttpRequest<unknown> => {
+    const cabeceras: Record<string, string> = esAuth
+      ? {}
+      : { [CABECERA_EMPRESA]: empresaEnPantalla };
+    if (token) {
+      cabeceras['Authorization'] = `Bearer ${token}`;
+    }
+    return req.clone({ setHeaders: cabeceras });
+  };
 
-  return next(conToken(req, auth.token())).pipe(
+  return next(preparar(auth.token())).pipe(
     catchError((error: unknown) => {
-      const esAuth = req.url.startsWith(PREFIJO_AUTH);
-      if (
-        !(error instanceof HttpErrorResponse) ||
-        error.status !== 401 ||
-        esAuth ||
-        !auth.token()
-      ) {
+      if (!(error instanceof HttpErrorResponse) || esAuth) {
+        return throwError(() => error);
+      }
+      if (error.status === 409 && codigoDeError(error) === CODIGOS_ERROR.empresaCambiada) {
+        auth.sincronizar();
+        return throwError(() => error);
+      }
+      if (error.status !== 401 || !auth.token()) {
         return throwError(() => error);
       }
       return auth.renovar().pipe(
         catchError((errorRenovar: unknown) => {
-          auth.cerrarSesion('vencida');
+          auth.cerrarSesion(
+            codigoDeError(errorRenovar) === CODIGOS_ERROR.sesionReemplazada
+              ? 'reemplazada'
+              : 'vencida',
+          );
           return throwError(() => errorRenovar);
         }),
-        switchMap((sesion) => next(conToken(req, sesion.accessToken))),
+        switchMap((sesion) => {
+          // Se repite con la empresa de la pantalla: si era otra, la API la rechaza y aquí se avisa.
+          if (empresaEnPantalla) {
+            auth.avisarSiCambioLaEmpresa(empresaEnPantalla, sesion);
+          }
+          return next(preparar(sesion.accessToken));
+        }),
       );
     }),
   );

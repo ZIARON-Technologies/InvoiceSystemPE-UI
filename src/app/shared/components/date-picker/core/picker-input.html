@@ -1,0 +1,68 @@
+<!-- Ancla oculta de flatpickr: el calendario se posiciona junto al campo visible.
+     autocomplete="one-time-code": Chrome toma "fecha" como vencimiento de tarjeta y, fuera de
+     HTTPS, muestra el aviso de "autocompletado de métodos de pago inhabilitado"; con "off" lo
+     sigue mostrando. Un tipo explícito que no es de pago evita esa detección (y no sugiere nada). -->
+<span #anchor hidden></span>
+<div
+  #group
+  class="ui-picker"
+  [class.ui-picker-sm]="size() === 'sm'"
+  [class.ui-picker-lg]="size() === 'lg'"
+  [class.ui-picker-con-limpiar]="clearable() && text() && !isDisabled()"
+  [class.ui-picker-con-extra]="!!addonTemplate()"
+>
+  <input
+    #input
+    type="text"
+    class="ui-input"
+    [attr.inputmode]="inputMode()"
+    autocomplete="one-time-code"
+    [id]="inputId()"
+    [attr.aria-label]="ariaLabel()"
+    [attr.placeholder]="placeholderText()"
+    [attr.maxlength]="spec().mask.length"
+    [attr.aria-invalid]="showInvalid()"
+    [attr.aria-describedby]="message() ? inputId() + '-error' : null"
+    [readOnly]="!allowInput()"
+    [disabled]="isDisabled()"
+    [class.is-invalid]="showInvalid()"
+    (input)="onTextInput($event)"
+    (click)="open()"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur($event)"
+  />
+  <div class="ui-picker-acciones">
+    @if (clearable() && text() && !isDisabled()) {
+      <button
+        type="button"
+        class="ui-picker-btn ui-picker-limpiar"
+        tabindex="-1"
+        title="Limpiar"
+        aria-label="Limpiar"
+        (mousedown)="$event.preventDefault()"
+        (click)="clear()"
+      >
+        <app-icon name="x" [size]="14" />
+      </button>
+    }
+    <button
+      type="button"
+      class="ui-picker-btn"
+      tabindex="-1"
+      title="Abrir calendario"
+      aria-label="Abrir calendario"
+      [class.is-activo]="isOpen()"
+      [disabled]="isDisabled()"
+      (mousedown)="$event.preventDefault()"
+      (click)="toggle()"
+    >
+      <app-icon [name]="spec().icon" [size]="16" />
+    </button>
+    @if (addonTemplate(); as addon) {
+      <ng-container [ngTemplateOutlet]="addon" />
+    }
+  </div>
+</div>
+@if (message(); as msg) {
+  <p class="ui-field-error mt-1" [id]="inputId() + '-error'">{{ msg }}</p>
+}

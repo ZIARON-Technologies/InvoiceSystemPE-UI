@@ -107,12 +107,20 @@ export class UsuariosComponent {
     });
   }
 
-  protected agregar(): void {
+  protected async agregar(): Promise<void> {
     this.enviadoNuevo.set(true);
     if (this.nuevo.invalid || this.guardandoNuevo()) {
       return;
     }
     const v = this.nuevo.getRawValue();
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Dar acceso a este usuario?',
+      mensaje: `${v.correo.trim()} podrá entrar a esta empresa con el perfil elegido.`,
+      aceptar: 'Sí, dar acceso',
+    });
+    if (!confirmado) {
+      return;
+    }
     this.guardandoNuevo.set(true);
     this.api
       .agregarUsuario({
@@ -164,9 +172,17 @@ export class UsuariosComponent {
     this.editando.set(usuario);
   }
 
-  protected guardarAcceso(): void {
+  protected async guardarAcceso(): Promise<void> {
     const usuario = this.editando();
     if (!usuario || this.guardandoAcceso()) {
+      return;
+    }
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Guardar el acceso?',
+      mensaje: `Se actualizará el acceso de ${usuario.nombres} ${usuario.apellidos} a esta empresa.`,
+      aceptar: 'Sí, guardar',
+    });
+    if (!confirmado) {
       return;
     }
     this.guardandoAcceso.set(true);

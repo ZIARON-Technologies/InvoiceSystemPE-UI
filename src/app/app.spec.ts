@@ -27,6 +27,7 @@ const SESION: Sesion = {
     perfil: 'Administrador',
     permisos: ['clientes.ver', 'clientes.editar', 'comprobantes.emitir', 'seguridad.administrar'],
   },
+  totalEmpresas: 1,
 };
 
 describe('App', () => {
@@ -84,17 +85,17 @@ describe('App', () => {
 
     expect(html.querySelector('.app-page-title')?.textContent).toContain('Inicio');
     expect(html.querySelector('.app-sidebar .app-brand-name')?.textContent).toBe('InvoiceSystem');
-    expect(html.querySelector('.app-company-name')?.textContent).toContain(
+    expect(html.querySelector('.app-user-empresa')?.textContent).toContain(
       'Pollería El Buen Sabor',
     );
     expect(html.querySelector('.app-footer')?.textContent).toContain('ZIARON Technologies');
   });
 
   it('un usuario sin empresas ve la invitación a registrar la primera', async () => {
-    await conSesion({ ...SESION, empresa: null });
+    await conSesion({ ...SESION, empresa: null, totalEmpresas: 0 });
     const html = await navegar('/inicio');
 
-    expect(html.querySelector('.app-company-name')?.textContent).toContain('Sin empresa');
+    expect(html.querySelector('.app-user-role')?.textContent).toContain('Sin empresa');
     expect(html.textContent).toContain('Registra tu primera empresa');
   });
 
@@ -134,5 +135,32 @@ describe('App', () => {
 
     expect(TestBed.inject(Router).url).toBe('/auth/change-password');
     expect(html.querySelector('.auth-title')?.textContent).toContain('Crea tu contraseña');
+  });
+
+  it('con varias empresas y ninguna elegida, cualquier pantalla lleva a "Elige tu empresa"', async () => {
+    await conSesion({ ...SESION, empresa: null, totalEmpresas: 2 });
+    const html = await navegar('/ventas/emitir');
+
+    expect(TestBed.inject(Router).url).toBe('/elegir-empresa');
+    expect(html.querySelector('.app-sidebar')).toBeNull();
+    http
+      .expectOne((r) => r.url === API.empresas)
+      .flush({
+        items: [
+          { idPublico: 'e1', ruc: '20601234565', razonSocial: 'Pollería Uno', perfil: 'Emisor' },
+          {
+            idPublico: 'e2',
+            ruc: '20512345671',
+            razonSocial: 'Pizzería Dos',
+            perfil: 'Administrador',
+          },
+        ],
+        total: 2,
+      });
+    await TestBed.inject(Router).navigateByUrl('/elegir-empresa');
+    const pagina = document.querySelector('app-elegir-empresa') ?? html;
+    expect(pagina.textContent).toContain('¿Con qué empresa vas a trabajar?');
+    // Después de elegir se abre la pantalla que se pidió.
+    expect(TestBed.inject(AuthService).tomarDestino()).toBe('/ventas/emitir');
   });
 });

@@ -7,6 +7,4 @@ export const environment = {
    */
   apiUrl: '/api/',
   appVersion: '0.1.0',
-  /** Ambiente de SUNAT que se muestra en el footer: 'BETA' (pruebas) o 'PRODUCCION'. */
-  ambienteSunat: 'BETA' as 'BETA' | 'PRODUCCION',
 };

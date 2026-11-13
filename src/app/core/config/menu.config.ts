@@ -32,13 +32,13 @@ export const MENU: MenuItem[] = [
         children: [
           {
             id: 'facturas',
-            label: 'Facturas',
+            label: 'Facturas electrónicas',
             route: '/ventas/comprobantes/facturas',
             permiso: PERMISOS.comprobantesVer,
           },
           {
             id: 'boletas',
-            label: 'Boletas de venta',
+            label: 'Boletas electrónicas',
             route: '/ventas/comprobantes/boletas',
             permiso: PERMISOS.comprobantesVer,
           },

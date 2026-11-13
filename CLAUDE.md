@@ -61,8 +61,21 @@ externo que manipule el DOM).
   `authInterceptor` agrega el token a las llamadas a `environment.apiUrl` y, ante un 401, renueva una sola
   vez con la cookie y repite la llamada; si no puede, cierra la sesión con el aviso de sesión vencida.
   El token es de una empresa: cambiar de empresa pide una sesión nueva (`AuthService.cambiarEmpresa`).
-- **Avisos:** `ToastService.mostrar(texto, 'ok' | 'err' | 'info')` para confirmar acciones; errores de
-  formulario, junto al campo (`.ui-field-error`) o en `.ui-alert`.
+  **Sesión única:** la API cierra la sesión anterior cuando el usuario entra desde otro navegador; quien se
+  queda sin sesión vuelve al inicio de sesión con el aviso `reemplazada` (código `sesion-reemplazada`).
+- **Avisos:** `ToastService.mostrar(texto, 'ok' | 'err' | 'info')` para confirmar acciones (toast abajo a la
+  derecha); errores de formulario, junto al campo (`.ui-field-error`) o en `.ui-alert`.
+- **Mensajes (SweetAlert2, traído de Peajes):** todo pasa por `AlertService` (`core/services/ui/alert.service.ts`):
+  `success`/`error`/`warning`/`info` (aviso con "Aceptar"), `confirm`, `decidir` (tres salidas) y `toast`, con
+  posición (`AlertPosition`: arriba, centro o abajo; izquierda, medio o derecha). `ConfirmService` y `ToastService`
+  lo usan por debajo. Se ve con los tokens de la app (`styles.css`, sección 8) y botones `.ui-btn`; nunca
+  `Swal.fire` directo ni `confirm()`/`alert()` del navegador. Si hay un `<app-modal>` abierto, la ventana se pinta
+  dentro de él (si no, quedaría detrás). En jsdom (pruebas) no se abre nada.
+- **Fechas:** `<app-date-picker>` (y `app-date-time-picker`, `app-time-picker`, `app-month-picker`,
+  `app-date-range-picker`, en `shared/components/date-picker`, traídos de Peajes sobre flatpickr): se escribe
+  `dd/mm/aaaa` con máscara o se elige en el calendario, valor `yyyy-MM-dd`, con `minDate`/`maxDate` y sus propios
+  errores en el control. Nunca `<input type="date">`. Uso y opciones en su `README.md`; estilos en `styles.css`,
+  sección 7.
 - **Nombre del producto:** constante `APP_NOMBRE` (`core/config/app.constants.ts`); no escribirlo suelto.
 - **Formularios:** Reactive Forms; el error de un campo se muestra al salir de él o al intentar enviar, con
   `errorCampo()`; los errores por campo de la API se ponen en el formulario con `aplicarErroresApi()`
@@ -71,7 +84,49 @@ externo que manipule el DOM).
   llevan su permiso (`MenuItem.permiso`, `permisoGuard`); los botones se ocultan con
   `AuthService.tienePermiso()`. La API vuelve a comprobarlo: esto solo evita mostrar lo que no se puede usar.
 - **Ventanas:** `<app-modal [(abierto)]>` (dialog nativo, no se cierra al hacer clic fuera) y
-  `ConfirmService.preguntar()` para confirmar acciones delicadas (nunca `confirm()` del navegador).
+  `ConfirmService.preguntar()` para confirmar (nunca `confirm()` del navegador).
+- **REGLA (pedido del usuario): todo proceso se confirma.** Emitir, registrar, guardar, dar acceso, cambiar la
+  contraseña, eliminar: antes de llamar a la API, `ConfirmService.preguntar()` con un título en pregunta
+  ("¿Emitir la boleta?"), un resumen de lo que se hará y el botón "Sí, …". La ventana abre con el foco en "Sí"
+  (Enter confirma), ← → pasan a "Cancelar"/"Revisar" y Escape cancela; al cerrar, el foco vuelve a donde estaba.
+  Iniciar o cerrar sesión no se confirma.
+- **Nombres de los comprobantes:** todo es electrónico: "Factura electrónica", "Boleta electrónica", "Nota de crédito
+  electrónica"… siempre desde `NOMBRE_TIPO_COMPROBANTE` (y `ReglasSerie.TiposDocumento` en la API); no escribirlos sueltos.
+- **Comprobantes:** el semáforo de SUNAT sale siempre de `vistaEstado()` (`core/models/comprobante.model.ts`);
+  el detalle se muestra con `<app-comprobante-detalle>` (emitir y lista). Al emitir se manda una
+  `claveIdempotencia` por intento: si se corta la conexión y se vuelve a pulsar, la API no emite dos veces.
+  Las descargas de la API se guardan con `guardarArchivo()` (`core/utils/archivos.ts`).
+- **Formularios de trabajo rápido** (Emitir): clase `.ui-compact` en el formulario (campos más bajos desde tablet;
+  en celular siguen en 16px por el zoom de iOS), dos columnas desde `lg` para no hacer scroll, y teclado: Enter
+  pasa al siguiente campo, Enter en el precio del último ítem agrega otro (cantidad y precio en 0.00), Enter en la
+  descripción de esa fila vacía salta a "Emitir" y Ctrl+Enter emite. Las filas sin descripción y con cantidad y
+  precio en cero no se envían. Boleta: abre sin cliente y con el cursor en la descripción; al identificar al cliente, DNI por defecto (también al
+  volver desde factura: el cliente con RUC de la factura no pasa a la boleta; si se escribe un RUC, se detecta solo);
+  factura: en el RUC.
+- **Montos y cantidades:** campos de texto con `inputmode="decimal"` (no `type="number"`), leídos con `leerNumero()`
+  y con dos decimales al salir del campo con `formatearNumero()` (no redondea: 0.125 se queda); validador
+  `mayorACero` (`core/utils/numeros.ts`). Al entrar al campo se selecciona todo el número, para reemplazarlo. El cliente se busca por documento al pulsar Enter o al salir del campo (`ClientesApi.consultar`:
+  primero los clientes de la empresa, luego SUNAT/RENIEC); también se sugiere por nombre al escribir.
+- **Cambio de empresa:** el `<router-outlet>` del layout está dentro de un `@for` con la empresa activa como clave:
+  al cambiar de empresa la pantalla abierta se vuelve a crear y pide sus datos de nuevo. Las pantallas NO deben
+  escuchar el cambio por su cuenta ni guardar datos de la empresa en servicios `root`. Si en la empresa nueva el
+  perfil no tiene el permiso de la pantalla (según `menu.config.ts`), se vuelve al inicio.
+- **Elegir empresa:** a pantalla completa en `/elegir-empresa` (`RUTA_ELEGIR_EMPRESA`, fuera del layout). Con varias
+  empresas la sesión empieza sin empresa (`AuthService.debeElegirEmpresa`) y `authGuard` lleva ahí antes de cualquier
+  pantalla (salvo registrar empresa). "Cambiar de empresa" del menú del usuario recuerda la pantalla actual y abre esa
+  página: tabla paginada (10 por página) con buscador; un clic solo selecciona y se entra con "Continuar" (o doble
+  clic / Enter), para que un clic accidental no cambie de empresa. En el header la empresa solo se informa (bajo el nombre del usuario; en celular, a la izquierda).
+- **Varias pestañas:** comparten la cookie, así que trabajan con la misma empresa. `AuthService` avisa a las demás
+  pestañas (BroadcastChannel `isp-sesion`) al entrar, salir o cambiar de empresa, y estas se ponen al día con un aviso.
+  Además `authInterceptor` manda en cada llamada la empresa de la pantalla (`X-Empresa`, la que había al crear la
+  llamada, también al repetirla): si no es la de la sesión, la API responde 409 `empresa-cambiada` sin ejecutar nada.
+  Así una venta nunca se registra en otra empresa. Las pantallas no tienen que hacer nada para esto.
+- **Fecha y forma de pago en Emitir:** fecha de emisión con `<app-date-picker>` (hoy por defecto, hasta
+  `DIAS_ATRASO_MAXIMO` = 3 días atrás, el mismo valor que valida la API); fechas en hora de Perú con
+  `core/utils/fechas.ts`. La factura elige Contado o Crédito; al crédito propone una cuota por el total a 30 días
+  (mientras no se toque, sigue al total) y cada cuota nueva cubre lo que falta, 30 días después de la anterior.
+- **Número en Emitir:** el campo muestra solo el siguiente correlativo de la serie (`00000122`, sin la serie, que
+  ya está en su campo) como referencia; se vuelve a consultar al cambiar de serie y tras cada emisión. El número real lo asigna la API al emitir.
 - **Estado entre pantallas sin URL:** `routerLink` con `[state]` (p. ej. "Nuevo cliente" desde el panel abre
   el formulario) y `history.state` al llegar.
 
@@ -80,7 +135,12 @@ externo que manipule el DOM).
 - Verificación del correo al registrarse (código o enlace) y recuperar contraseña con enlace: dependen del
   servicio de correo de la API (`InvoiceSystemPE-API/docs/PENDIENTES.md`, sección E). Pantalla para crear la
   contraseña nueva desde el enlace.
-- Consulta de RUC/DNI para autocompletar empresa y cliente.
-- Etapa 5: pantallas (emitir, comprobantes, clientes, productos, configuración). Portar de peajes la
-  lógica de `app-table`, modal y selectores de fecha con estilos Tailwind.
+- Consulta de RUC para autocompletar la empresa al registrarla (la del cliente al emitir ya está).
+- Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): falta elegir productos del
+  catálogo (Etapa 4–5).
+- **Etapa 3 (siguiente, rama `feature/etapa-3`):** notas de crédito y débito desde el detalle de un comprobante,
+  anular (comunicación de baja o resumen diario), listas de notas, pantalla "Resúmenes y bajas" y PDF A4 / ticket con
+  QR. Plan, qué ya existe y no se repite: `InvoiceSystemPE-API/docs/ETAPA-3-CONTEXTO.md` (sección 4.6 para el panel).
+- Carga masiva de comprobantes desde Excel o desde una foto (pedido de Wilmer, más adelante).
+- Etapa 5: productos, exportar la lista de comprobantes, configuración guiada.
 - Nombre comercial definitivo del producto (hoy "InvoiceSystem") y, si se decide, un logo propio.

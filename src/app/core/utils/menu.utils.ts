@@ -23,7 +23,6 @@ export function filtrarMenu(items: MenuItem[], termino: string): MenuItem[] {
   });
 }
 
-/** Rutas navegables del menú, en el orden en que se muestran. */
 /**
  * Deja solo las opciones permitidas (sin `permiso` o con un permiso que el usuario tiene) y quita los
  * grupos que se quedan vacíos.
@@ -41,6 +40,7 @@ export function menuPermitido(items: MenuItem[], tiene: (permiso: string) => boo
   });
 }
 
+/** Rutas navegables del menú, en el orden en que se muestran. */
 export function rutasDelMenu(items: MenuItem[]): string[] {
   return items.flatMap((item) => [
     ...(item.route ? [item.route] : []),

@@ -1,0 +1,270 @@
+/** Estado del comprobante en SUNAT (los mismos nombres que la API). */
+export type EstadoComprobante =
+  | 'Borrador'
+  | 'Generado'
+  | 'PendienteEnvio'
+  | 'Enviado'
+  | 'Aceptado'
+  | 'AceptadoConObservaciones'
+  | 'Rechazado'
+  | 'ErrorEnvio'
+  | 'Anulado';
+
+/** Factura o boleta (catálogo SUNAT N.° 01). */
+export type TipoComprobante = '01' | '03';
+
+/**
+ * Nombre de cada tipo en pantalla. Todo lo que emite el sistema es electrónico: "Factura electrónica" y
+ * "Boleta de venta electrónica" son los nombres de SUNAT (Reglas de validación, hojas Factura2_0 y Boleta2_0);
+ * la boleta se abrevia "Boleta electrónica", a pedido del usuario. Los mismos nombres usa la API (`ReglasSerie`).
+ */
+export const NOMBRE_TIPO_COMPROBANTE: Record<string, string> = {
+  '01': 'Factura electrónica',
+  '03': 'Boleta electrónica',
+  '07': 'Nota de crédito electrónica',
+  '08': 'Nota de débito electrónica',
+};
+
+/** Tipo de afectación al IGV (catálogo 07) que se ofrece al emitir. */
+export const AFECTACIONES_IGV = [
+  { codigo: '10', nombre: 'Gravado' },
+  { codigo: '20', nombre: 'Exonerado' },
+  { codigo: '30', nombre: 'Inafecto' },
+] as const;
+
+/** Monedas que acepta la API. */
+export const MONEDAS = [
+  { codigo: 'PEN', nombre: 'Soles', simbolo: 'S/' },
+  { codigo: 'USD', nombre: 'Dólares', simbolo: 'US$' },
+] as const;
+
+export interface ComprobanteResumen {
+  idPublico: string;
+  tipoDocumento: string;
+  serie: string;
+  numero: number;
+  serieNumero: string;
+  fechaEmision: string;
+  clienteTipoDocumento: string;
+  clienteNumeroDocumento: string;
+  clienteNombre: string;
+  moneda: string;
+  total: number;
+  estado: EstadoComprobante;
+  sunatMensaje: string | null;
+  proximoIntento: string | null;
+}
+
+export interface ItemDetalle {
+  orden: number;
+  codigo: string | null;
+  descripcion: string;
+  unidadMedida: string;
+  cantidad: number;
+  valorUnitario: number;
+  precioUnitario: number;
+  tipoAfectacionIgv: string;
+  descuento: number;
+  valorVenta: number;
+  igv: number;
+  icbper: number;
+  total: number;
+  codigoProductoSunat: string | null;
+}
+
+export interface ComprobanteDetalle {
+  idPublico: string;
+  tipoDocumento: string;
+  serie: string;
+  numero: number;
+  serieNumero: string;
+  fechaEmision: string;
+  fechaVencimiento: string | null;
+  moneda: string;
+  clienteTipoDocumento: string;
+  clienteNumeroDocumento: string;
+  clienteNombre: string;
+  clienteDireccion: string | null;
+  formaPago: FormaPago;
+  cuotas: (Cuota & { numero: number })[];
+  totalGravado: number;
+  totalExonerado: number;
+  totalInafecto: number;
+  totalGratuito: number;
+  totalDescuentos: number;
+  porcentajeIgv: number;
+  totalIgv: number;
+  totalIcbper: number;
+  total: number;
+  montoEnLetras: string;
+  estado: EstadoComprobante;
+  hash: string | null;
+  sunatCodigo: string | null;
+  sunatMensaje: string | null;
+  observacionesSunat: { codigo: string; mensaje: string }[];
+  intentosEnvio: number;
+  proximoIntento: string | null;
+  tieneXml: boolean;
+  tieneCdr: boolean;
+  items: ItemDetalle[];
+}
+
+/** Ítem tal como se envía al emitir. El precio unitario es con IGV. */
+export interface DatosItem {
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  tipoAfectacionIgv: string;
+}
+
+/** Cliente al emitir: uno registrado (idPublico) o los datos escritos. Null = boleta sin cliente. */
+export interface DatosClienteComprobante {
+  idPublico?: string;
+  tipoDocumento?: string;
+  numeroDocumento?: string;
+  nombre?: string;
+  direccion?: string | null;
+}
+
+/** Forma de pago de la factura (la boleta siempre es al contado). */
+export type FormaPago = 'Contado' | 'Credito';
+
+/** Cuota de una factura al crédito. */
+export interface Cuota {
+  monto: number;
+  /** `YYYY-MM-DD`, posterior a la fecha de emisión. */
+  fechaVencimiento: string;
+}
+
+/**
+ * Días hacia atrás que puede tener la fecha de emisión: SUNAT recibe el comprobante hasta el tercer día
+ * calendario siguiente a su emisión. Es el mismo valor de la API (`Emision:DiasAtrasoMaximo`), que lo valida.
+ */
+export const DIAS_ATRASO_MAXIMO = 3;
+
+export interface DatosEmision {
+  tipoDocumento: TipoComprobante;
+  serie: string;
+  moneda: string;
+  /** `YYYY-MM-DD`; null = hoy. */
+  fechaEmision: string | null;
+  cliente: DatosClienteComprobante | null;
+  items: DatosItem[];
+  formaPago: FormaPago;
+  cuotas: Cuota[] | null;
+  claveIdempotencia: string;
+}
+
+export interface FiltroComprobantes {
+  tipoDocumento: string;
+  estado: string;
+  desde: string;
+  hasta: string;
+  buscar: string;
+  pagina: number;
+  tamano: number;
+}
+
+/** Cómo se muestra un estado: texto para el usuario y color del semáforo (.ui-status). */
+export interface VistaEstado {
+  texto: string;
+  clase: 'is-ok' | 'is-info' | 'is-warn' | 'is-err';
+}
+
+/**
+ * Semáforo del estado: verde aceptado, ámbar con observaciones o reintentando, rojo rechazado o error que
+ * hay que corregir, azul en proceso.
+ */
+export function vistaEstado(
+  estado: EstadoComprobante,
+  proximoIntento?: string | null,
+): VistaEstado {
+  switch (estado) {
+    case 'Aceptado':
+      return { texto: 'Aceptado', clase: 'is-ok' };
+    case 'AceptadoConObservaciones':
+      return { texto: 'Aceptado con observaciones', clase: 'is-warn' };
+    case 'Rechazado':
+      return { texto: 'Rechazado', clase: 'is-err' };
+    case 'ErrorEnvio':
+      return proximoIntento
+        ? { texto: 'Reintentando envío', clase: 'is-warn' }
+        : { texto: 'Error de envío', clase: 'is-err' };
+    case 'Anulado':
+      return { texto: 'Anulado', clase: 'is-err' };
+    default:
+      return { texto: 'Enviando a SUNAT', clase: 'is-info' };
+  }
+}
+
+/** Estados que se ofrecen en el filtro de la lista. */
+export const FILTRO_ESTADOS: { codigo: EstadoComprobante; nombre: string }[] = [
+  { codigo: 'Aceptado', nombre: 'Aceptados' },
+  { codigo: 'AceptadoConObservaciones', nombre: 'Con observaciones' },
+  { codigo: 'Rechazado', nombre: 'Rechazados' },
+  { codigo: 'ErrorEnvio', nombre: 'Con error de envío' },
+  { codigo: 'PendienteEnvio', nombre: 'Por enviar' },
+];
+
+/** Mensaje amigable sobre cómo terminó una emisión o un reenvío. */
+export interface MensajeResultado {
+  /** Frase corta para el título del resultado ("¡Factura emitida!"). */
+  titulo: string;
+  /** Explicación con el número y qué hacer, para el aviso emergente y el resultado. */
+  texto: string;
+  /** Tipo del aviso emergente. */
+  aviso: 'ok' | 'info' | 'err';
+}
+
+/**
+ * Qué decirle al usuario según el estado del comprobante: en lenguaje claro, con el número y el paso siguiente.
+ * Factura, boleta y notas son femeninos, así que una sola redacción sirve para todos.
+ */
+export function mensajeResultado(c: {
+  tipoDocumento: string;
+  serieNumero: string;
+  estado: EstadoComprobante;
+  proximoIntento?: string | null;
+}): MensajeResultado {
+  const nombre = (NOMBRE_TIPO_COMPROBANTE[c.tipoDocumento] ?? 'Comprobante').toLowerCase();
+  const tipo = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  const doc = `${nombre} ${c.serieNumero}`;
+  switch (c.estado) {
+    case 'Aceptado':
+      return {
+        titulo: `¡${tipo} emitida!`,
+        texto: `Tu ${doc} fue aceptada por SUNAT. Ya puedes entregársela a tu cliente.`,
+        aviso: 'ok',
+      };
+    case 'AceptadoConObservaciones':
+      return {
+        titulo: `${tipo} emitida con observaciones`,
+        texto: `Tu ${doc} fue aceptada por SUNAT y es válida. Revisa las observaciones para evitarlas la próxima vez.`,
+        aviso: 'ok',
+      };
+    case 'Rechazado':
+      return {
+        titulo: `SUNAT rechazó la ${nombre}`,
+        texto: `SUNAT rechazó la ${doc}. Revisa el motivo y emite una nueva con los datos corregidos.`,
+        aviso: 'err',
+      };
+    case 'ErrorEnvio':
+      return c.proximoIntento
+        ? {
+            titulo: `${tipo} guardada, enviando a SUNAT`,
+            texto: `Tu ${doc} quedó guardada. SUNAT no respondió a tiempo: la enviaremos de nuevo automáticamente.`,
+            aviso: 'info',
+          }
+        : {
+            titulo: `${tipo} guardada, pero no se pudo enviar`,
+            texto: `Tu ${doc} quedó guardada, pero no se pudo enviar a SUNAT. Revisa el motivo y usa «Reenviar a SUNAT».`,
+            aviso: 'err',
+          };
+    default:
+      return {
+        titulo: `${tipo} guardada`,
+        texto: `Tu ${doc} quedó guardada y se enviará a SUNAT en unos segundos.`,
+        aviso: 'info',
+      };
+  }
+}

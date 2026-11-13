@@ -14,6 +14,8 @@ export class SessionService {
   readonly usuario = this.auth.usuario;
   /** Empresa activa: todo lo que se emite o consulta es de esta empresa. null si aún no tiene ninguna. */
   readonly empresaActiva = this.auth.empresa;
+  /** Empresas a las que tiene acceso (con más de una se muestra "Cambiar de empresa"). */
+  readonly totalEmpresas = this.auth.totalEmpresas;
 
   readonly nombres = computed(() => this.usuario()?.nombres ?? '');
   readonly nombreCompleto = computed(() => {

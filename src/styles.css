@@ -18,14 +18,16 @@
      1. Tailwind y modo oscuro
      2. Tokens ................ 2.1 marca · 2.2 modo claro · 2.3 modo oscuro · 2.4 medidas
      3. Base .................. tipografía, foco, scroll
-     4. Layout ................ 4.1 estructura · 4.2 brand · 4.3 header · 4.4 selector de empresa
+     4. Layout ................ 4.1 estructura · 4.2 brand · 4.3 header · 4.4 empresa activa
                                 4.5 sidebar · 4.6 menú (3 niveles) · 4.7 contenido · 4.8 footer
                                 4.9 barra inferior (celular) · 4.10 responsive
      5. Componentes ........... tarjeta, botones, campos, avisos, estado SUNAT, ambiente,
-                                desplegable, tabla, indicador, notificaciones, lista desplegable,
+                                desplegable, tabla, indicador, lista desplegable,
                                 barra de tabla, buscador, botón de icono, etiqueta, vacío,
                                 paginación, lista en celular, modal, sugerencias, secreto
      6. Pantallas sin sesión .. inicio de sesión y recuperar contraseña
+     7. Selectores de fecha ... campo, rangos rápidos y calendario (flatpickr)
+     8. Mensajes .............. alertas, confirmaciones y toasts (SweetAlert2)
    ══════════════════════════════════════════════════════════════════════════════ */
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -370,7 +372,7 @@ body {
 }
 
 /* ── 4.3 Header ────────────────────────────────────────────────────────────────
-   Izquierda: botón del menú y empresa activa (el contexto de todo lo que se hace).
+   Izquierda: botón del menú (y, en celular, la empresa activa).
    Derecha: Emitir (la acción principal, siempre a un clic), tema, pantalla completa
    y usuario. Siempre visible arriba (sticky). */
 .app-header {
@@ -471,50 +473,27 @@ body {
   font-weight: 600;
 }
 
-.app-user-role {
+/* Bajo el nombre: la empresa activa y el perfil del usuario en ella (solo informan) */
+.app-user-empresa {
+  max-width: 15rem;
+  overflow: hidden;
   font-size: 0.7rem;
-  color: var(--dim);
+  color: var(--muted);
+  text-overflow: ellipsis;
 }
 
-/* ── 4.4 Selector de empresa (company-switcher) ────────────────────────────────
-   Botón con la empresa activa; al abrirlo, un panel con buscador por RUC o razón
-   social. Sin escribir muestra las últimas usadas; al escribir, los resultados.
-   En celular el panel ocupa toda la pantalla. */
-.app-company-wrap {
-  position: relative;
-  min-width: 0;
+.app-user-role {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--primary-text);
 }
 
-.app-company {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  width: 100%;
-  max-width: 23rem;
-  min-width: 0;
-  padding: 0.35rem 0.6rem 0.35rem 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
-  color: var(--text);
-  background: var(--surface);
-  cursor: pointer;
-  text-align: left;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
+/* ── 4.4 Empresa activa y "Elige tu empresa" ──────────────────────────────────
+   La empresa activa se ve en el header, solo como dato (bajo el nombre del usuario; en
+   celular, a la izquierda). Se cambia en /elegir-empresa: pantalla completa, sin menú,
+   buscador, una tarjeta por empresa (clic = seleccionar) y barra con "Continuar". */
 
-.app-company:hover,
-.app-company[aria-expanded='true'] {
-  border-color: var(--primary-border);
-  box-shadow: 0 0 0 3px var(--primary-soft);
-}
-
-.app-company > .app-icon {
-  color: var(--dim);
-}
-
-/* Recuadro con las iniciales de la empresa (también en las opciones de la lista) */
+/* Recuadro con las iniciales de la empresa */
 .app-company-avatar {
   display: grid;
   flex: none;
@@ -530,71 +509,119 @@ body {
   background: var(--primary-soft);
 }
 
-.app-company-text {
-  display: flex;
+/* Empresa activa en el header del celular (no es un botón: solo informa) */
+.app-header-empresa {
+  display: none;
   flex: 1;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
   min-width: 0;
   line-height: 1.25;
 }
 
-.app-company-name {
+.app-header-empresa-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-header-empresa-name,
+.app-header-empresa-ruc {
   overflow: hidden;
-  font-size: 0.84rem;
-  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.app-company-ruc {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.app-header-empresa-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.app-header-empresa-ruc {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: var(--dim);
 }
 
-.app-company-panel {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  z-index: 70;
+/* Página "Elige tu empresa" */
+.app-elegir {
   display: flex;
   flex-direction: column;
-  width: 26rem;
-  max-width: calc(100vw - 1.5rem);
-  max-height: min(34rem, calc(100dvh - var(--header-h) - 1.5rem));
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.app-elegir-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--header-h);
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: var(--shadow-pop);
 }
 
-.app-company-panel-head {
-  display: none; /* solo en celular: título y botón cerrar */
+.app-elegir-usuario {
+  margin-right: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.app-company-search {
+.app-elegir-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vh, 3rem) 1.25rem 0;
+}
+
+.app-elegir-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.app-elegir-subtitle {
+  max-width: 40rem;
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+/* Tabla de empresas: buscador arriba, filas seleccionables y paginado abajo */
+.app-elegir-tabla {
+  overflow: hidden;
+}
+
+.app-elegir-search {
   position: relative;
-  flex: none;
-  padding: 0.75rem 0.75rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.app-company-search > .app-icon {
+.app-elegir-search > .app-icon {
   position: absolute;
-  top: 50%;
-  left: 1.55rem;
-  margin-top: 0.125rem;
+  top: 2rem;
+  left: 1.85rem;
   color: var(--dim);
   transform: translateY(-50%);
   pointer-events: none;
 }
 
-.app-company-search input {
-  width: 100%;
-  height: 2.6rem;
-  padding: 0 0.85rem 0 2.4rem;
+.app-elegir-search input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 0.9rem 0 2.6rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   font: inherit;
@@ -603,103 +630,183 @@ body {
   outline: none;
 }
 
-.app-company-search input:focus {
+.app-elegir-search input:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-.app-company-search input::placeholder {
+.app-elegir-search input::placeholder {
   color: var(--dim);
 }
 
-.app-company-caption {
+/* Paginado compacto, a la derecha del buscador: "1–10 de 53  ‹ ›" */
+.app-elegir-pager {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 1rem;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--dim);
+}
+
+.app-elegir-pager > span {
+  margin-right: 0.35rem;
+}
+
+/* Columnas: selección · razón social · RUC · perfil */
+.app-elegir-cols,
+.app-elegir-fila {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr) 8.5rem 10rem;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0 1rem;
+}
+
+.app-elegir-cols {
+  height: 2rem;
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.64rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dim);
+  background: var(--surface-2);
 }
 
-.app-company-list {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 0 0.4rem 0.4rem;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.app-company-option {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: var(--radius-sm);
+.app-elegir-fila {
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  padding-left: calc(1rem - 3px);
   cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease;
 }
 
-/* Opción señalada con el mouse o con las flechas del teclado */
-.app-company-option.is-senalada {
+.app-elegir-fila:last-child {
+  border-bottom: 0;
+}
+
+.app-elegir-fila:hover {
   background: var(--surface-2);
 }
 
-.app-company-option .app-company-avatar {
-  border-color: var(--line);
-  color: var(--muted);
-  background: var(--surface-2);
-}
-
-.app-company-option.is-actual .app-company-avatar {
-  border-color: var(--primary-border);
-  color: var(--primary-text);
+/* Seleccionada (con clic o flechas): se entra con "Continuar", doble clic o Enter */
+.app-elegir-fila.is-seleccionada {
+  border-left-color: var(--primary);
   background: var(--primary-soft);
 }
 
-.app-company-option > .app-icon {
-  color: var(--primary-text);
+.app-elegir-fila:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
-.app-company-rol {
-  flex: none;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  font-size: 0.66rem;
-  font-weight: 500;
-  color: var(--dim);
+.app-elegir-fila[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
 }
 
-/* Coincidencia con lo escrito */
-.app-company-option .is-coincide {
+/* Círculo de selección (como un radio) */
+.app-elegir-check {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.app-elegir-fila.is-seleccionada .app-elegir-check {
+  border-color: var(--primary);
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.app-elegir-nombre {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.app-elegir-nombre .app-company-avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.68rem;
+}
+
+.app-elegir-ruc {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* "RUC" delante del número: solo en celular, donde no hay encabezado de columnas */
+.app-elegir-etiqueta {
+  display: none;
+}
+
+.app-elegir-perfil {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-elegir-fila .is-coincide {
   font-weight: 700;
   color: var(--primary-text);
 }
 
-.app-company-empty {
-  padding: 1.25rem 1rem 1.5rem;
-  color: var(--dim);
-  text-align: center;
+.app-elegir-actual {
+  margin-left: 0.45rem;
+  padding: 0.02rem 0.45rem;
+  border-radius: 99px;
+  font-size: 0.64rem;
+  font-weight: 500;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  white-space: nowrap;
 }
 
-.app-company-foot {
+.app-elegir-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--dim);
+}
+
+/* Barra de acciones pegada abajo: "Continuar" siempre a la vista */
+.app-elegir-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
-  flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.9rem;
-  padding: 0.55rem 1rem;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 0.85rem 0;
   border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.app-elegir-ayuda {
   font-size: 0.72rem;
   color: var(--dim);
 }
 
-.app-company-foot kbd,
+.app-elegir-continuar {
+  min-width: 9rem;
+}
+
+.app-elegir-foot kbd,
 .app-menu-search kbd {
   padding: 0.05rem 0.35rem;
   border: 1px solid var(--line-strong);
@@ -707,6 +814,10 @@ body {
   font: 500 0.64rem var(--font-mono);
   color: var(--dim);
   background: var(--surface);
+}
+
+.app-elegir .app-footer {
+  padding-inline: 1.25rem;
 }
 
 /* ── 4.5 Sidebar ───────────────────────────────────────────────────────────────
@@ -1158,55 +1269,92 @@ body {
     padding: 0.2rem;
   }
 
-  /* La empresa ocupa el espacio libre del header */
-  .app-company-wrap {
-    flex: 1;
-  }
-
-  .app-company {
-    max-width: none;
-  }
-
-  /* Selector de empresa a pantalla completa (el header sube para tapar la barra inferior) */
-  .app-header:has(.app-company-panel) {
-    z-index: 95;
-  }
-
-  .app-company-panel {
-    position: fixed;
-    inset: 0;
-    z-index: 95;
-    width: auto;
-    max-width: none;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .app-company-panel-head {
+  /* La empresa activa ocupa el espacio libre del header (en celular no se ve bajo el usuario) */
+  .app-header-empresa {
     display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.5rem;
-    height: var(--header-h);
-    padding: 0 0.5rem 0 1rem;
-    border-bottom: 1px solid var(--line);
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
   }
 
-  .app-company-search input {
-    height: 2.9rem;
+  .app-elegir-head {
+    gap: 0.35rem;
+    padding: 0 0.6rem 0 0.9rem;
+  }
+
+  .app-elegir-head .app-avatar,
+  .app-elegir-usuario,
+  .app-elegir-salir {
+    display: none;
+  }
+
+  .app-elegir-search input {
     font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
   }
 
-  .app-company-option {
-    padding-block: 0.7rem;
+  /* Tabla de empresas en celular: sin encabezado; nombre arriba y RUC · perfil debajo */
+  .app-elegir-cols {
+    display: none;
   }
 
-  .app-company-foot span.solo-teclado {
+  .app-elegir-fila {
+    grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check nombre nombre'
+      '. ruc perfil';
+    gap: 0.15rem 0.7rem;
+    padding-block: 0.6rem;
+  }
+
+  .app-elegir-check {
+    grid-area: check;
+  }
+
+  .app-elegir-nombre {
+    grid-area: nombre;
+  }
+
+  .app-elegir-nombre .app-company-avatar {
     display: none;
+  }
+
+  .app-elegir-ruc {
+    grid-area: ruc;
+    font-size: 0.72rem;
+  }
+
+  .app-elegir-etiqueta {
+    display: inline;
+  }
+
+  .app-elegir-perfil {
+    grid-area: perfil;
+    max-width: 9rem;
+    font-size: 0.72rem;
+  }
+
+  .app-elegir-search {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .app-elegir-search > .app-icon {
+    top: 1.9rem;
+    left: 1.55rem;
+  }
+
+  /* En celular no hay teclado: sin leyenda y "Continuar" ocupa el ancho */
+  .app-elegir-ayuda {
+    display: none;
+  }
+
+  .app-elegir-foot > .ui-btn {
+    flex: 1 1 100%;
+  }
+
+  .app-elegir-foot > .app-elegir-continuar {
+    order: -1;
+  }
+
+  /* En "Elige tu empresa" no hay barra inferior */
+  .app-elegir .app-footer {
+    padding-bottom: 0.9rem;
   }
 
   .app-main {
@@ -1282,12 +1430,9 @@ body {
 
 /* Celulares muy angostos (320 px): el nombre de la empresa cede espacio */
 @media (max-width: 359.98px) {
-  .app-company > .app-company-avatar {
+  .app-header-empresa > .app-company-avatar,
+  .app-elegir-head .app-brand-tagline {
     display: none;
-  }
-
-  .app-company {
-    padding-left: 0.6rem;
   }
 }
 
@@ -1481,6 +1626,13 @@ body {
     color: var(--dim);
   }
 
+  /* Campo bloqueado (por ejemplo, el número que asigna el sistema). */
+  .ui-input:disabled {
+    color: var(--dim);
+    background: var(--surface-2);
+    cursor: not-allowed;
+  }
+
   .ui-input:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--focus-ring);
@@ -1516,6 +1668,38 @@ body {
     margin: 0;
     font-size: 0.8rem;
     color: var(--err);
+  }
+
+  /* Formulario compacto (pantallas de trabajo rápido, como Emitir): campos más bajos y letra algo menor
+     desde tablet. En celular se mantiene 16px para que iOS no haga zoom al enfocar. */
+  .ui-compact .ui-field {
+    gap: 0.25rem;
+  }
+
+  .ui-compact .ui-label {
+    font-size: 0.78rem;
+  }
+
+  .ui-compact .ui-input,
+  .ui-compact .ui-select {
+    height: 2.4rem;
+  }
+
+  @media (min-width: 640px) {
+    .ui-compact .ui-input,
+    .ui-compact .ui-select {
+      height: 2.2rem;
+      font-size: 0.9rem;
+    }
+
+    .ui-compact .ui-select {
+      padding: 0 1.9rem 0 0.6rem;
+      background-position: right 0.55rem center;
+    }
+
+    .ui-compact .ui-input {
+      padding: 0 0.7rem;
+    }
   }
 
   /* Reglas de la contraseña: se marcan en verde mientras se escribe (registro) */
@@ -1806,66 +1990,6 @@ body {
     letter-spacing: -0.025em;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-  }
-
-  /* Notificaciones (ToastService): abajo a la derecha; en celular, sobre la barra inferior */
-  .ui-toasts {
-    position: fixed;
-    right: 1.25rem;
-    bottom: 1.25rem;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    width: min(24rem, calc(100vw - 2rem));
-    pointer-events: none;
-  }
-
-  .ui-toast {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-    padding: 0.75rem 0.9rem;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--primary);
-    border-radius: var(--radius-sm);
-    font-size: 0.86rem;
-    background: var(--surface);
-    box-shadow: var(--shadow-pop);
-    pointer-events: auto;
-    animation: ui-toast-in 0.2s ease-out;
-  }
-
-  .ui-toast > .app-icon {
-    margin-top: 0.1rem;
-    color: var(--primary-text);
-  }
-
-  .ui-toast.is-ok {
-    border-left-color: var(--ok);
-  }
-  .ui-toast.is-ok > .app-icon {
-    color: var(--ok);
-  }
-  .ui-toast.is-err {
-    border-left-color: var(--err);
-  }
-  .ui-toast.is-err > .app-icon {
-    color: var(--err);
-  }
-
-  @keyframes ui-toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.5rem);
-    }
-  }
-
-  @media (max-width: 767.98px) {
-    .ui-toasts {
-      right: 1rem;
-      bottom: calc(var(--bottom-nav-h) + 0.75rem);
-    }
   }
 
   /* Lista desplegable nativa con el mismo aspecto que .ui-input */
@@ -2377,5 +2501,538 @@ body {
   .auth-aside-foot strong {
     font-weight: 600;
     color: #f2f5f9;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   7. SELECTORES DE FECHA (flatpickr) — shared/components/date-picker
+
+   Fuera de las capas de Tailwind a propósito: el CSS de flatpickr (angular.json) no tiene
+   capa y estas reglas deben ganarle. El campo es el mismo .ui-input de la app, con los
+   botones (✕, calendario y rangos rápidos) dentro, a la derecha. El calendario se inyecta
+   en <body>: solo se tocan los que llevan .app-picker-calendar (los nuestros).
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 7.1 Campo ───────────────────────────────────────────────────────────────── */
+.ui-picker {
+  position: relative;
+}
+
+/* Espacio a la derecha para los botones: calendario siempre; ✕ y botón extra, si están. */
+.ui-picker > .ui-input {
+  padding-right: 2.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-picker-con-limpiar > .ui-input,
+.ui-picker-con-extra > .ui-input {
+  padding-right: 4rem;
+}
+
+.ui-picker-con-limpiar.ui-picker-con-extra > .ui-input {
+  padding-right: 5.8rem;
+}
+
+/* Celulares angostos: un poco menos de margen a la izquierda para que quepa dd/mm/aaaa */
+@media (max-width: 359.98px) {
+  .ui-picker > .ui-input {
+    padding-left: 0.55rem;
+    padding-right: 1.85rem;
+  }
+
+  .ui-picker-acciones {
+    right: 0.1rem;
+  }
+}
+
+.ui-picker-sm > .ui-input {
+  height: 2.2rem;
+  font-size: 0.9rem;
+}
+
+.ui-picker-lg > .ui-input {
+  height: 3.2rem;
+}
+
+.ui-picker-acciones {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  transform: translateY(-50%);
+}
+
+.ui-picker-btn {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--dim);
+  background: none;
+  cursor: pointer;
+}
+
+.ui-picker-btn:hover:not(:disabled),
+.ui-picker-btn.is-activo {
+  color: var(--primary-text);
+  background: var(--surface-2);
+}
+
+.ui-picker-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* La ✕ más discreta que el botón del calendario. */
+.ui-picker-limpiar:hover:not(:disabled) {
+  color: var(--err);
+}
+
+.ui-picker-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* Menú de rangos rápidos (app-date-range-picker) */
+.ui-picker-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: -0.3rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  max-height: 18rem;
+  padding: 0.3rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.ui-picker-menu button {
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+
+.ui-picker-menu button:hover:not(:disabled),
+.ui-picker-menu button:focus-visible {
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  outline: none;
+}
+
+.ui-picker-menu button:disabled {
+  color: var(--dim);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+/* ── 7.2 Calendario ──────────────────────────────────────────────────────────── */
+.flatpickr-calendar.app-picker-calendar {
+  --app-picker-hover: var(--surface-2);
+  --app-picker-range: var(--primary-soft);
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.app-picker-calendar.arrowTop::before {
+  border-bottom-color: var(--line);
+}
+
+.app-picker-calendar.arrowTop::after {
+  border-bottom-color: var(--surface);
+}
+
+.app-picker-calendar.arrowBottom::before {
+  border-top-color: var(--line);
+}
+
+.app-picker-calendar.arrowBottom::after {
+  border-top-color: var(--surface);
+}
+
+/* Cabecera: mes, año y flechas */
+.app-picker-calendar .flatpickr-months .flatpickr-month,
+.app-picker-calendar .flatpickr-months .flatpickr-prev-month,
+.app-picker-calendar .flatpickr-months .flatpickr-next-month,
+.app-picker-calendar .flatpickr-current-month input.cur-year {
+  color: var(--text);
+  fill: var(--text);
+}
+
+.app-picker-calendar .flatpickr-current-month {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.app-picker-calendar .flatpickr-months .flatpickr-prev-month:hover svg,
+.app-picker-calendar .flatpickr-months .flatpickr-next-month:hover svg {
+  fill: var(--primary);
+}
+
+.app-picker-calendar .flatpickr-current-month .flatpickr-monthDropdown-months {
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+}
+
+.app-picker-calendar .flatpickr-current-month .flatpickr-monthDropdown-months option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.app-picker-calendar .flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.app-picker-calendar .numInputWrapper:hover,
+.app-picker-calendar .numInputWrapper span:hover {
+  background: var(--app-picker-hover);
+}
+
+.app-picker-calendar .numInputWrapper span {
+  border-color: var(--line);
+}
+
+.app-picker-calendar .numInputWrapper span.arrowUp::after {
+  border-bottom-color: var(--dim);
+}
+
+.app-picker-calendar .numInputWrapper span.arrowDown::after {
+  border-top-color: var(--dim);
+}
+
+/* Días de la semana (Lu, Ma, Mi…) */
+.app-picker-calendar span.flatpickr-weekday {
+  font-weight: 600;
+  color: var(--dim);
+}
+
+/* Días */
+.app-picker-calendar .flatpickr-day {
+  border-radius: 0.4rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-picker-calendar .flatpickr-day:hover,
+.app-picker-calendar .flatpickr-day:focus,
+.app-picker-calendar .flatpickr-day.prevMonthDay:hover,
+.app-picker-calendar .flatpickr-day.nextMonthDay:hover,
+.app-picker-calendar .flatpickr-day.prevMonthDay:focus,
+.app-picker-calendar .flatpickr-day.nextMonthDay:focus {
+  border-color: var(--app-picker-hover);
+  background: var(--app-picker-hover);
+}
+
+.app-picker-calendar .flatpickr-day.prevMonthDay,
+.app-picker-calendar .flatpickr-day.nextMonthDay {
+  color: var(--dim);
+  opacity: 0.6;
+}
+
+.app-picker-calendar .flatpickr-day.today {
+  border-color: var(--primary);
+}
+
+.app-picker-calendar .flatpickr-day.today:hover,
+.app-picker-calendar .flatpickr-day.today:focus {
+  border-color: var(--primary);
+  color: var(--text);
+  background: var(--app-picker-range);
+}
+
+.app-picker-calendar .flatpickr-day.inRange,
+.app-picker-calendar .flatpickr-day.prevMonthDay.inRange,
+.app-picker-calendar .flatpickr-day.nextMonthDay.inRange {
+  border-color: transparent;
+  color: var(--text);
+  background: var(--app-picker-range);
+  box-shadow:
+    -5px 0 0 var(--app-picker-range),
+    5px 0 0 var(--app-picker-range);
+}
+
+.app-picker-calendar .flatpickr-day.selected,
+.app-picker-calendar .flatpickr-day.startRange,
+.app-picker-calendar .flatpickr-day.endRange,
+.app-picker-calendar .flatpickr-day.selected:hover,
+.app-picker-calendar .flatpickr-day.startRange:hover,
+.app-picker-calendar .flatpickr-day.endRange:hover,
+.app-picker-calendar .flatpickr-day.selected:focus,
+.app-picker-calendar .flatpickr-day.startRange:focus,
+.app-picker-calendar .flatpickr-day.endRange:focus,
+.app-picker-calendar .flatpickr-day.selected.prevMonthDay,
+.app-picker-calendar .flatpickr-day.selected.nextMonthDay,
+.app-picker-calendar .flatpickr-day.startRange.prevMonthDay,
+.app-picker-calendar .flatpickr-day.startRange.nextMonthDay,
+.app-picker-calendar .flatpickr-day.endRange.prevMonthDay,
+.app-picker-calendar .flatpickr-day.endRange.nextMonthDay {
+  border-color: var(--primary);
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
+  opacity: 1;
+}
+
+.app-picker-calendar .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
+.app-picker-calendar .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
+.app-picker-calendar .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
+  box-shadow: -10px 0 0 var(--primary);
+}
+
+/* Días bloqueados (fuera de minDate/maxDate o deshabilitados): tachados, sin clic */
+.app-picker-calendar .flatpickr-day.flatpickr-disabled,
+.app-picker-calendar .flatpickr-day.flatpickr-disabled:hover,
+.app-picker-calendar .flatpickr-day.notAllowed,
+.app-picker-calendar .flatpickr-day.notAllowed.prevMonthDay,
+.app-picker-calendar .flatpickr-day.notAllowed.nextMonthDay {
+  border-color: transparent;
+  color: var(--dim);
+  background: transparent;
+  text-decoration: line-through;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Reloj (fecha y hora, hora) */
+.app-picker-calendar.hasTime .flatpickr-time {
+  border-top: 1px solid var(--line);
+}
+
+.app-picker-calendar.noCalendar.hasTime .flatpickr-time {
+  border-top: 0;
+}
+
+.app-picker-calendar .flatpickr-time input,
+.app-picker-calendar .flatpickr-time .flatpickr-am-pm,
+.app-picker-calendar .flatpickr-time .flatpickr-time-separator {
+  color: var(--text);
+}
+
+.app-picker-calendar .flatpickr-time input:hover,
+.app-picker-calendar .flatpickr-time input:focus,
+.app-picker-calendar .flatpickr-time .flatpickr-am-pm:hover,
+.app-picker-calendar .flatpickr-time .flatpickr-am-pm:focus {
+  background: var(--app-picker-hover);
+}
+
+/* Meses (app-month-picker) */
+.app-picker-calendar .flatpickr-monthSelect-month {
+  border-radius: 0.4rem;
+  color: var(--text);
+}
+
+.app-picker-calendar .flatpickr-monthSelect-month:hover,
+.app-picker-calendar .flatpickr-monthSelect-month:focus {
+  border-color: var(--app-picker-hover);
+  background: var(--app-picker-hover);
+}
+
+.app-picker-calendar .flatpickr-monthSelect-month.selected,
+.app-picker-calendar .flatpickr-monthSelect-month.selected:hover,
+.app-picker-calendar .flatpickr-monthSelect-month.selected:focus {
+  border-color: var(--primary);
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.app-picker-calendar .flatpickr-monthSelect-month.flatpickr-disabled {
+  color: var(--dim);
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+/* Pie: "Hoy" / "Ahora" y "Limpiar" */
+.app-picker-calendar .app-picker-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.app-picker-calendar .app-picker-footer[hidden],
+.app-picker-calendar .app-picker-footer > [hidden] {
+  display: none;
+}
+
+.app-picker-calendar .ui-picker-footer-btn {
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary-text);
+  background: none;
+  cursor: pointer;
+}
+
+.app-picker-calendar .ui-picker-footer-btn:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.app-picker-calendar .ui-picker-footer-btn:disabled {
+  color: var(--dim);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.app-picker-calendar .ui-picker-footer-btn.app-picker-footer-clear {
+  margin-left: auto;
+  color: var(--err);
+}
+
+.app-picker-calendar .ui-picker-footer-btn.app-picker-footer-clear:hover {
+  background: var(--err-bg);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   8. MENSAJES (SweetAlert2) — core/services/ui/alert.service.ts
+
+   Alertas, confirmaciones (ConfirmService) y toasts (ToastService). SweetAlert2 inyecta su
+   CSS al abrir la primera ventana, después de este archivo: por eso sus variables se
+   redefinen en .swal2-container (más cerca que su :root) y algunas reglas suben de
+   especificidad con "body". Los botones son .ui-btn (buttonsStyling: false).
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 8.1 Variables de SweetAlert2 con los tokens de la app ─────────────────── */
+body .swal2-container {
+  --swal2-backdrop: var(--scrim);
+  --swal2-width: 26rem;
+  --swal2-padding: 1.5rem 1.5rem 1.25rem;
+  --swal2-border: 1px solid var(--line);
+  --swal2-border-radius: var(--radius);
+  --swal2-background: var(--surface);
+  --swal2-color: var(--muted);
+  --swal2-outline: 0 0 0 3px var(--focus-ring);
+  --swal2-title-padding: 0;
+  --swal2-html-container-padding: 0.5rem 0 0;
+  --swal2-actions-margin: 1.4rem 0 0;
+  --swal2-close-button-color: var(--dim);
+  --swal2-timer-progress-bar-background: var(--primary);
+  --swal2-toast-border: 1px solid var(--line);
+  --swal2-toast-box-shadow: var(--shadow-pop);
+  --swal2-icon-zoom: 0.8;
+  z-index: 1000;
+  font-family: var(--font-sans);
+}
+
+/* ── 8.2 Ventana ─────────────────────────────────────────────────────────────── */
+body .swal2-popup:not(.swal2-toast) {
+  box-shadow: var(--shadow-pop);
+}
+
+body .swal2-popup:not(.swal2-toast) .swal2-icon {
+  margin: 0.25rem auto 1rem;
+}
+
+body .swal2-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+body .swal2-html-container {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Botones: "Sí" primero (izquierda), con un pequeño espacio entre ellos */
+body .swal2-actions {
+  gap: 0.6rem;
+}
+
+body .swal2-actions .ui-btn {
+  min-width: 7rem;
+  margin: 0;
+}
+
+/* SweetAlert2 muestra los botones con display: inline-block en línea; .ui-btn necesita flex para el icono.
+   Los que oculta llevan display: none y se respetan. */
+body .swal2-actions .ui-btn:not([style*='none']) {
+  display: inline-flex !important;
+}
+
+body .swal2-actions .ui-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Celular: botones a lo ancho, uno debajo del otro ("Sí" arriba) */
+@media (max-width: 479.98px) {
+  body .swal2-popup:not(.swal2-toast) .swal2-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  body .swal2-popup:not(.swal2-toast) .swal2-actions .ui-btn {
+    width: 100%;
+  }
+}
+
+/* ── 8.3 Toast ─────────────────────────────────────────────────────────────── */
+body .swal2-popup.swal2-toast {
+  align-items: center;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.5rem 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  column-gap: 0.6rem;
+}
+
+body .swal2-popup.swal2-toast .swal2-title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+body .swal2-popup.swal2-toast .swal2-html-container {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+body .swal2-popup.swal2-toast .swal2-close {
+  align-self: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-left: 0.25rem;
+  font-size: 1.2rem;
+}
+
+body .swal2-popup.swal2-toast .swal2-timer-progress-bar {
+  height: 3px;
+}
+
+/* En celular el toast va sobre la barra inferior de navegación */
+@media (max-width: 767.98px) {
+  body .swal2-container.swal2-bottom-end,
+  body .swal2-container.swal2-bottom,
+  body .swal2-container.swal2-bottom-start {
+    padding-bottom: calc(var(--bottom-nav-h) + 0.5rem);
   }
 }

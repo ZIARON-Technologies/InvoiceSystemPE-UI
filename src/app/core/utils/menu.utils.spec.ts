@@ -32,7 +32,7 @@ describe('menu.utils', () => {
     expect(breadcrumbDe(MENU, '/ventas/comprobantes/boletas').map((c) => c.label)).toEqual([
       'Ventas',
       'Comprobantes',
-      'Boletas de venta',
+      'Boletas electrónicas',
     ]);
     expect(breadcrumbDe(MENU, '/no-existe')).toEqual([]);
   });

@@ -25,6 +25,7 @@ export const API = {
   clientes: `${base}clientes`,
   series: `${base}series`,
   seriesTiposDocumento: `${base}series/tipos-documento`,
+  comprobantes: `${base}comprobantes`,
 } as const;
 
 /** Rutas de autenticación: el interceptor no intenta renovar la sesión cuando una de ellas responde 401. */

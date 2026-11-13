@@ -3,18 +3,14 @@ import { RouterOutlet } from '@angular/router';
 
 import { PageService } from './core/services/ui/page.service';
 import { ThemeService } from './core/services/ui/theme.service';
-import { ConfirmComponent } from './shared/components/confirm/confirm.component';
-import { ToastsComponent } from './shared/components/toasts/toasts.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastsComponent, ConfirmComponent],
+  imports: [RouterOutlet],
   // La línea superior con el degradado de la marca va en toda la app (también sin sesión).
   template: `
     <div class="app-topline" aria-hidden="true"></div>
     <router-outlet />
-    <app-toasts />
-    <app-confirm />
   `,
 })
 export class App {

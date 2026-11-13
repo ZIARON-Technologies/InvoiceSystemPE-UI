@@ -1,12 +1,24 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, firstValueFrom, shareReplay, tap } from 'rxjs';
 
 import { Credenciales, DatosRegistro, Sesion } from '../../models/sesion.model';
+import { CODIGOS_ERROR, codigoDeError } from '../../utils/errores-api';
+import { ToastService } from '../ui/toast.service';
 import { AuthApi } from './auth.api';
 
-/** Por qué se llegó al inicio de sesión (se muestra como aviso). */
-export type MotivoSalida = 'salida' | 'vencida';
+/**
+ * Por qué se llegó al inicio de sesión (se muestra como aviso). `reemplazada`: se inició sesión con la
+ * cuenta en otro navegador o dispositivo (la API permite una sola sesión por usuario).
+ */
+export type MotivoSalida = 'salida' | 'vencida' | 'reemplazada';
+
+/** Pantalla para elegir con qué empresa trabajar (a pantalla completa, fuera del layout). */
+export const RUTA_ELEGIR_EMPRESA = '/elegir-empresa';
+
+/** Mensajes entre pestañas del mismo navegador (comparten la cookie de sesión). */
+type MensajePestanas =
+  { tipo: 'entrada' } | { tipo: 'salida' } | { tipo: 'empresa'; idPublico: string };
 
 /** Rutas de las pantallas sin sesión. */
 export const RUTAS_AUTH = {
@@ -20,11 +32,19 @@ export const RUTAS_AUTH = {
 /**
  * Sesión del usuario. El access token queda SOLO en memoria (nunca en localStorage): al recargar la página
  * se pide uno nuevo con `restaurar()`, que la API resuelve con la cookie HttpOnly.
+ *
+ * Varias pestañas: todas comparten la cookie, así que trabajan con la misma empresa. Cuando una pestaña
+ * cambia de empresa, inicia o cierra sesión, avisa a las demás (BroadcastChannel) y estas se ponen al día
+ * al instante. Además, cada llamada lleva la empresa de la pantalla (cabecera `X-Empresa`, ver
+ * `authInterceptor`) y la API rechaza la que no coincida: una venta nunca se registra en otra empresa.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly canal =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('isp-sesion');
 
   private readonly sesion = signal<Sesion | null>(null);
   /** Renovación en curso: si varias peticiones reciben 401 a la vez, se renueva una sola vez. */
@@ -45,14 +65,39 @@ export class AuthService {
   readonly permisos = computed(() => new Set(this.sesion()?.empresa?.permisos ?? []));
   /** Entró con una contraseña temporal: solo puede cambiarla. */
   readonly debeCambiarClave = computed(() => this.sesion()?.usuario.debeCambiarClave ?? false);
+  /** Empresas a las que tiene acceso el usuario. */
+  readonly totalEmpresas = computed(() => this.sesion()?.totalEmpresas ?? 0);
+  /** Tiene empresas pero aún no eligió con cuál trabajar: se le muestra "Elige tu empresa". */
+  readonly debeElegirEmpresa = computed(
+    () =>
+      this.sesion() !== null &&
+      !this.debeCambiarClave() &&
+      this.empresa() === null &&
+      this.totalEmpresas() > 0,
+  );
+
+  constructor() {
+    if (this.canal) {
+      const canal = this.canal;
+      canal.onmessage = (evento: MessageEvent<MensajePestanas>) =>
+        this.alRecibirDeOtraPestana(evento.data);
+      inject(DestroyRef).onDestroy(() => canal.close());
+    }
+  }
 
   tienePermiso(permiso: string): boolean {
     return this.permisos().has(permiso);
   }
 
-  /** Destino tras iniciar sesión: el cambio de contraseña si es temporal, si no la pantalla pendiente. */
+  /**
+   * Destino tras iniciar sesión: el cambio de contraseña si es temporal; "Elige tu empresa" si tiene
+   * varias (la pantalla pendiente se abre después de elegir); si no, la pantalla pendiente.
+   */
   destinoTrasEntrar(): string {
-    return this.debeCambiarClave() ? RUTAS_AUTH.cambiarClave : this.tomarDestino();
+    if (this.debeCambiarClave()) {
+      return RUTAS_AUTH.cambiarClave;
+    }
+    return this.debeElegirEmpresa() ? RUTA_ELEGIR_EMPRESA : this.tomarDestino();
   }
 
   /** Actualiza los datos del usuario en la sesión (tras editar "Mi perfil"). */
@@ -66,19 +111,23 @@ export class AuthService {
   }
 
   registrar(datos: DatosRegistro): Observable<Sesion> {
-    return this.api.registrar(datos).pipe(tap((sesion) => this.sesion.set(sesion)));
+    return this.api.registrar(datos).pipe(tap((sesion) => this.abrir(sesion)));
   }
 
+  /** Inicia sesión. La API cierra la sesión que el usuario tuviera abierta en otro navegador. */
   iniciarSesion(credenciales: Credenciales): Observable<Sesion> {
-    return this.api.iniciarSesion(credenciales).pipe(tap((sesion) => this.sesion.set(sesion)));
+    return this.api.iniciarSesion(credenciales).pipe(tap((sesion) => this.abrir(sesion)));
   }
 
   /** Al arrancar la app: recupera la sesión si la hay. Nunca falla. */
   async restaurar(): Promise<void> {
     try {
       await firstValueFrom(this.renovar());
-    } catch {
+    } catch (error) {
       this.sesion.set(null);
+      if (codigoDeError(error) === CODIGOS_ERROR.sesionReemplazada) {
+        this.motivoSalida = 'reemplazada';
+      }
     }
   }
 
@@ -92,14 +141,50 @@ export class AuthService {
     return this.renovacion$;
   }
 
+  /** Pasa la sesión a otra empresa. Las otras pestañas también cambian (comparten la sesión). */
   cambiarEmpresa(idPublico: string): Observable<Sesion> {
-    return this.api.cambiarEmpresa(idPublico).pipe(tap((sesion) => this.sesion.set(sesion)));
+    return this.api.cambiarEmpresa(idPublico).pipe(
+      tap((sesion) => {
+        this.sesion.set(sesion);
+        this.avisarAOtrasPestanas({ tipo: 'empresa', idPublico });
+      }),
+    );
   }
 
-  /** Cierra la sesión y lleva al inicio de sesión. `vencida`: la sesión ya no se pudo renovar. */
+  /**
+   * Pone esta pestaña al día con la sesión de la cookie (por ejemplo, si la API avisó que la empresa cambió
+   * en otra pestaña) y avisa con qué empresa se trabaja ahora.
+   */
+  sincronizar(): void {
+    const antes = this.empresa()?.idPublico ?? null;
+    this.renovar().subscribe({
+      next: (sesion) => this.avisarSiCambioLaEmpresa(antes, sesion),
+      error: (error: unknown) =>
+        this.cerrarSesion(
+          codigoDeError(error) === CODIGOS_ERROR.sesionReemplazada ? 'reemplazada' : 'vencida',
+        ),
+    });
+  }
+
+  /** Avisa si la sesión renovada es de otra empresa que la de la pantalla (se cambió en otra pestaña). */
+  avisarSiCambioLaEmpresa(empresaAntes: string | null, sesion: Sesion): void {
+    if (sesion.empresa && sesion.empresa.idPublico !== empresaAntes) {
+      this.toast.mostrar(
+        `Cambiaste de empresa en otra pestaña. Esta también trabaja ahora con ${sesion.empresa.razonSocial}`,
+        'info',
+        7000,
+      );
+    }
+  }
+
+  /**
+   * Cierra la sesión y lleva al inicio de sesión. `vencida`: la sesión ya no se pudo renovar;
+   * `reemplazada`: se inició sesión con la cuenta en otro navegador.
+   */
   cerrarSesion(motivo: MotivoSalida = 'salida'): void {
     if (motivo === 'salida') {
       this.api.cerrarSesion().subscribe({ error: () => undefined });
+      this.avisarAOtrasPestanas({ tipo: 'salida' });
     } else {
       // Al volver a entrar, seguir en la pantalla donde estaba.
       this.recordarDestino(this.router.url);
@@ -112,7 +197,8 @@ export class AuthService {
   /** Pantalla a la que se quería ir sin sesión; se abre después de iniciar sesión. */
   recordarDestino(url: string): void {
     const propia = url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/auth');
-    this.urlPendiente = propia && url !== '/' && url !== '/inicio' ? url : null;
+    const sinDestino = url === '/' || url === '/inicio' || url.startsWith(RUTA_ELEGIR_EMPRESA);
+    this.urlPendiente = propia && !sinDestino ? url : null;
   }
 
   /** Lee y borra la pantalla pendiente (por defecto, el inicio). */
@@ -120,6 +206,43 @@ export class AuthService {
     const url = this.urlPendiente ?? '/inicio';
     this.urlPendiente = null;
     return url;
+  }
+
+  private abrir(sesion: Sesion): void {
+    this.sesion.set(sesion);
+    this.avisarAOtrasPestanas({ tipo: 'entrada' });
+  }
+
+  private avisarAOtrasPestanas(mensaje: MensajePestanas): void {
+    this.canal?.postMessage(mensaje);
+  }
+
+  /** Otra pestaña del mismo navegador inició o cerró sesión, o cambió de empresa. */
+  private alRecibirDeOtraPestana(mensaje: MensajePestanas): void {
+    switch (mensaje.tipo) {
+      case 'salida':
+        if (this.autenticado()) {
+          this.sesion.set(null);
+          this.motivoSalida = 'salida';
+          void this.router.navigate([RUTAS_AUTH.login]);
+        }
+        break;
+      case 'entrada':
+        // Entró en otra pestaña: esta (que estaba en el inicio de sesión) entra también.
+        if (!this.autenticado()) {
+          void this.restaurar().then(() => {
+            if (this.autenticado()) {
+              void this.router.navigateByUrl(this.destinoTrasEntrar());
+            }
+          });
+        }
+        break;
+      case 'empresa':
+        if (this.autenticado() && this.empresa()?.idPublico !== mensaje.idPublico) {
+          this.sincronizar();
+        }
+        break;
+    }
   }
 
   /** Lee y borra el motivo de la última salida, para mostrar el aviso una sola vez. */

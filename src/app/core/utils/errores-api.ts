@@ -17,6 +17,22 @@ export function mensajeDeError(
   return problema?.title && error.status < 500 ? problema.title : porDefecto;
 }
 
+/** Códigos de error de la API que el frontend trata aparte. */
+export const CODIGOS_ERROR = {
+  /** La sesión se cerró porque se inició sesión con la cuenta en otro navegador o dispositivo. */
+  sesionReemplazada: 'sesion-reemplazada',
+  /** La empresa de la pantalla ya no es la de la sesión (se cambió en otra pestaña). */
+  empresaCambiada: 'empresa-cambiada',
+} as const;
+
+/** Código del error de la API (extensión `codigo` del ProblemDetails), o null. */
+export function codigoDeError(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse)) {
+    return null;
+  }
+  return (error.error as ProblemaApi | null)?.codigo ?? null;
+}
+
 /** Errores por campo de un 400 de la API (ValidationProblemDetails), con el primer mensaje de cada uno. */
 export function erroresPorCampo(error: unknown): Record<string, string> {
   if (!(error instanceof HttpErrorResponse) || error.status !== 400) {

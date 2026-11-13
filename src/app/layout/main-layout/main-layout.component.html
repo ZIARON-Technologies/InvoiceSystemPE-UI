@@ -27,7 +27,10 @@
       }
     </div>
 
-    <router-outlet />
+    <!-- Se recrea al cambiar de empresa: la pantalla vuelve a cargar sus datos (ver main-layout.component.ts). -->
+    @for (clave of [claveEmpresa()]; track clave) {
+      <router-outlet />
+    }
   </main>
 
   <app-footer />

@@ -1,0 +1,106 @@
+<!-- Menú de rangos rápidos: se dibuja al final del grupo del campo (único o "fin"). -->
+<ng-template #presetsTpl>
+  <button
+    type="button"
+    class="ui-picker-btn ui-picker-menu-toggle"
+    title="Rangos rápidos"
+    aria-label="Rangos rápidos"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menuAbierto()"
+    [class.is-activo]="menuAbierto()"
+    [disabled]="isDisabled()"
+    (click)="alternarMenu()"
+  >
+    <app-icon name="zap" [size]="16" />
+  </button>
+  @if (menuAbierto()) {
+    <div class="ui-picker-menu" role="menu" (keydown)="moverEnMenu($event)">
+      @for (item of presetItems(); track item.label) {
+        <button
+          type="button"
+          role="menuitem"
+          [disabled]="item.disabled"
+          (click)="applyPreset(item)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+  }
+</ng-template>
+
+@if (layout() === 'single') {
+  <app-date-range-input
+    [inputId]="inputId()"
+    [value]="singleValue()"
+    (valueChange)="onSingleChange($event)"
+    (blurred)="markTouched()"
+    [placeholder]="placeholder()"
+    [size]="size()"
+    [minDate]="minDate()"
+    [maxDate]="maxDate()"
+    [disabledDates]="disabledDates()"
+    [disabledWeekdays]="disabledWeekdays()"
+    [disableFn]="disableFn()"
+    [clearable]="clearable()"
+    [allowInput]="allowInput()"
+    [showToday]="showToday()"
+    [showErrors]="showErrors()"
+    [disabled]="isDisabled()"
+    [invalid]="invalid() || !!rangeMessage()"
+    [errorMessages]="errorMessages()"
+    [addonTemplate]="hasPresets() ? presetsTpl : null"
+  />
+} @else {
+  <div class="app-range-split">
+    <app-date-picker
+      #startPicker
+      [inputId]="inputId() + '-start'"
+      ariaLabel="Fecha inicial"
+      [value]="start()"
+      (valueChange)="onStartChange($event)"
+      (blurred)="markTouched()"
+      [placeholder]="startPlaceholder()"
+      [size]="size()"
+      [minDate]="minDate()"
+      [maxDate]="startMax()"
+      [disabledDates]="disabledDates()"
+      [disabledWeekdays]="disabledWeekdays()"
+      [disableFn]="disableFn()"
+      [clearable]="clearable()"
+      [allowInput]="allowInput()"
+      [showToday]="showToday()"
+      [showErrors]="showErrors()"
+      [disabled]="isDisabled()"
+      [invalid]="invalid() || !!rangeMessage()"
+      [errorMessages]="errorMessages()"
+    />
+    <span class="app-range-separator">{{ separatorText() }}</span>
+    <app-date-picker
+      #endPicker
+      [inputId]="inputId() + '-end'"
+      ariaLabel="Fecha final"
+      [value]="end()"
+      (valueChange)="onEndChange($event)"
+      (blurred)="markTouched()"
+      [placeholder]="endPlaceholder()"
+      [size]="size()"
+      [minDate]="endMin()"
+      [maxDate]="maxDate()"
+      [disabledDates]="disabledDates()"
+      [disabledWeekdays]="disabledWeekdays()"
+      [disableFn]="disableFn()"
+      [clearable]="clearable()"
+      [allowInput]="allowInput()"
+      [showToday]="showToday()"
+      [showErrors]="showErrors()"
+      [disabled]="isDisabled()"
+      [invalid]="invalid() || !!rangeMessage()"
+      [errorMessages]="errorMessages()"
+      [addonTemplate]="hasPresets() ? presetsTpl : null"
+    />
+  </div>
+}
+@if (rangeMessage(); as msg) {
+  <p class="ui-field-error mt-1">{{ msg }}</p>
+}

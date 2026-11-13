@@ -32,7 +32,7 @@
           <tr>
             <th>Comprobante</th>
             <th>Serie</th>
-            <th>Último número</th>
+            <th>Último emitido</th>
             <th>Siguiente</th>
             <th>Estado</th>
             <th></th>
@@ -43,8 +43,14 @@
             <tr [class.opacity-60]="!serie.activo">
               <td>{{ serie.tipoDocumentoNombre }}</td>
               <td class="font-mono font-medium">{{ serie.codigo }}</td>
-              <td>{{ serie.ultimoNumero }}</td>
-              <td>{{ serie.siguienteNumero }}</td>
+              <td class="font-mono">
+                @if (serie.ultimoNumero > 0) {
+                  {{ numeroCompleto(serie.codigo, serie.ultimoNumero) }}
+                } @else {
+                  <span class="text-muted font-sans">Ninguno todavía</span>
+                }
+              </td>
+              <td class="font-mono">{{ numeroCompleto(serie.codigo, serie.siguienteNumero) }}</td>
               <td>
                 <span
                   class="ui-status"
@@ -72,7 +78,7 @@
 <app-modal
   [(abierto)]="abierto"
   titulo="Nueva serie"
-  subtitulo="El número indicado es el último ya usado; la siguiente emisión continuará desde allí."
+  subtitulo="Con una serie nueva, tu primer comprobante sale con el número 1."
   ><form
     id="form-serie"
     class="flex flex-col gap-4"
@@ -112,8 +118,14 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="serie-ultimo">Último número usado</label
-      ><input
+      <label class="ui-label" for="serie-ultimo"
+        >¿Ya emitiste con esta serie en otro sistema? (opcional)</label
+      >
+      <p class="text-sm text-muted">
+        Escribe el último número que usaste allí y seguiremos desde el siguiente. Si es una serie
+        nueva, déjalo en 0.
+      </p>
+      <input
         id="serie-ultimo"
         type="number"
         min="0"

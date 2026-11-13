@@ -1,0 +1,180 @@
+<section class="ui-card">
+  <div class="ui-toolbar flex-wrap">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por número (F001-25), documento o cliente…"
+        aria-label="Buscar comprobantes"
+        [value]="buscar()"
+        (input)="filtrar('buscar', $event)"
+      />
+    </label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado en SUNAT"
+      [value]="estado()"
+      (change)="filtrar('estado', $event)"
+    >
+      <option value="">Todos los estados</option>
+      @for (e of estados; track e.codigo) {
+        <option [value]="e.codigo">{{ e.nombre }}</option>
+      }
+    </select>
+    <label class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
+      Desde
+      <input
+        type="date"
+        class="ui-input w-auto max-sm:flex-1"
+        [value]="desde()"
+        (change)="filtrar('desde', $event)"
+      />
+    </label>
+    <label class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
+      Hasta
+      <input
+        type="date"
+        class="ui-input w-auto max-sm:flex-1"
+        [value]="hasta()"
+        (change)="filtrar('hasta', $event)"
+      />
+    </label>
+  </div>
+
+  @if (errorCarga(); as mensaje) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ mensaje }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (pagina(); as p) {
+    @if (p.items.length === 0) {
+      <div class="ui-empty">
+        <app-icon name="files" [size]="28" />
+        @if (filtrado()) {
+          <strong>Sin resultados</strong>
+          No hay {{ nombrePlural() }} con esos filtros.
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="limpiar()">
+            Quitar filtros
+          </button>
+        } @else {
+          <strong>Aún no tienes {{ nombrePlural() }}</strong>
+          @if (puedeEmitir()) {
+            <a class="ui-btn ui-btn-ghost ui-btn-sm mt-1" routerLink="/ventas/emitir">
+              <app-icon name="plus" [size]="15" />Emitir la primera
+            </a>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Tabla (tablet y escritorio) -->
+      <div class="ui-table-wrap max-md:hidden" [class.opacity-60]="cargando()">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Número</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th class="text-right">Total</th>
+              <th>SUNAT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of p.items; track c.idPublico) {
+              <tr class="cursor-pointer" tabindex="0" (click)="ver(c)" (keydown.enter)="ver(c)">
+                <td class="font-mono font-medium whitespace-nowrap">{{ c.serieNumero }}</td>
+                <td class="whitespace-nowrap">{{ c.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <div class="max-w-xs truncate">{{ c.clienteNombre }}</div>
+                  @if (c.clienteTipoDocumento !== '0') {
+                    <div class="text-xs text-dim">
+                      {{ tipoCorto[c.clienteTipoDocumento] }} {{ c.clienteNumeroDocumento }}
+                    </div>
+                  }
+                </td>
+                <td class="text-right font-medium whitespace-nowrap">
+                  {{ c.total | currency: c.moneda : simbolo(c.moneda) }}
+                </td>
+                <td>
+                  @let vista = vistaEstado(c.estado, c.proximoIntento);
+                  <span [class]="'ui-status ' + vista.clase" [title]="c.sunatMensaje ?? ''">
+                    {{ vista.texto }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Lista (celular) -->
+      <ul class="ui-list md:hidden" [class.opacity-60]="cargando()">
+        @for (c of p.items; track c.idPublico) {
+          @let vista = vistaEstado(c.estado, c.proximoIntento);
+          <li class="cursor-pointer" (click)="ver(c)">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-medium">{{ c.serieNumero }}</span>
+                <span [class]="'ui-status ' + vista.clase">{{ vista.texto }}</span>
+              </div>
+              <div class="truncate text-[0.84rem]">{{ c.clienteNombre }}</div>
+              <div class="text-xs text-dim">{{ c.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</div>
+            </div>
+            <span class="font-medium whitespace-nowrap">
+              {{ c.total | currency: c.moneda : simbolo(c.moneda) }}
+            </span>
+          </li>
+        }
+      </ul>
+
+      @if (p.total > 0) {
+        <div class="ui-pager">
+          <span>{{ rango() }}</span>
+          @if (totalPaginas() > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página anterior"
+                [disabled]="p.numeroPagina <= 1"
+                (click)="irA(p.numeroPagina - 1)"
+              >
+                <app-icon name="chevron-left" [size]="17" />
+              </button>
+              <span class="px-1">{{ p.numeroPagina }} / {{ totalPaginas() }}</span>
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página siguiente"
+                [disabled]="p.numeroPagina >= totalPaginas()"
+                (click)="irA(p.numeroPagina + 1)"
+              >
+                <app-icon name="chevron-right" [size]="17" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  }
+</section>
+
+<app-modal [(abierto)]="abierto" ancho="lg" [titulo]="tituloDetalle()">
+  @if (cargandoDetalle()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  } @else if (errorDetalle(); as mensaje) {
+    <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="18" />{{ mensaje }}</div>
+  } @else if (detalle(); as d) {
+    <app-comprobante-detalle [comprobante]="d" (actualizado)="alActualizar($event)" />
+  }
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cerrar</button>
+  </ng-container>
+</app-modal>

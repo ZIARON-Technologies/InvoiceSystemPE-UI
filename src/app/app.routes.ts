@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, permisoGuard } from './core/guards/auth.guard';
+import { authGuard, eleccionEmpresaGuard, permisoGuard } from './core/guards/auth.guard';
 import { PERMISOS } from './core/models/permisos';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
@@ -30,6 +30,16 @@ export const routes: Routes = [
   { path: 'login', redirectTo: 'auth/login' },
   { path: 'recuperar-clave', redirectTo: 'auth/recovery' },
   {
+    // A pantalla completa, sin menú: tras iniciar sesión (si tiene varias empresas) y al cambiar de empresa.
+    path: 'elegir-empresa',
+    canActivate: [eleccionEmpresaGuard],
+    loadComponent: () =>
+      import('./features/empresas/components/elegir-empresa/elegir-empresa.component').then(
+        (m) => m.ElegirEmpresaComponent,
+      ),
+    data: { title: 'Elige tu empresa' },
+  },
+  {
     path: '',
     component: MainLayoutComponent,
     canActivate: [authGuard],
@@ -51,14 +61,7 @@ export const routes: Routes = [
       },
       {
         path: 'ventas',
-        children: [
-          { path: 'emitir', ...pendiente('Etapa 5', PERMISOS.comprobantesEmitir) },
-          { path: 'comprobantes/facturas', ...pendiente('Etapa 5', PERMISOS.comprobantesVer) },
-          { path: 'comprobantes/boletas', ...pendiente('Etapa 5', PERMISOS.comprobantesVer) },
-          { path: 'comprobantes/notas-credito', ...pendiente('Etapa 5', PERMISOS.comprobantesVer) },
-          { path: 'comprobantes/notas-debito', ...pendiente('Etapa 5', PERMISOS.comprobantesVer) },
-          { path: 'resumenes', ...pendiente('Etapa 5', PERMISOS.comprobantesAnular) },
-        ],
+        loadChildren: () => import('./features/ventas/ventas.routes').then((m) => m.ventasRoutes),
       },
       {
         path: 'catalogos',
@@ -78,7 +81,10 @@ export const routes: Routes = [
           {
             path: 'series',
             canActivate: [permisoGuard(PERMISOS.empresaEditar)],
-            loadComponent: () => import('./features/series/components/series/series.component').then((m) => m.SeriesComponent),
+            loadComponent: () =>
+              import('./features/series/components/series/series.component').then(
+                (m) => m.SeriesComponent,
+              ),
           },
           { path: 'certificado', ...pendiente('Etapa 2', PERMISOS.empresaEditar) },
           { path: 'plan', ...pendiente('Etapa 6', PERMISOS.empresaEditar) },

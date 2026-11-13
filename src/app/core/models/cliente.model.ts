@@ -47,3 +47,16 @@ export interface Pagina<T> {
   numeroPagina: number;
   tamano: number;
 }
+
+/** Resultado de buscar un documento al emitir: cliente registrado o datos de SUNAT / RENIEC. */
+export interface ConsultaDocumento {
+  origen: 'Cliente' | 'Sunat' | 'Reniec';
+  idPublico: string | null;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  nombre: string;
+  direccion: string | null;
+  correo: string | null;
+  /** Advertencia (RUC de baja o no habido, cliente desactivado). */
+  aviso: string | null;
+}

@@ -11,10 +11,18 @@ import { firstValueFrom } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import { authInterceptor } from '../../interceptors/auth.interceptor';
-import { Sesion } from '../../models/sesion.model';
-import { AuthService, RUTAS_AUTH } from './auth.service';
+import { EmpresaSesion, Sesion } from '../../models/sesion.model';
+import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from './auth.service';
 
-const sesion = (token: string): Sesion => ({
+const empresa = (idPublico: string): EmpresaSesion => ({
+  idPublico,
+  ruc: '20601234565',
+  razonSocial: `Empresa ${idPublico}`,
+  perfil: 'Administrador',
+  permisos: [],
+});
+
+const sesion = (token: string, activa: EmpresaSesion | null = null, totalEmpresas = 0): Sesion => ({
   accessToken: token,
   expiraEl: '2027-01-15T15:00:00Z',
   usuario: {
@@ -25,7 +33,8 @@ const sesion = (token: string): Sesion => ({
     correoConfirmado: false,
     debeCambiarClave: false,
   },
-  empresa: null,
+  empresa: activa,
+  totalEmpresas,
 });
 
 describe('AuthService e interceptor', () => {
@@ -47,9 +56,9 @@ describe('AuthService e interceptor', () => {
 
   afterEach(() => http.verify());
 
-  async function entrar(token = 'token-1'): Promise<void> {
+  async function entrar(token = 'token-1', respuesta = sesion(token)): Promise<void> {
     const promesa = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
-    http.expectOne(API.auth.iniciarSesion).flush(sesion(token));
+    http.expectOne(API.auth.iniciarSesion).flush(respuesta);
     await promesa;
   }
 
@@ -135,5 +144,64 @@ describe('AuthService e interceptor', () => {
     expect(auth.token()).toBeNull();
     expect(navegar).toHaveBeenCalledWith([RUTAS_AUTH.login]);
     expect(auth.tomarMotivoSalida()).toBe('salida');
+  });
+
+  it('con varias empresas y ninguna elegida, después de entrar pide elegir la empresa', async () => {
+    auth.recordarDestino('/ventas/emitir');
+    await entrar('token-1', sesion('token-1', null, 3));
+
+    expect(auth.debeElegirEmpresa()).toBe(true);
+    expect(auth.destinoTrasEntrar()).toBe(RUTA_ELEGIR_EMPRESA);
+    // La pantalla pendiente se abre después de elegir.
+    expect(auth.tomarDestino()).toBe('/ventas/emitir');
+  });
+
+  it('con una empresa entra directo', async () => {
+    await entrar('token-1', sesion('token-1', empresa('e1'), 1));
+
+    expect(auth.debeElegirEmpresa()).toBe(false);
+    expect(auth.destinoTrasEntrar()).toBe('/inicio');
+  });
+
+  it('cada llamada lleva la empresa de la pantalla y la conserva al repetirla tras renovar', async () => {
+    await entrar('token-1', sesion('token-1', empresa('e1'), 2));
+    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.series));
+
+    http.expectOne(API.series).flush(null, { status: 401, statusText: 'Unauthorized' });
+    // Mientras tanto, en otra pestaña se cambió a la empresa e2.
+    http.expectOne(API.auth.renovar).flush(sesion('token-2', empresa('e2'), 2));
+    const repetida = http.expectOne(API.series);
+
+    expect(repetida.request.headers.get('X-Empresa')).toBe('e1');
+    expect(repetida.request.headers.get('Authorization')).toBe('Bearer token-2');
+    repetida.flush(
+      { title: 'Cambiaste de empresa en otra pestaña.', codigo: 'empresa-cambiada' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.empresa()?.idPublico).toBe('e2');
+  });
+
+  it('las llamadas de sesión no llevan la empresa de la pantalla', async () => {
+    await entrar('token-1', sesion('token-1', empresa('e1'), 1));
+    void firstValueFrom(auth.renovar());
+
+    expect(http.expectOne(API.auth.renovar).request.headers.has('X-Empresa')).toBe(false);
+  });
+
+  it('si se inició sesión en otro dispositivo, sale con ese aviso', async () => {
+    await entrar();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.empresas));
+    const reemplazada = { title: 'Tu sesión se cerró…', codigo: 'sesion-reemplazada' };
+
+    http.expectOne(API.empresas).flush(reemplazada, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne(API.auth.renovar)
+      .flush(reemplazada, { status: 401, statusText: 'Unauthorized' });
+
+    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.autenticado()).toBe(false);
+    expect(auth.tomarMotivoSalida()).toBe('reemplazada');
   });
 });

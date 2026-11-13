@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
 
-import { DatosSerie, Serie, TipoSerie } from '../../../../core/models/serie.model';
+import { DatosSerie, Serie, TipoSerie, numeroCompleto } from '../../../../core/models/serie.model';
 import { SeriesApi } from '../../../../core/services/api/series.api';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo } from '../../../../core/utils/formularios';
@@ -18,8 +19,10 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 export class SeriesComponent {
   private readonly api = inject(SeriesApi);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
+  protected readonly numeroCompleto = numeroCompleto;
   protected readonly series = signal<Serie[]>([]);
   protected readonly tipos = signal<TipoSerie[]>([]);
   protected readonly cargando = signal(true);
@@ -59,18 +62,28 @@ export class SeriesComponent {
     this.abierto.set(true);
   }
 
-  protected guardar(): void {
+  protected async guardar(): Promise<void> {
     this.enviado.set(true);
     if (this.form.invalid || this.guardando()) return;
     const valor = this.form.getRawValue();
     const datos: DatosSerie = { ...valor, codigo: valor.codigo.trim().toUpperCase() };
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Crear la serie?',
+      mensaje: `Se creará la serie ${datos.codigo}. Después ya no podrás cambiar su código.`,
+      aceptar: 'Sí, crear serie',
+    });
+    if (!confirmado) return;
     this.guardando.set(true);
     this.api.crear(datos).subscribe({
       next: (serie) => {
         this.guardando.set(false);
         this.abierto.set(false);
+        const tipo = serie.tipoDocumentoNombre.toLowerCase();
+        const siguiente = numeroCompleto(serie.codigo, serie.siguienteNumero);
         this.toast.mostrar(
-          `Serie ${serie.codigo} creada. El próximo número será ${serie.siguienteNumero}.`,
+          serie.ultimoNumero > 0
+            ? `Serie ${serie.codigo} creada. Tu próxima ${tipo} será la ${siguiente}.`
+            : `Serie ${serie.codigo} creada. Tu primera ${tipo} será la ${siguiente}.`,
           'ok',
         );
         this.recargar();

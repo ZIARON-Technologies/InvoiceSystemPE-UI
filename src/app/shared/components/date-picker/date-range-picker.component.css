@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.app-range-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.app-range-split > app-date-picker {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Alineado con el centro del campo (el mensaje de error puede crecer debajo). */
+.app-range-separator {
+  line-height: 2.9rem;
+  font-size: 0.875rem;
+  color: var(--dim);
+}

@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { DatosEmpresa, EmpresaDetalle, Ubigeo } from '../../../../core/models/empresa.model';
 import { EmpresasApi } from '../../../../core/services/api/empresas.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
@@ -31,6 +32,7 @@ export class EmpresaFormComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
   /** De la ruta (`data.modo`). */
@@ -103,6 +105,24 @@ export class EmpresaFormComponent implements OnInit {
       correo: textoONull(v.correo),
       telefono: textoONull(v.telefono),
     };
+
+    const registrar = this.modo() === 'registrar';
+    const confirmado = await this.confirm.preguntar(
+      registrar
+        ? {
+            titulo: '¿Registrar la empresa?',
+            mensaje: `Se registrará ${datos.razonSocial} (RUC ${datos.ruc}) y empezarás a trabajar con ella.`,
+            aceptar: 'Sí, registrar',
+          }
+        : {
+            titulo: '¿Guardar los cambios?',
+            mensaje: `Se actualizarán los datos de ${datos.razonSocial}.`,
+            aceptar: 'Sí, guardar',
+          },
+    );
+    if (!confirmado) {
+      return;
+    }
 
     this.guardando.set(true);
     try {

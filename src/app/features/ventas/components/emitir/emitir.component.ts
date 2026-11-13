@@ -1,0 +1,930 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+
+import {
+  Cliente,
+  ConsultaDocumento,
+  TIPO_DOCUMENTO_CORTO,
+} from '../../../../core/models/cliente.model';
+import {
+  AFECTACIONES_IGV,
+  ComprobanteDetalle,
+  DIAS_ATRASO_MAXIMO,
+  DatosEmision,
+  FormaPago,
+  MONEDAS,
+  TipoComprobante,
+  mensajeResultado,
+} from '../../../../core/models/comprobante.model';
+import { PERMISOS } from '../../../../core/models/permisos';
+import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
+import { ClientesApi } from '../../../../core/services/api/clientes.api';
+import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
+import { SeriesApi } from '../../../../core/services/api/series.api';
+import { AuthService } from '../../../../core/services/auth/auth.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
+import { ToastService } from '../../../../core/services/ui/toast.service';
+import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
+import { fechaCorta, hoyPeru, sumarDias } from '../../../../core/utils/fechas';
+import { errorCampo, textoONull } from '../../../../core/utils/formularios';
+import { formatearNumero, leerNumero, mayorACero } from '../../../../core/utils/numeros';
+import { rucValido } from '../../../../core/utils/ruc';
+import { DatePickerComponent } from '../../../../shared/components/date-picker';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ComprobanteDetalleComponent } from '../comprobante-detalle/comprobante-detalle.component';
+
+/** Tasa del IGV para la vista previa del total. El total definitivo lo calcula la API. */
+const TASA_IGV = 0.18;
+
+/** Tipos de documento del cliente en una boleta (la factura exige RUC). */
+const DOCUMENTOS_BOLETA = [
+  { codigo: '1', nombre: 'DNI' },
+  { codigo: '6', nombre: 'RUC' },
+  { codigo: '4', nombre: 'Carné de extranjería' },
+  { codigo: '7', nombre: 'Pasaporte' },
+];
+
+/** Formato del documento del cliente (las mismas reglas que la API). `null` si es correcto. */
+export function errorDocumento(tipo: string, numero: string): string | null {
+  const n = numero.replace(/\s/g, '').toUpperCase();
+  if (!n) {
+    return tipo === '6' ? 'Escribe el RUC del cliente.' : 'Escribe el número de documento.';
+  }
+  switch (tipo) {
+    case '6':
+      return rucValido(n) ? null : 'El RUC debe tener 11 dígitos válidos.';
+    case '1':
+      return /^\d{8}$/.test(n) ? null : 'El DNI debe tener 8 dígitos.';
+    default:
+      return /^[A-Z0-9]{1,12}$/.test(n) ? null : 'Escribe hasta 12 letras o números.';
+  }
+}
+
+/** Texto que explica de dónde salieron los datos del cliente. */
+const ORIGEN: Record<ConsultaDocumento['origen'], string> = {
+  Cliente: 'Cliente registrado',
+  Sunat: 'Datos de SUNAT',
+  Reniec: 'Datos de RENIEC',
+};
+
+/** Estado de la búsqueda del documento del cliente. */
+type EstadoConsulta =
+  | { tipo: 'nada' }
+  | { tipo: 'buscando' }
+  | { tipo: 'encontrado'; origen: string; aviso: string | null }
+  | { tipo: 'no-encontrado'; mensaje: string };
+
+/**
+ * Emitir factura o boleta, pensado para escribir rápido con el teclado:
+ * - Al abrir, el cursor está en la descripción del primer ítem (boleta) o en el RUC del cliente (factura).
+ *   La boleta empieza sin cliente ("Identificar al cliente" desmarcado).
+ * - Enter pasa al siguiente campo (como Tab). En el documento del cliente, además lo busca.
+ * - En el precio del último ítem, Enter agrega otro ítem (cantidad y precio en 0.00). En la descripción de esa
+ *   fila nueva todavía vacía, Enter salta al botón Emitir. Ctrl+Enter emite.
+ * - Cantidad y precio se escriben libres ("20", "20,5") y al salir del campo quedan con dos decimales.
+ * - Una fila sin descripción, con cantidad y precio en cero, no se envía.
+ * - Fecha de emisión: hoy por defecto; se puede elegir hasta {@link DIAS_ATRASO_MAXIMO} días atrás (plazo de SUNAT).
+ * - Factura: forma de pago al contado o al crédito; al crédito, con sus cuotas (monto y fecha de vencimiento).
+ * - El documento del cliente se busca al pulsar Enter o al salir del campo: primero en tus clientes y luego en
+ *   SUNAT o RENIEC. Un cliente nuevo queda registrado al emitir.
+ * Cada intento lleva una clave de idempotencia: si se corta la conexión y se vuelve a pulsar, no se emite dos veces.
+ */
+@Component({
+  selector: 'app-emitir',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CurrencyPipe,
+    DatePickerComponent,
+    IconComponent,
+    ComprobanteDetalleComponent,
+  ],
+  templateUrl: './emitir.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EmitirComponent {
+  private readonly api = inject(ComprobantesApi);
+  private readonly seriesApi = inject(SeriesApi);
+  private readonly clientesApi = inject(ClientesApi);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly cambios = inject(ChangeDetectorRef);
+  private readonly fb = inject(FormBuilder);
+  private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
+
+  protected readonly afectaciones = AFECTACIONES_IGV;
+  protected readonly monedas = MONEDAS;
+  protected readonly documentosBoleta = DOCUMENTOS_BOLETA;
+  protected readonly tipoCorto = TIPO_DOCUMENTO_CORTO;
+  protected readonly puedeCrearSeries = computed(() =>
+    this.auth.tienePermiso(PERMISOS.empresaEditar),
+  );
+
+  protected readonly tipo = signal<TipoComprobante>('03');
+  protected readonly series = signal<Serie[]>([]);
+  /** Serie elegida en el formulario (como signal, para calcular el número de referencia). */
+  private readonly serieElegida = signal('');
+  /** Empresa para la que se emite: se muestra arriba del formulario para no equivocarse. */
+  protected readonly empresa = this.auth.empresa;
+  protected readonly cargandoSeries = signal(true);
+  /**
+   * Siguiente número de la serie elegida, solo como referencia: el número final lo asigna la API al emitir
+   * (si otra persona emite antes con la misma serie, a este comprobante le toca el siguiente).
+   */
+  protected readonly numeroReferencial = computed(() => {
+    const serie = this.series().find(
+      (s) => s.tipoDocumento === this.tipo() && s.codigo === this.serieElegida(),
+    );
+    // Solo el correlativo (00000122): la serie ya se ve en su propio campo.
+    return serie ? numeroCompleto(serie.codigo, serie.siguienteNumero).split('-')[1] : 'Automático';
+  });
+  protected readonly seriesDelTipo = computed(() =>
+    this.series().filter((s) => s.tipoDocumento === this.tipo() && s.activo),
+  );
+
+  /** Rango permitido para la fecha de emisión (hoy y hasta {@link DIAS_ATRASO_MAXIMO} días atrás). */
+  protected readonly hoy = hoyPeru();
+  protected readonly fechaMinima = sumarDias(this.hoy, -DIAS_ATRASO_MAXIMO);
+  /** Mensajes del selector de la fecha de emisión (fecha escrita fuera del rango permitido). */
+  protected readonly mensajesFecha = {
+    dateMin: `Hasta ${DIAS_ATRASO_MAXIMO} días atrás (desde el {limit}).`,
+    dateMax: 'No puede ser posterior a hoy.',
+  };
+  protected readonly diasAtraso = DIAS_ATRASO_MAXIMO;
+
+  protected readonly form = this.fb.nonNullable.group({
+    serie: ['', Validators.required],
+    moneda: ['PEN'],
+    fechaEmision: [this.hoy],
+    formaPago: ['Contado' as FormaPago],
+    cuotas: this.fb.array<ReturnType<EmitirComponent['nuevaCuota']>>([]),
+    conCliente: [false],
+    clienteTipo: ['1'],
+    clienteNumero: [''],
+    clienteNombre: ['', Validators.maxLength(200)],
+    clienteDireccion: ['', Validators.maxLength(250)],
+    items: this.fb.array([this.nuevoItem()]),
+  });
+  protected get items(): FormArray {
+    return this.form.controls.items;
+  }
+  protected get cuotas() {
+    return this.form.controls.cuotas;
+  }
+
+  // Cliente: búsqueda por documento y sugerencias por nombre.
+  protected readonly consulta = signal<EstadoConsulta>({ tipo: 'nada' });
+  protected readonly sugerencias = signal<Cliente[]>([]);
+  private readonly busquedaNombre$ = new Subject<string>();
+  private ultimaConsulta = '';
+
+  protected readonly enviado = signal(false);
+  protected readonly emitiendo = signal(false);
+  protected readonly errores = signal<string[]>([]);
+  protected readonly resultado = signal<ComprobanteDetalle | null>(null);
+  private clave = crypto.randomUUID();
+  /** La ventana de confirmación está abierta (evita abrir otra con un segundo Ctrl+Enter). */
+  private confirmando = false;
+
+  private readonly valores = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  /** Vista previa de los totales (precio con IGV): base, IGV y total. */
+  protected readonly totales = computed(() => {
+    let total = 0;
+    let gravado = 0;
+    for (const item of this.valores().items ?? []) {
+      const linea = (leerNumero(item?.cantidad) ?? 0) * (leerNumero(item?.precio) ?? 0);
+      total += linea;
+      if (item?.afectacion === '10') {
+        gravado += linea;
+      }
+    }
+    const igv = gravado - gravado / (1 + TASA_IGV);
+    return { total, igv, base: total - igv };
+  });
+  protected readonly simbolo = computed(() => (this.valores().moneda === 'USD' ? 'US$ ' : 'S/ '));
+  protected readonly alCredito = computed(() => this.valores().formaPago === 'Credito');
+  /** Suma de las cuotas, para compararla con el total. */
+  protected readonly sumaCuotas = computed(() =>
+    (this.valores().cuotas ?? []).reduce((suma, c) => suma + (leerNumero(c?.monto) ?? 0), 0),
+  );
+
+  constructor() {
+    // El aviso general se quita en cuanto el usuario corrige algo.
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.errores().length > 0 && !this.emitiendo() && this.errores.set([]));
+
+    // Si cambia el tipo o el número del documento, la búsqueda anterior ya no vale.
+    this.form.controls.clienteNumero.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.consulta().tipo !== 'buscando') {
+        this.consulta.set({ tipo: 'nada' });
+      }
+    });
+
+    this.cargarSeries();
+    // Al cambiar de serie se vuelve a consultar su siguiente número (pudo emitirse otro mientras tanto).
+    this.form.controls.serie.valueChanges
+      .pipe(distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((serie) => {
+        this.serieElegida.set(serie);
+        this.cargarSeries();
+      });
+
+    this.busquedaNombre$
+      .pipe(
+        debounceTime(250),
+        switchMap((texto) =>
+          texto.trim().length < 3
+            ? of([])
+            : this.clientesApi
+                .buscar({ buscar: texto, incluirInactivos: false, pagina: 1, tamano: 6 })
+                .pipe(
+                  map((pagina) => pagina.items),
+                  catchError(() => of([])),
+                ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((clientes) => this.sugerencias.set(clientes));
+
+    // Con una sola cuota que no se tocó a mano, su monto sigue al total (al crédito sin repartir).
+    this.form.controls.items.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => queueMicrotask(() => this.sincronizarCuotaUnica()));
+
+    // Al marcar "Identificar al cliente", el cursor va al documento.
+    this.form.controls.conCliente.valueChanges
+      .pipe(distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((con) => con && this.enfocar('emitir-cli-num'));
+
+    // Listo para escribir: la boleta empieza por lo que se vende.
+    afterNextRender(() => this.enfocar('item-desc-0'));
+  }
+
+  /** Carga las series (y el siguiente número de cada una, que se muestra como referencia). */
+  private cargarSeries(): void {
+    this.seriesApi.listar().subscribe({
+      next: (series) => {
+        this.series.set(series);
+        this.cargandoSeries.set(false);
+        this.elegirSerie();
+      },
+      error: (error: unknown) => {
+        this.cargandoSeries.set(false);
+        this.errores.set([mensajeDeError(error, 'No pudimos cargar tus series.')]);
+      },
+    });
+  }
+
+  protected cambiarTipo(tipo: TipoComprobante): void {
+    if (this.tipo() === tipo) {
+      return;
+    }
+    this.tipo.set(tipo);
+    this.elegirSerie();
+    // La factura siempre lleva cliente con RUC.
+    if (tipo === '01') {
+      if (this.form.controls.clienteTipo.value !== '6') {
+        this.form.patchValue({
+          clienteTipo: '6',
+          clienteNumero: '',
+          clienteNombre: '',
+          clienteDireccion: '',
+        });
+      }
+      this.form.controls.conCliente.setValue(true, { emitEvent: false });
+    } else {
+      // La boleta empieza sin cliente y, si se identifica, con DNI: el cliente de la factura
+      // (con RUC) no pasa a la boleta. Si el usuario escribe un RUC, se detecta solo.
+      const c = this.form.controls;
+      c.conCliente.reset(false, { emitEvent: false });
+      c.clienteTipo.reset('1', { emitEvent: false });
+      c.clienteNumero.reset('', { emitEvent: false });
+      c.clienteNombre.reset('', { emitEvent: false });
+      c.clienteDireccion.reset('', { emitEvent: false });
+      this.ultimaConsulta = '';
+      if (this.form.controls.formaPago.value === 'Credito') {
+        // La boleta siempre es al contado.
+        this.cambiarFormaPago('Contado');
+      }
+    }
+    this.errores.set([]);
+    this.enfocar(tipo === '01' ? 'emitir-cli-num' : 'item-desc-0');
+  }
+
+  protected esFactura(): boolean {
+    return this.tipo() === '01';
+  }
+
+  protected conCliente(): boolean {
+    return this.esFactura() || this.form.controls.conCliente.value;
+  }
+
+  /** Con RUC (factura, o boleta a una empresa) se pide la razón social; con DNI u otro documento, el nombre. */
+  protected esRuc(): boolean {
+    return this.tipoDocumentoCliente() === '6';
+  }
+
+  protected tipoDocumentoCliente(): string {
+    return this.esFactura() ? '6' : this.form.controls.clienteTipo.value;
+  }
+
+  // ---- Teclado --------------------------------------------------------------------------------
+
+  /**
+   * Enter pasa al siguiente campo; en el precio del último ítem agrega otro. Ctrl+Enter emite.
+   * En botones y casillas, Enter conserva su comportamiento normal.
+   */
+  protected alPulsarEnter(event: Event): void {
+    const teclado = event as KeyboardEvent;
+    const campo = teclado.target as HTMLElement;
+    if (teclado.ctrlKey || teclado.metaKey) {
+      teclado.preventDefault();
+      void this.emitir();
+      return;
+    }
+    if (
+      !(campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement) ||
+      (campo as HTMLInputElement).type === 'checkbox'
+    ) {
+      return;
+    }
+    teclado.preventDefault();
+    if (campo.id === 'emitir-cli-num') {
+      this.consultarDocumento();
+    }
+    const ultimo = this.items.length - 1;
+    if (campo.id === `item-precio-${ultimo}` && this.itemConDatos(ultimo)) {
+      this.formatear(ultimo, 'precio');
+      this.agregarItem();
+      return;
+    }
+    // Fila nueva que quedó vacía: Enter en su descripción va directo a "Emitir" (la fila no se envía).
+    if (campo.id === `item-desc-${ultimo}` && ultimo > 0 && !this.itemConDatos(ultimo)) {
+      this.formulario()?.nativeElement.querySelector<HTMLElement>('button[type=submit]')?.focus();
+      return;
+    }
+    this.enfocarSiguiente(campo);
+  }
+
+  /**
+   * Al entrar a cantidad o precio (con Enter, Tab o clic) se selecciona todo el número: lo que se escriba lo
+   * reemplaza, sin usar Suprimir ni Retroceso. Se espera un instante porque, con el clic, el navegador pone el
+   * cursor después del foco y quitaría la selección.
+   */
+  protected seleccionar(event: Event): void {
+    const campo = event.target as HTMLInputElement;
+    const valor = campo.value;
+    campo.select();
+    setTimeout(() => {
+      // Solo si el clic quitó la selección y todavía no se escribió nada.
+      if (document.activeElement === campo && campo.value === valor) {
+        campo.select();
+      }
+    });
+  }
+
+  /** Al salir de cantidad o precio, el número queda con dos decimales ("20" → "20.00"). */
+  protected formatear(indice: number, campo: 'cantidad' | 'precio'): void {
+    const control = this.items.at(indice)?.get(campo);
+    if (control && leerNumero(control.value) !== null) {
+      control.setValue(formatearNumero(control.value));
+    }
+  }
+
+  private enfocar(id: string): void {
+    setTimeout(() => document.getElementById(id)?.focus());
+  }
+
+  private enfocarSiguiente(actual: HTMLElement): void {
+    const campos = Array.from(
+      this.formulario()?.nativeElement.querySelectorAll<HTMLElement>(
+        'input:not([type=checkbox]), select, button[type=submit]',
+      ) ?? [],
+    ).filter((c) => !(c as HTMLInputElement).disabled && c.offsetParent !== null);
+    const siguiente = campos[campos.indexOf(actual) + 1];
+    siguiente?.focus();
+  }
+
+  // ---- Ítems ----------------------------------------------------------------------------------
+
+  protected agregarItem(): void {
+    this.items.push(this.nuevoItem());
+    const indice = this.items.length - 1;
+    // La fila se pinta ya y recibe el foco en el acto: lo que se escriba enseguida va a su descripción.
+    this.cambios.detectChanges();
+    document.getElementById(`item-desc-${indice}`)?.focus();
+  }
+
+  protected quitarItem(indice: number): void {
+    if (this.items.length > 1) {
+      this.items.removeAt(indice);
+    }
+  }
+
+  protected totalLinea(indice: number): number {
+    const v = this.items.at(indice).getRawValue() as { cantidad: string; precio: string };
+    return (leerNumero(v.cantidad) ?? 0) * (leerNumero(v.precio) ?? 0);
+  }
+
+  /** Una fila tiene datos si tiene descripción o una cantidad o un precio distintos de cero. */
+  private itemConDatos(indice: number): boolean {
+    const v = this.items.at(indice).getRawValue() as {
+      descripcion: string;
+      cantidad: string;
+      precio: string;
+    };
+    return (
+      v.descripcion.trim() !== '' || leerNumero(v.cantidad) !== 0 || leerNumero(v.precio) !== 0
+    );
+  }
+
+  // ---- Forma de pago y cuotas (factura) ---------------------------------------------------------
+
+  /** Al pasar a crédito se propone una cuota por el total, a 30 días de la emisión. */
+  protected cambiarFormaPago(forma: FormaPago): void {
+    this.form.controls.formaPago.setValue(forma);
+    this.cuotas.clear();
+    if (forma === 'Credito') {
+      this.agregarCuota();
+    }
+  }
+
+  /** Nueva cuota por lo que falta cubrir del total, 30 días después de la anterior (o de la emisión). */
+  protected agregarCuota(): void {
+    const ultima = this.cuotas.at(this.cuotas.length - 1)?.getRawValue();
+    const restante = Math.max(0, this.totales().total - this.sumaCuotas());
+    const desde = ultima?.fechaVencimiento || this.form.controls.fechaEmision.value || this.hoy;
+    this.cuotas.push(this.nuevaCuota(restante, sumarDias(desde, 30)));
+  }
+
+  private sincronizarCuotaUnica(): void {
+    const unica = this.cuotas.length === 1 ? this.cuotas.at(0).controls.monto : null;
+    if (unica && !unica.dirty) {
+      unica.setValue(formatearNumero(Math.round(this.totales().total * 100) / 100));
+    }
+  }
+
+  protected quitarCuota(indice: number): void {
+    this.cuotas.removeAt(indice);
+  }
+
+  protected formatearCuota(indice: number): void {
+    const control = this.cuotas.at(indice)?.controls.monto;
+    if (control && leerNumero(control.value) !== null) {
+      control.setValue(formatearNumero(control.value));
+    }
+  }
+
+  /** Error del monto o la fecha de una cuota (al intentar emitir o después de cambiarla). */
+  protected errorCuota(indice: number, campo: 'monto' | 'fechaVencimiento'): string | null {
+    const control = this.cuotas.at(indice).controls[campo];
+    if (!this.enviado() && !control.dirty) {
+      return null;
+    }
+    if (campo === 'monto') {
+      return errorCampo(control, true, { numero: 'Escribe un número.', min: 'Escribe el monto.' });
+    }
+    const fecha = control.value;
+    if (!fecha) {
+      return 'Elige la fecha.';
+    }
+    return fecha <= this.form.controls.fechaEmision.value
+      ? 'Debe ser posterior a la fecha de emisión.'
+      : null;
+  }
+
+  /** Problema con las cuotas en conjunto (ninguna, o suman más que el total). */
+  protected errorCuotas(): string | null {
+    if (!this.esFactura() || !this.alCredito() || !this.enviado()) {
+      return null;
+    }
+    if (this.cuotas.length === 0) {
+      return 'Agrega al menos una cuota.';
+    }
+    const total = Math.round(this.totales().total * 100);
+    return Math.round(this.sumaCuotas() * 100) > total
+      ? 'Las cuotas suman más que el total de la factura.'
+      : null;
+  }
+
+  protected errorFecha(): string | null {
+    const control = this.form.controls.fechaEmision;
+    if (control.hasError('api')) {
+      return control.getError('api') as string;
+    }
+    if (this.errorDelSelector(control)) {
+      return null; // el selector ya muestra su mensaje (fecha incompleta o fuera del rango)
+    }
+    const fecha = control.value;
+    if (!fecha) {
+      return 'Elige la fecha de emisión.';
+    }
+    if (fecha > this.hoy) {
+      return 'No puede ser posterior a hoy.';
+    }
+    return fecha < this.fechaMinima
+      ? `Hasta ${this.diasAtraso} días atrás (desde el ${fechaCorta(this.fechaMinima)}).`
+      : null;
+  }
+
+  /** El vencimiento de una cuota es posterior a la fecha de emisión. */
+  protected minVencimiento(): string {
+    return sumarDias(this.form.controls.fechaEmision.value || this.hoy, 1);
+  }
+
+  /** Error propio de `app-date-picker` (fecha incompleta, inválida o fuera del rango). */
+  private errorDelSelector(control: AbstractControl): boolean {
+    return ['dateFormat', 'dateInvalid', 'dateDisabled', 'dateMin', 'dateMax'].some((clave) =>
+      control.hasError(clave),
+    );
+  }
+
+  // ---- Cliente --------------------------------------------------------------------------------
+
+  /**
+   * Busca el documento escrito (al pulsar Enter o al salir del campo): primero en tus clientes y luego en SUNAT
+   * o RENIEC. Si lo encuentra, completa el nombre y la dirección.
+   */
+  protected consultarDocumento(): void {
+    const numero = this.form.controls.clienteNumero.value.replace(/\s/g, '').toUpperCase();
+    // En la boleta, el tipo de documento se deduce del número: 11 dígitos de un RUC válido → RUC; 8 → DNI.
+    if (!this.esFactura()) {
+      const actual = this.form.controls.clienteTipo.value;
+      if (actual !== '6' && rucValido(numero)) {
+        this.form.controls.clienteTipo.setValue('6');
+      } else if (actual === '6' && /^\d{8}$/.test(numero)) {
+        this.form.controls.clienteTipo.setValue('1');
+      }
+    }
+    const tipo = this.tipoDocumentoCliente();
+    const clave = `${tipo}:${numero}`;
+    if (!numero || errorDocumento(tipo, numero) || clave === this.ultimaConsulta) {
+      return;
+    }
+    this.ultimaConsulta = clave;
+    this.consulta.set({ tipo: 'buscando' });
+    this.clientesApi.consultar(tipo, numero).subscribe({
+      next: (datos) => {
+        if (this.ultimaConsulta !== clave) {
+          return;
+        }
+        this.form.patchValue(
+          { clienteNombre: datos.nombre, clienteDireccion: datos.direccion ?? '' },
+          { emitEvent: true },
+        );
+        this.consulta.set({ tipo: 'encontrado', origen: ORIGEN[datos.origen], aviso: datos.aviso });
+      },
+      error: (error: unknown) => {
+        if (this.ultimaConsulta !== clave) {
+          return;
+        }
+        const noEncontrado = error instanceof HttpErrorResponse && error.status === 404;
+        const dato = tipo === '6' ? 'la razón social' : 'el nombre';
+        this.consulta.set({
+          tipo: 'no-encontrado',
+          mensaje: noEncontrado
+            ? `No lo encontramos: escribe ${dato}. Quedará guardado para la próxima.`
+            : `No pudimos buscarlo ahora: escribe ${dato}.`,
+        });
+      },
+    });
+  }
+
+  protected buscarPorNombre(event: Event): void {
+    this.busquedaNombre$.next((event.target as HTMLInputElement).value);
+  }
+
+  protected elegirCliente(cliente: Cliente): void {
+    this.sugerencias.set([]);
+    this.ultimaConsulta = `${cliente.tipoDocumento}:${cliente.numeroDocumento}`;
+    if (!this.esFactura()) {
+      this.form.controls.clienteTipo.setValue(cliente.tipoDocumento);
+    }
+    this.form.patchValue({
+      conCliente: true,
+      clienteNumero: cliente.numeroDocumento,
+      clienteNombre: cliente.nombre,
+      clienteDireccion: cliente.direccion ?? '',
+    });
+    this.consulta.set({ tipo: 'encontrado', origen: ORIGEN.Cliente, aviso: null });
+  }
+
+  protected cerrarSugerencias(): void {
+    setTimeout(() => this.sugerencias.set([]), 150);
+  }
+
+  // ---- Errores --------------------------------------------------------------------------------
+
+  protected errorNumero(): string | null {
+    const control = this.form.controls.clienteNumero;
+    if (!this.conCliente() || !(control.dirty || this.enviado())) {
+      return null;
+    }
+    if (control.hasError('api')) {
+      return control.getError('api') as string;
+    }
+    return errorDocumento(this.tipoDocumentoCliente(), control.value);
+  }
+
+  protected errorNombre(): string | null {
+    const control = this.form.controls.clienteNombre;
+    if (!this.conCliente() || !this.enviado()) {
+      return null;
+    }
+    if (control.hasError('api')) {
+      return control.getError('api') as string;
+    }
+    if (!control.value.trim()) {
+      return this.esRuc()
+        ? 'Escribe la razón social del cliente.'
+        : 'Escribe el nombre del cliente.';
+    }
+    return control.hasError('maxlength') ? 'Es demasiado largo.' : null;
+  }
+
+  /**
+   * Error de un campo del ítem. Se muestra al intentar emitir o después de escribir en él (no solo por pasar
+   * por encima con el teclado, que es lo normal al llenar rápido).
+   */
+  protected errorItem(indice: number, campo: 'descripcion' | 'cantidad' | 'precio'): string | null {
+    const control = this.items.at(indice).get(campo)!;
+    if (!this.enviado() && !control.dirty) {
+      return null;
+    }
+    return errorCampo(control, true, {
+      required: campo === 'descripcion' ? 'Escribe qué vendes.' : 'Escribe un número.',
+      numero: 'Escribe un número.',
+      min: campo === 'cantidad' ? 'Escribe la cantidad.' : 'Escribe el precio.',
+      maxlength: 'Máximo 500 caracteres.',
+    });
+  }
+
+  protected errorSerie(): string | null {
+    return errorCampo(this.form.controls.serie, this.enviado(), { required: 'Elige la serie.' });
+  }
+
+  // ---- Emitir ---------------------------------------------------------------------------------
+
+  /**
+   * Valida, pide confirmación (una vez emitido y enviado a SUNAT, el comprobante ya no se puede modificar) y
+   * emite. Enter en la ventana confirma; Escape o "Revisar" vuelven al formulario sin emitir.
+   */
+  protected async emitir(): Promise<void> {
+    if (this.emitiendo() || this.confirmando) {
+      return;
+    }
+    this.quitarItemsVacios();
+    this.enviado.set(true);
+    this.errores.set([]);
+    this.form.markAllAsTouched();
+    const cuotasMal =
+      this.esFactura() &&
+      this.alCredito() &&
+      (this.errorCuotas() !== null ||
+        this.cuotas.controls.some(
+          (_, i) => this.errorCuota(i, 'monto') || this.errorCuota(i, 'fechaVencimiento'),
+        ));
+    if (
+      this.form.invalid ||
+      this.errorNumero() ||
+      this.errorNombre() ||
+      this.errorFecha() ||
+      cuotasMal
+    ) {
+      this.errores.set(['Revisa los datos marcados en rojo.']);
+      return;
+    }
+
+    this.confirmando = true;
+    const confirmado = await this.confirm.preguntar(this.preguntaConfirmacion());
+    this.confirmando = false;
+    if (!confirmado) {
+      return;
+    }
+
+    this.emitiendo.set(true);
+    this.api.emitir(this.datos()).subscribe({
+      next: (comprobante) => {
+        this.emitiendo.set(false);
+        this.resultado.set(comprobante);
+        const mensaje = mensajeResultado(comprobante);
+        this.toast.mostrar(mensaje.texto, mensaje.aviso);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      error: (error: unknown) => {
+        this.emitiendo.set(false);
+        this.mostrarErrores(error);
+      },
+    });
+  }
+
+  /** "¿Emitir la boleta? Se emitirá la boleta por S/ 115.00 y se enviará a SUNAT." */
+  private preguntaConfirmacion() {
+    const tipo = this.esFactura() ? 'factura electrónica' : 'boleta electrónica';
+    const fecha = this.form.controls.fechaEmision.value;
+    const total = `${this.simbolo()}${this.totales().total.toLocaleString('es-PE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+    return {
+      titulo: `¿Emitir la ${tipo}?`,
+      mensaje:
+        `Se emitirá la ${tipo}${this.esFactura() && this.alCredito() ? ' al crédito' : ''} por ${total}` +
+        (fecha !== this.hoy ? ` con fecha ${fechaCorta(fecha)}` : '') +
+        ' y se enviará a SUNAT. ¿Deseas continuar?',
+      aceptar: this.esFactura() ? 'Sí, emitir factura' : 'Sí, emitir boleta',
+      cancelar: 'Revisar',
+    };
+  }
+
+  /** Limpia el formulario para otra venta del mismo tipo, serie y moneda. */
+  protected nuevo(): void {
+    const serie = this.form.controls.serie.value;
+    const moneda = this.form.controls.moneda.value;
+    this.form.reset({
+      serie,
+      moneda,
+      fechaEmision: this.hoy,
+      formaPago: 'Contado',
+      conCliente: this.esFactura(),
+      clienteTipo: this.esFactura() ? '6' : '1',
+    });
+    this.cuotas.clear();
+    this.items.clear();
+    this.items.push(this.nuevoItem());
+    this.consulta.set({ tipo: 'nada' });
+    this.ultimaConsulta = '';
+    this.enviado.set(false);
+    this.errores.set([]);
+    this.resultado.set(null);
+    this.clave = crypto.randomUUID();
+    this.cargarSeries();
+    this.enfocar(this.esFactura() ? 'emitir-cli-num' : 'item-desc-0');
+  }
+
+  /** Título y explicación del resultado (lo que se muestra arriba del detalle). */
+  protected readonly mensaje = computed(() => {
+    const r = this.resultado();
+    return r ? mensajeResultado(r) : null;
+  });
+
+  protected actualizarResultado(comprobante: ComprobanteDetalle): void {
+    this.resultado.set(comprobante);
+  }
+
+  /** Las filas en blanco (por ejemplo, la que agregó Enter al final) no se envían. */
+  private quitarItemsVacios(): void {
+    for (let i = this.items.length - 1; i >= 0 && this.items.length > 1; i--) {
+      if (!this.itemConDatos(i)) {
+        this.items.removeAt(i);
+      }
+    }
+  }
+
+  private datos(): DatosEmision {
+    const v = this.form.getRawValue();
+    const items = v.items as {
+      descripcion: string;
+      cantidad: string;
+      precio: string;
+      afectacion: string;
+    }[];
+    return {
+      tipoDocumento: this.tipo(),
+      serie: v.serie,
+      moneda: v.moneda,
+      fechaEmision: v.fechaEmision === this.hoy ? null : v.fechaEmision,
+      formaPago: this.esFactura() ? v.formaPago : 'Contado',
+      cuotas:
+        this.esFactura() && v.formaPago === 'Credito'
+          ? v.cuotas.map((c) => ({
+              monto: leerNumero(c.monto) ?? 0,
+              fechaVencimiento: c.fechaVencimiento,
+            }))
+          : null,
+      // El cliente siempre va con sus datos: la API lo enlaza con el registrado o lo registra si es nuevo.
+      cliente: this.conCliente()
+        ? {
+            tipoDocumento: this.tipoDocumentoCliente(),
+            numeroDocumento: v.clienteNumero.replace(/\s/g, '').toUpperCase(),
+            nombre: v.clienteNombre.trim(),
+            direccion: textoONull(v.clienteDireccion),
+          }
+        : null,
+      items: items.map((i) => ({
+        descripcion: i.descripcion.trim(),
+        cantidad: leerNumero(i.cantidad) ?? 0,
+        precioUnitario: leerNumero(i.precio) ?? 0,
+        tipoAfectacionIgv: i.afectacion,
+      })),
+      claveIdempotencia: this.clave,
+    };
+  }
+
+  /**
+   * Pone los errores de la API junto a su campo (cliente, ítems, serie) y el resto arriba del botón.
+   * Los nombres de la API son como `items[2].precioUnitario` o `cliente.numeroDocumento`.
+   */
+  private mostrarErrores(error: unknown): void {
+    const porCampo = erroresPorCampo(error);
+    const generales: string[] = [];
+    for (const [campo, mensaje] of Object.entries(porCampo)) {
+      const control = this.controlDeCampo(campo);
+      if (control) {
+        control.setErrors({ ...(control.errors ?? {}), api: mensaje });
+        control.markAsTouched();
+      } else {
+        generales.push(mensaje);
+      }
+    }
+    if (Object.keys(porCampo).length === 0) {
+      const sinConexion = error instanceof HttpErrorResponse && error.status === 0;
+      generales.push(
+        sinConexion
+          ? 'No pudimos conectar con el servidor. Revisa tu internet y vuelve a pulsar Emitir: no se emitirá dos veces.'
+          : mensajeDeError(error),
+      );
+    } else if (generales.length === 0) {
+      generales.push('Revisa los datos marcados en rojo.');
+    }
+    this.errores.set(generales);
+  }
+
+  private controlDeCampo(campo: string): AbstractControl | null {
+    const item = /^items\[(\d+)\]\.(\w+)$/.exec(campo);
+    if (item) {
+      const grupo = this.items.at(Number(item[1]) - 1);
+      const nombre = (
+        { descripcion: 'descripcion', cantidad: 'cantidad', precioUnitario: 'precio' } as Record<
+          string,
+          string
+        >
+      )[item[2]];
+      return grupo && nombre ? grupo.get(nombre) : null;
+    }
+    const mapa: Record<string, string> = {
+      serie: 'serie',
+      moneda: 'moneda',
+      fechaEmision: 'fechaEmision',
+      'cliente.tipoDocumento': 'clienteNumero',
+      'cliente.numeroDocumento': 'clienteNumero',
+      'cliente.nombre': 'clienteNombre',
+      'cliente.direccion': 'clienteDireccion',
+    };
+    return mapa[campo] ? this.form.get(mapa[campo]) : null;
+  }
+
+  /** Si la serie del formulario no es del tipo elegido (o no hay ninguna), pone la primera activa. */
+  private elegirSerie(): void {
+    const primera = this.seriesDelTipo()[0]?.codigo ?? '';
+    if (!this.seriesDelTipo().some((s) => s.codigo === this.form.controls.serie.value)) {
+      // Sin evento: no hace falta volver a consultar las series que se acaban de cargar.
+      this.form.controls.serie.setValue(primera, { emitEvent: false });
+    }
+    this.serieElegida.set(this.form.controls.serie.value);
+  }
+
+  /** Cuota de la factura al crédito. */
+  private nuevaCuota(monto: number, fechaVencimiento: string) {
+    return this.fb.nonNullable.group({
+      monto: [formatearNumero(Math.round(monto * 100) / 100), mayorACero],
+      fechaVencimiento: [fechaVencimiento],
+    });
+  }
+
+  /** Fila nueva: cantidad y precio en 0.00 (si se queda así y sin descripción, no se envía). */
+  private nuevoItem() {
+    return this.fb.nonNullable.group({
+      descripcion: ['', [Validators.required, Validators.maxLength(500)]],
+      cantidad: ['0.00', mayorACero],
+      precio: ['0.00', mayorACero],
+      afectacion: ['10'],
+    });
+  }
+}

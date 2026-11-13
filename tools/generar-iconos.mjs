@@ -83,6 +83,13 @@ const ICONOS = [
   'rotate-ccw',
   'id-card',
   'list-checks',
+  // Selectores de fecha y mensajes
+  'calendar',
+  'calendar-clock',
+  'calendar-days',
+  'calendar-range',
+  'zap',
+  'circle-help',
 ];
 
 const base = 'node_modules/lucide-static/icons';

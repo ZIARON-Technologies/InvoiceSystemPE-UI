@@ -19,8 +19,13 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Menú, botones y pantallas según los permisos del perfil | Hecho |
 | Mi perfil (`/perfil`) y cambio de contraseña; cambio obligatorio de contraseña temporal (`/auth/change-password`) | Hecho |
 | Clientes (`/catalogos/clientes`) | Hecho |
+| Series y numeración (`/configuracion/series`) | Hecho |
+| Emitir boleta o factura (`/ventas/emitir`): en dos columnas y con teclado (Enter avanza, Ctrl+Enter emite); el cliente se completa al escribir su RUC o DNI (tus clientes, SUNAT o RENIEC) y queda registrado; vista previa del total, fecha de emisión (hasta 3 días atrás), factura al contado o al crédito con cuotas, confirmación, envío a SUNAT y resultado con su estado | Hecho (Etapa 2). Falta: elegir productos del catálogo y el PDF |
+| Comprobantes: facturas y boletas (`/ventas/comprobantes/...`) con búsqueda, filtros, semáforo de SUNAT, detalle, reenviar y descarga del XML y la constancia | Hecho (Etapa 2) |
+| Selector de fechas (`<app-date-picker>` y variantes, flatpickr) y mensajes, confirmaciones y toasts (`AlertService`, SweetAlert2), traídos de Peajes con el estilo de la app | Hecho |
 | Panel principal | Indicadores con **datos de ejemplo** (aún no hay comprobantes en la API); sin empresa, invita a registrar la primera |
-| Resto de pantallas del menú | Página "en construcción" (Etapas 2, 5 y 6) |
+| Notas de crédito y débito, Resúmenes y bajas, PDF | **Etapa 3** (siguiente, rama `feature/etapa-3`; plan en `InvoiceSystemPE-API/docs/ETAPA-3-CONTEXTO.md`) |
+| Resto de pantallas del menú (productos, reportes, certificado, plan) | Página "en construcción" (Etapas 4 a 6) |
 | Verificación del correo | Pendiente (necesita el servicio de correo de la API) |
 
 ## Requisitos
@@ -69,7 +74,7 @@ src/app/
     guards/                 → authGuard (sesión), invitadoGuard, permisoGuard(permiso), cambioClaveGuard
     interceptors/           → token en cada llamada a la API; ante un 401 renueva una vez y repite
     utils/                  → menú (filtro y permisos), formularios, errores de la API, RUC, reglas de contraseña
-  layout/                   → main-layout, header, company-switcher, sidebar, footer, bottom-nav
+  layout/                   → main-layout, header, sidebar, footer, bottom-nav
   features/                 → una carpeta por módulo
     auth/                   → /auth/login, /auth/register, /auth/recovery, /auth/change-password
     dashboard/              → panel principal
@@ -77,10 +82,12 @@ src/app/
     empresas/               → registrar empresa y datos de la empresa activa
     seguridad/              → usuarios y perfiles
     catalogos/              → clientes (productos en la Etapa 5)
+    series/                 → series y numeración
+    ventas/                 → emitir, lista de facturas y boletas, detalle del comprobante
     <modulo>/<modulo>.routes.ts
     <modulo>/components/<pantalla>/
   shared/components/        → icon, brand, toasts, modal, confirm, ubigeo-select, page-placeholder
-src/environments/           → URL de la API (/api/), versión, ambiente de SUNAT
+src/environments/           → URL de la API (/api/) y versión
 proxy.conf.json             → en desarrollo, /api → https://localhost:7176
 docs/DISENO.md              → paleta, tokens, layout, responsive y clases de estilo
 tools/generar-iconos.mjs    → genera el set de iconos usados
@@ -91,7 +98,7 @@ tools/generar-iconos.mjs    → genera el set de iconos usados
 vive solo en memoria; el de refresco va en una cookie HttpOnly que el navegador envía solo a `/api/auth`. Al
 recargar la página, la app recupera la sesión con esa cookie.
 
-Faltan, para la Etapa 5: selectores de fecha y la tabla de comprobantes (con filtros y exportación).
+Faltan, para la Etapa 5: exportar la lista de comprobantes y elegir productos del catálogo al emitir.
 
 ## Layout
 
@@ -108,8 +115,10 @@ Faltan, para la Etapa 5: selectores de fecha y la tabla de comprobantes (con fil
 
 - **Escritorio (≥ 992 px):** sidebar fijo; el botón ☰ lo contrae a iconos (se despliega al pasar el mouse).
 - **Tablet y celular (< 992 px):** el sidebar es un panel que se abre sobre el contenido.
-- **Celular (< 768 px):** barra inferior con Inicio, Comprobantes, **Emitir**, Clientes y Menú; el selector
-  de empresa se abre a pantalla completa.
+- **Celular (< 768 px):** barra inferior con Inicio, Comprobantes, **Emitir**, Clientes y Menú; la empresa
+  activa se ve a la izquierda del header.
+- **Elige tu empresa** (`/elegir-empresa`): pantalla completa, sin menú, al entrar con varias empresas y al
+  cambiar de empresa.
 
 Detalle de colores, medidas y clases: `docs/DISENO.md`.
 

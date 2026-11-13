@@ -1,0 +1,147 @@
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <div>
+      <h2 class="text-lg font-semibold">Series y numeración</h2>
+      <p class="text-sm text-dim">Cada serie conserva su correlativo y no se elimina.</p>
+    </div>
+    <span class="flex-1"></span>
+    <button type="button" class="ui-btn ui-btn-primary" (click)="abrir()">
+      <app-icon name="plus" [size]="17" />Nueva serie
+    </button>
+  </div>
+  @if (error(); as mensaje) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="22" />{{ mensaje
+      }}<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (cargando()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando series…
+    </div>
+  } @else if (series().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="list-ordered" [size]="28" /><strong>Aún no tienes series</strong>Crea F001
+      para facturas o B001 para boletas antes de emitir.
+    </div>
+  } @else {
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Comprobante</th>
+            <th>Serie</th>
+            <th>Último emitido</th>
+            <th>Siguiente</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (serie of series(); track serie.tipoDocumento + serie.codigo) {
+            <tr [class.opacity-60]="!serie.activo">
+              <td>{{ serie.tipoDocumentoNombre }}</td>
+              <td class="font-mono font-medium">{{ serie.codigo }}</td>
+              <td class="font-mono">
+                @if (serie.ultimoNumero > 0) {
+                  {{ numeroCompleto(serie.codigo, serie.ultimoNumero) }}
+                } @else {
+                  <span class="text-muted font-sans">Ninguno todavía</span>
+                }
+              </td>
+              <td class="font-mono">{{ numeroCompleto(serie.codigo, serie.siguienteNumero) }}</td>
+              <td>
+                <span
+                  class="ui-status"
+                  [class.is-ok]="serie.activo"
+                  [class.is-err]="!serie.activo"
+                  >{{ serie.activo ? 'Activa' : 'Desactivada' }}</span
+                >
+              </td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  class="ui-btn ui-btn-ghost ui-btn-sm"
+                  (click)="alternar(serie)"
+                >
+                  {{ serie.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+<app-modal
+  [(abierto)]="abierto"
+  titulo="Nueva serie"
+  subtitulo="Con una serie nueva, tu primer comprobante sale con el número 1."
+  ><form
+    id="form-serie"
+    class="flex flex-col gap-4"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="guardar()"
+  >
+    <div class="ui-field">
+      <label class="ui-label" for="serie-tipo">Tipo de comprobante</label
+      ><select
+        id="serie-tipo"
+        class="ui-select"
+        formControlName="tipoDocumento"
+        [class.is-invalid]="errorCampo('tipoDocumento')"
+      >
+        <option value="">Elige una opción</option>
+        @for (tipo of tipos(); track tipo.codigo) {
+          <option [value]="tipo.codigo">{{ tipo.nombre }}</option>
+        }
+      </select>
+      @if (errorCampo('tipoDocumento'); as mensaje) {
+        <p class="ui-field-error">{{ mensaje }}</p>
+      }
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="serie-codigo">Código de serie</label
+      ><input
+        id="serie-codigo"
+        class="ui-input font-mono uppercase"
+        maxlength="4"
+        formControlName="codigo"
+        placeholder="F001"
+        [class.is-invalid]="errorCampo('codigo')"
+      />
+      @if (errorCampo('codigo'); as mensaje) {
+        <p class="ui-field-error">{{ mensaje }}</p>
+      }
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="serie-ultimo"
+        >¿Ya emitiste con esta serie en otro sistema? (opcional)</label
+      >
+      <p class="text-sm text-muted">
+        Escribe el último número que usaste allí y seguiremos desde el siguiente. Si es una serie
+        nueva, déjalo en 0.
+      </p>
+      <input
+        id="serie-ultimo"
+        type="number"
+        min="0"
+        class="ui-input"
+        formControlName="ultimoNumero"
+        [class.is-invalid]="errorCampo('ultimoNumero')"
+      />
+      @if (errorCampo('ultimoNumero'); as mensaje) {
+        <p class="ui-field-error">{{ mensaje }}</p>
+      }
+    </div>
+  </form>
+  <ng-container pie
+    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cancelar</button
+    ><button type="submit" form="form-serie" class="ui-btn ui-btn-primary" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Crear serie' }}
+    </button></ng-container
+  ></app-modal
+>

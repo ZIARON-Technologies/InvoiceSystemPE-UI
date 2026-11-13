@@ -12,11 +12,11 @@ export class EmpresasApi {
   private readonly http = inject(HttpClient);
 
   /**
-   * Busca por RUC o razón social, sin distinguir tildes ni mayúsculas.
-   * Con el texto vacío devuelve las usadas más recientemente.
+   * Busca por RUC o razón social, sin distinguir tildes ni mayúsculas, las usadas más recientemente
+   * primero. Con el texto vacío devuelve todas. Paginado: `top` por página, `pagina` desde 1.
    */
-  buscar(texto: string, top: number): Observable<ResultadoEmpresas> {
-    const params: Record<string, string | number> = { top };
+  buscar(texto: string, top: number, pagina = 1): Observable<ResultadoEmpresas> {
+    const params: Record<string, string | number> = { top, pagina };
     if (texto.trim()) {
       params['buscar'] = texto.trim();
     }

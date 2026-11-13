@@ -87,29 +87,44 @@ Misma estructura que peajes. Componentes en `src/app/layout/`; estilos en `style
 | Línea superior | `App` | `.app-topline` | 2 px con el degradado; en toda la app, también sin sesión |
 | Estructura | `main-layout` | `.app-wrapper` | Grilla de 2 columnas; `.is-contraido` y `.is-panel-abierto` cambian el estado |
 | Marca | `[appBrand]` (shared) | `.app-brand` | Recuadro con icono + "InvoiceSystem" + bajada |
-| Header | `header` | `.app-header` | ☰ y empresa a la izquierda; **Emitir**, tema, pantalla completa y usuario a la derecha |
-| Selector de empresa | `company-switcher` | `.app-company*` | Ver abajo |
+| Header | `header` | `.app-header` | ☰ a la izquierda; **Emitir**, tema, pantalla completa y usuario (nombre, empresa activa y perfil) a la derecha. En celular, la empresa va a la izquierda (`.app-header-empresa`) |
+| Elige tu empresa | `elegir-empresa` (features/empresas) | `.app-elegir*` | Ver abajo |
 | Sidebar | `sidebar` | `.app-sidebar` | Buscador (`.app-menu-search`) y menú (`.app-menu`) |
 | Contenido | `main-layout` | `.app-main` | Título (`.app-page-title`), breadcrumb (`.app-breadcrumb`) y la pantalla |
-| Footer | `footer` | `.app-footer` | © producto, versión, ambiente de SUNAT (`.ui-env`) y la firma de ZIARON |
+| Footer | `footer` | `.app-footer` | © producto, versión y la firma de ZIARON (el ambiente de SUNAT es de cada empresa: se ve en sus datos) |
 | Barra inferior | `bottom-nav` | `.app-bottom-nav` | Solo celular: Inicio, Comprobantes, Emitir, Clientes, Menú |
 
 **Emitir siempre a un clic:** botón con el degradado en el header (escritorio y tablet) y botón central de
 la barra inferior (celular). Es lo que más hace el usuario.
 
-### Selector de empresa
+### Empresa activa y "Elige tu empresa"
 
-Un usuario (sobre todo un contador) puede tener muchas empresas, así que no es una lista fija:
+Pedido del usuario (como en los sistemas multiempresa que ya conoce): la empresa se elige en una pantalla
+aparte, a pantalla completa y sin menú, como una pantalla de bloqueo; en el header solo se informa.
 
-- Al abrir muestra las **5 usadas más recientemente**.
-- Al escribir busca **por RUC o razón social**, sin distinguir tildes ni mayúsculas, espera 220 ms tras la
-  última tecla y muestra **hasta 10**; si hay más, pide seguir escribiendo.
-- Resalta lo que coincide. La empresa actual lleva un visto; las demás, el rol del usuario en ellas.
-- Teclado: ↑ ↓ para moverse, Enter para elegir, Escape para cerrar.
-- En celular se abre a pantalla completa.
-- Al cambiar, un aviso confirma: "Ahora trabajas con …".
-
-La búsqueda la hace la API (`EmpresasApi.buscar(texto, top)`); hoy responde una versión de ejemplo.
+- **Header:** bajo el nombre del usuario, la empresa activa y su perfil en ella (`.app-user-empresa`,
+  `.app-user-role`). En celular, donde no hay espacio bajo el nombre, la empresa va a la izquierda. No es
+  un botón: se cambia desde el menú del usuario.
+- **Menú del usuario:** Mi perfil, **Cambiar de empresa** (abre la pantalla de abajo, donde también se registra
+  otra empresa) y Cerrar sesión. Sin más datos de la empresa: ya se ven bajo el nombre.
+- **`/elegir-empresa`** (`ElegirEmpresaComponent`): se abre al iniciar sesión si el usuario tiene varias
+  empresas (con una sola entra directo) y desde "Cambiar de empresa". Mientras no elija, ninguna otra
+  pantalla se abre (`authGuard`), salvo registrar una empresa nueva.
+  - **Tabla** de 10 empresas por página (razón social, RUC y tu perfil; la actual dice "Actual"), las usadas
+    más recientemente primero. Pensada para estudios contables con 50 o 100 empresas.
+  - **Buscador** siempre visible: filtra la tabla mientras se escribe, por RUC o razón social (la tabla hace
+    de autocompletado). A su derecha, el **paginado** ("1–10 de 53" y ‹ ›), para que siempre se vea.
+  - **Elegir en dos pasos**, para que un clic accidental no cambie de empresa: un clic selecciona la fila
+    (círculo marcado y fondo de color); se entra con **Continuar**. Atajos: doble clic en la fila o Enter.
+    La empresa actual (o la primera) viene seleccionada.
+  - Teclado: ↑ ↓ cambian la fila, Re Pág / Av Pág la página, Enter continúa y Escape vuelve sin cambiar. La
+    leyenda está en la barra de abajo.
+  - Barra de acciones pegada abajo: "Registrar otra empresa", leyenda, "Volver" (si ya trabajaba con una) y
+    **Continuar**. En celular los botones ocupan todo el ancho (Continuar primero), sin leyenda, y cada fila
+    muestra el RUC y el perfil bajo el nombre.
+  - Al continuar: aviso "Ahora trabajas con …" y vuelve a la pantalla en la que estaba (o a la que iba).
+- **No hay paso de "elegir perfil":** cada usuario tiene un solo perfil por empresa y se ve en la tarjeta.
+- **Emitir** muestra arriba "Emites como … · RUC …", para no equivocarse de empresa.
 
 ### Menú (hasta 3 niveles)
 
@@ -135,19 +150,22 @@ comparten `AuthLayoutComponent` (styles.css, sección 6):
 - **Desde 1024 px:** dos columnas. A la izquierda, panel de marca siempre oscuro (retícula de puntos y
   brillo, como la web de ZIARON) con la marca, una frase y tres beneficios. A la derecha, el formulario.
 - **Tablet y celular:** solo el formulario, con la marca arriba.
-- Botón de tema arriba a la derecha; versión y ambiente de SUNAT abajo.
+- Botón de tema arriba a la derecha; versión abajo.
 
 Inicio de sesión: correo, contraseña (con botón para verla), "Recordar mi correo en este equipo",
-"¿La olvidaste?", estado "Ingresando…" y errores en lenguaje claro. Avisos al llegar por cierre de sesión
-o por sesión vencida. Tras entrar vuelve a la pantalla a la que se iba.
+"¿La olvidaste?", estado "Ingresando…" y errores en lenguaje claro. Tras entrar vuelve a la pantalla a la
+que se iba.
 
 Crear cuenta: nombres y apellidos (en dos columnas desde 640 px), correo, contraseña con sus reglas marcadas
 en verde mientras se escribe (`.ui-reglas`: 8 caracteres, una letra, un número; las mismas que valida la
 API), repetir contraseña y aceptar los términos. Si el correo ya tiene cuenta, ofrece iniciar sesión o
 recuperar la contraseña. Al crearla, entra directo al panel con un aviso de bienvenida.
 
-Usuario sin empresas: el selector del header dice "Sin empresa" y el panel muestra "Registra tu primera
-empresa" en lugar de los indicadores, con el botón para registrarla.
+Usuario sin empresas: bajo su nombre dice "Sin empresa" y el panel muestra "Registra tu primera empresa"
+en lugar de los indicadores, con el botón para registrarla.
+
+Avisos al llegar al inicio de sesión: la sesión venció, o **se inició sesión con su cuenta en otro navegador
+o dispositivo** (la API permite una sola sesión por usuario). Al cerrar sesión a propósito no se muestra aviso.
 
 Contraseña temporal (`/auth/change-password`): quien entra con la clave que le dio un administrador solo
 ve esta pantalla hasta crear la suya; luego entra con los permisos de su perfil.
@@ -165,12 +183,40 @@ Clientes, Usuarios y Perfiles siguen el mismo patrón, para que el usuario apren
 - **Avisos breves** al terminar ("Cliente registrado: …") y estados vacíos que dicen qué hacer.
 - Lo que el perfil no permite **no se muestra** (botones, opciones del menú).
 
+## 7.1 Confirmaciones (regla)
+
+Todo proceso se confirma antes de hacerse (pedido del usuario): emitir, registrar, guardar, dar acceso,
+cambiar la contraseña, eliminar. Con `ConfirmService.preguntar()` (ventana de SweetAlert2 vía `AlertService`):
+
+- Título en pregunta ("¿Emitir la boleta?") y un mensaje breve y genérico de lo que va a pasar ("Se emitirá
+  la boleta por S/ 115.00 y se enviará a SUNAT. ¿Deseas continuar?").
+- Botones "Sí, …" (primero, con el foco: Enter confirma) y "Cancelar" o "Revisar". ← → cambian de botón;
+  Escape cancela. Al cerrar, el foco vuelve al campo o botón donde estaba, para seguir con el teclado.
+- Las acciones destructivas llevan el botón en rojo (`peligro: true`) y el icono de advertencia.
+- En celular los botones van a lo ancho, uno debajo del otro ("Sí" arriba).
+
+## 7.2 Mensajes y toasts (SweetAlert2)
+
+`AlertService` (la misma API que en Peajes) pinta avisos, confirmaciones y toasts con el aspecto de la app:
+superficie, borde y sombra de las ventanas, título en Space Grotesk, iconos con los colores de estado (`--ok`,
+`--err`, `--warn`, `--info`; la pregunta en `--primary`) y botones `.ui-btn`. Los toasts van abajo a la derecha
+(en celular, sobre la barra inferior), se cierran solos en 4–5 s con barra de progreso, se pausan con el mouse
+encima y tienen ✕. Estilos en `styles.css`, sección 8.
+
+## 7.3 Selectores de fecha
+
+`<app-date-picker>` y sus variantes (fecha y hora, hora, mes, rango con rangos rápidos ⚡) usan el mismo
+`.ui-input` con los botones dentro, a la derecha (✕ para limpiar y el calendario). Se escribe solo con números
+(las barras se agregan solas) o se elige en el calendario: ↓ lo abre y pasa a los días, Enter o Escape lo
+cierran. Los días fuera del rango permitido salen tachados. Pie con "Hoy" y "Limpiar". Estilos en
+`styles.css`, sección 7 (`.ui-picker`, `.app-picker-calendar`).
+
 ## 8. Responsive
 
 | Ancho | Comportamiento |
 |---|---|
-| < 360 px | El selector de empresa oculta el recuadro de iniciales |
-| < 768 px (celular) | Barra inferior; header con ☰, empresa y avatar (tema dentro del menú del usuario); selector de empresa a pantalla completa; tablas pasan a lista; indicadores en 2 columnas |
+| < 360 px | La empresa del header oculta el recuadro de iniciales; "Elige tu empresa" oculta la bajada de la marca |
+| < 768 px (celular) | Barra inferior; header con ☰, empresa activa y avatar (tema dentro del menú del usuario); tablas pasan a lista; indicadores en 2 columnas |
 | < 992 px (tablet) | Una columna; el sidebar es un panel con fondo oscurecido |
 | < 1024 px | El botón del header dice solo "Emitir"; sin panel de marca en el inicio de sesión |
 | ≥ 992 px | Sidebar fijo; se contrae a iconos con ☰ (se recuerda) y se despliega al pasar el mouse |
@@ -188,11 +234,11 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 | `.ui-field`, `.ui-label`, `.ui-input-wrap`, `.ui-input` (`.is-invalid`), `.ui-input-action`, `.ui-field-error`, `.ui-check`, `.ui-reglas` | Campos de formulario |
 | `.ui-alert` + `.is-info` / `.is-ok` / `.is-warn` / `.is-err` | Aviso dentro de la página |
 | `.ui-status` + `.is-ok` / `.is-info` / `.is-warn` / `.is-err` | Estado del comprobante en SUNAT |
-| `.ui-env` (+ `.is-produccion`) | Ambiente de SUNAT (BETA en ámbar, PRODUCCIÓN en verde) |
+| `.ui-env` (+ `.is-produccion`) | Ambiente de SUNAT de la empresa (BETA en ámbar, PRODUCCIÓN en verde), en "Datos de la empresa" |
 | `.ui-dropdown`, `.ui-dropdown-item`, `.ui-dropdown-title`, `.ui-dropdown-divider` | Desplegables |
 | `.ui-table-wrap`, `.ui-table` (`.is-num` en celdas numéricas) | Tablas con desplazamiento horizontal propio |
 | `.ui-kpi`, `.ui-kpi-icon`, `.ui-kpi-value` (`--kpi-color`, `--kpi-bg`) | Indicadores |
-| `.ui-toasts`, `.ui-toast` (`.is-ok`, `.is-err`) | Notificaciones (`ToastService`) |
+| `.ui-picker`, `.ui-picker-btn`, `.ui-picker-menu` | Selectores de fecha (sección 7.3) |
 | `.ui-select` | Lista desplegable nativa con el aspecto de `.ui-input` |
 | `.ui-field-help` | Ayuda bajo un campo |
 | `.ui-toolbar`, `.ui-search` | Barra sobre una tabla: buscador a la izquierda, acciones a la derecha |

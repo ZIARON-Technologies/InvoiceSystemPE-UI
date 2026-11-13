@@ -1,0 +1,153 @@
+@let c = comprobante();
+<div class="flex flex-col gap-4">
+  <!-- Encabezado: qué comprobante es y cómo está en SUNAT -->
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1">
+      <div class="text-xs tracking-wide text-dim uppercase">{{ nombreTipo() }}</div>
+      <div class="font-mono text-xl font-semibold">{{ c.serieNumero }}</div>
+      <div class="text-[0.82rem] text-dim">{{ c.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</div>
+    </div>
+    <span [class]="'ui-status ' + estado().clase">{{ estado().texto }}</span>
+  </div>
+
+  <!-- Aceptado sin observaciones: basta la etiqueta verde; el mensaje solo se muestra cuando hay algo que contar. -->
+  @if (c.sunatMensaje && c.estado !== 'Aceptado') {
+    <div [class]="'ui-alert ' + claseAviso()" role="status">
+      <app-icon [name]="estado().clase === 'is-ok' ? 'circle-check' : 'circle-alert'" [size]="18" />
+      <div>
+        <div>{{ c.sunatMensaje }}</div>
+        @if (c.proximoIntento && c.estado === 'ErrorEnvio') {
+          <div class="mt-1 text-xs">
+            Próximo intento automático: {{ c.proximoIntento | date: 'HH:mm' }}.
+          </div>
+        }
+        @if (c.observacionesSunat.length > 0) {
+          <ul class="mt-2 list-disc pl-5 text-[0.82rem]">
+            @for (o of c.observacionesSunat; track o.codigo + o.mensaje) {
+              <li>
+                {{ o.mensaje }} <span class="text-dim">({{ o.codigo }})</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Cliente -->
+  <div class="text-[0.88rem]">
+    <div class="text-xs text-dim">Cliente</div>
+    <div class="font-medium">{{ c.clienteNombre }}</div>
+    @if (c.clienteTipoDocumento !== '0') {
+      <div class="text-xs text-dim">
+        {{ tipoCorto[c.clienteTipoDocumento] ?? 'Doc.' }}
+        <span class="font-mono">{{ c.clienteNumeroDocumento }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Forma de pago: al crédito se listan las cuotas -->
+  @if (c.formaPago === 'Credito') {
+    <div class="text-[0.88rem]">
+      <div class="text-xs text-dim">Forma de pago</div>
+      <div class="font-medium">
+        Crédito · {{ c.cuotas.length }} {{ c.cuotas.length === 1 ? 'cuota' : 'cuotas' }}
+      </div>
+      <ul class="m-0 mt-1 list-none p-0 text-[0.82rem] text-muted">
+        @for (q of c.cuotas; track q.numero) {
+          <li>
+            Cuota {{ q.numero }}: {{ q.monto | currency: 'PEN' : simbolo() }} · vence el
+            {{ q.fechaVencimiento | date: 'dd/MM/yyyy' }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- Ítems -->
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th>Descripción</th>
+          <th class="text-right">Cant.</th>
+          <th class="text-right max-sm:hidden">P. unit.</th>
+          <th class="text-right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of c.items; track i.orden) {
+          <tr>
+            <td>
+              {{ i.descripcion }}
+              @if (i.tipoAfectacionIgv !== '10') {
+                <span class="ui-tag ml-1">{{ afectacion(i.tipoAfectacionIgv) }}</span>
+              }
+            </td>
+            <td class="text-right">{{ i.cantidad | number: '1.0-4' }}</td>
+            <td class="text-right max-sm:hidden">{{ i.precioUnitario | number: '1.2-2' }}</td>
+            <td class="text-right font-medium">{{ i.total | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Totales -->
+  <dl class="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[0.88rem]">
+    @if (c.totalGravado > 0) {
+      <dt class="text-dim">Op. gravadas</dt>
+      <dd class="text-right">{{ c.totalGravado | currency: c.moneda : simbolo() }}</dd>
+    }
+    @if (c.totalExonerado > 0) {
+      <dt class="text-dim">Op. exoneradas</dt>
+      <dd class="text-right">{{ c.totalExonerado | currency: c.moneda : simbolo() }}</dd>
+    }
+    @if (c.totalInafecto > 0) {
+      <dt class="text-dim">Op. inafectas</dt>
+      <dd class="text-right">{{ c.totalInafecto | currency: c.moneda : simbolo() }}</dd>
+    }
+    <dt class="text-dim">IGV ({{ c.porcentajeIgv | number: '1.0-2' }}%)</dt>
+    <dd class="text-right">{{ c.totalIgv | currency: c.moneda : simbolo() }}</dd>
+    <dt class="font-semibold">Total</dt>
+    <dd class="text-right text-base font-semibold">
+      {{ c.total | currency: c.moneda : simbolo() }}
+    </dd>
+  </dl>
+  <p class="m-0 text-right text-xs text-dim">Son: {{ c.montoEnLetras }}</p>
+
+  @if (c.hash) {
+    <p class="m-0 text-xs break-all text-dim">
+      Código hash: <span class="font-mono">{{ c.hash }}</span>
+    </p>
+  }
+
+  <!-- Acciones -->
+  <div class="flex flex-wrap gap-2">
+    @if (puedeReenviar()) {
+      <button
+        type="button"
+        class="ui-btn ui-btn-primary max-sm:w-full"
+        [disabled]="reenviando()"
+        (click)="reenviar()"
+      >
+        <app-icon
+          [name]="reenviando() ? 'loader-circle' : 'send'"
+          [size]="16"
+          [class.ui-spin]="reenviando()"
+        />
+        {{ reenviando() ? 'Enviando a SUNAT…' : 'Reenviar a SUNAT' }}
+      </button>
+    }
+    @if (c.tieneXml) {
+      <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="descargar('xml')">
+        <app-icon name="download" [size]="16" />XML
+      </button>
+    }
+    @if (c.tieneCdr) {
+      <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="descargar('cdr')">
+        <app-icon name="download" [size]="16" />Constancia SUNAT
+      </button>
+    }
+  </div>
+</div>

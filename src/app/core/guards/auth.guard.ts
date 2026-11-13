@@ -1,8 +1,11 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
-import { AuthService, RUTAS_AUTH } from '../services/auth/auth.service';
+import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from '../services/auth/auth.service';
 import { ToastService } from '../services/ui/toast.service';
+
+/** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
+export const RUTA_REGISTRAR_EMPRESA = '/empresas/nueva';
 
 /**
  * Pantallas con sesión: sin sesión lleva al inicio de sesión y recuerda (en memoria, no en la URL) a
@@ -10,12 +13,32 @@ import { ToastService } from '../services/ui/toast.service';
  */
 export const authGuard: CanActivateFn = (_ruta, estado) => {
   const auth = inject(AuthService);
-  if (auth.autenticado()) {
-    // Con contraseña temporal, lo único que puede hacer es cambiarla.
-    return auth.debeCambiarClave() ? inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]) : true;
+  if (!auth.autenticado()) {
+    auth.recordarDestino(estado.url);
+    return inject(Router).createUrlTree([RUTAS_AUTH.login]);
   }
-  auth.recordarDestino(estado.url);
-  return inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  // Con contraseña temporal, lo único que puede hacer es cambiarla.
+  if (auth.debeCambiarClave()) {
+    return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
+  }
+  // Con varias empresas, primero elige con cuál trabajar (registrar otra sí se puede).
+  if (auth.debeElegirEmpresa() && !estado.url.startsWith(RUTA_REGISTRAR_EMPRESA)) {
+    auth.recordarDestino(estado.url);
+    return inject(Router).createUrlTree([RUTA_ELEGIR_EMPRESA]);
+  }
+  return true;
+};
+
+/** "Elige tu empresa": solo con sesión y si el usuario tiene al menos una empresa. */
+export const eleccionEmpresaGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (!auth.autenticado()) {
+    return inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  }
+  if (auth.debeCambiarClave()) {
+    return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
+  }
+  return auth.totalEmpresas() > 0 ? true : inject(Router).createUrlTree(['/inicio']);
 };
 
 /** Inicio de sesión, registro y recuperación: con sesión abierta lleva directo al inicio. */

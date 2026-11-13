@@ -12,6 +12,7 @@ import {
 import { PerfilUsuario } from '../../../../core/models/perfil.model';
 import { PerfilApi } from '../../../../core/services/api/perfil.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
@@ -40,6 +41,7 @@ export class MiPerfilComponent {
   private readonly api = inject(PerfilApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly perfil = signal<PerfilUsuario | null>(null);
@@ -125,12 +127,20 @@ export class MiPerfilComponent {
     );
   }
 
-  protected guardarDatos(): void {
+  protected async guardarDatos(): Promise<void> {
     this.enviadoDatos.set(true);
     if (this.datos.invalid || this.guardando()) {
       return;
     }
     const { nombres, apellidos, telefono } = this.datos.getRawValue();
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Guardar tus datos?',
+      mensaje: 'Se actualizarán tu nombre y tu teléfono.',
+      aceptar: 'Sí, guardar',
+    });
+    if (!confirmado) {
+      return;
+    }
     this.guardando.set(true);
     this.api
       .actualizar({
@@ -155,12 +165,20 @@ export class MiPerfilComponent {
       });
   }
 
-  protected cambiarClave(): void {
+  protected async cambiarClave(): Promise<void> {
     this.enviadoClave.set(true);
     if (this.clave.invalid || this.noCoincide() || this.cambiando()) {
       return;
     }
     const { claveActual, claveNueva } = this.clave.getRawValue();
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Cambiar tu contraseña?',
+      mensaje: 'Se cerrará tu sesión en los demás equipos.',
+      aceptar: 'Sí, cambiar',
+    });
+    if (!confirmado) {
+      return;
+    }
     this.cambiando.set(true);
     this.api.cambiarClave({ claveActual, claveNueva }).subscribe({
       next: () => {

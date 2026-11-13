@@ -127,7 +127,7 @@ export class PerfilesComponent {
     this.errorPermisos.set(null);
   }
 
-  protected guardar(): void {
+  protected async guardar(): Promise<void> {
     this.enviado.set(true);
     if (this.marcados().size === 0) {
       this.errorPermisos.set('Marca al menos un permiso.');
@@ -144,6 +144,16 @@ export class PerfilesComponent {
         .filter((c) => this.marcados().has(c)),
     };
     const actual = this.editando();
+    const confirmado = await this.confirm.preguntar({
+      titulo: actual ? '¿Guardar los cambios del perfil?' : '¿Crear el perfil?',
+      mensaje: actual
+        ? `El perfil «${datos.nombre}» quedará con ${datos.permisos.length} permisos. Quienes lo usan verán los cambios en minutos.`
+        : `Se creará el perfil «${datos.nombre}» con ${datos.permisos.length} permisos.`,
+      aceptar: actual ? 'Sí, guardar' : 'Sí, crear perfil',
+    });
+    if (!confirmado) {
+      return;
+    }
     this.guardando.set(true);
     const peticion = actual
       ? this.api.actualizarPerfil(actual.idPublico, datos)

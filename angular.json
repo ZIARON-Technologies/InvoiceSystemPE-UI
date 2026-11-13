@@ -38,8 +38,11 @@
               "node_modules/@fontsource/space-grotesk/700.css",
               "node_modules/@fontsource/jetbrains-mono/400.css",
               "node_modules/@fontsource/jetbrains-mono/500.css",
+              "node_modules/flatpickr/dist/flatpickr.min.css",
+              "node_modules/flatpickr/dist/plugins/monthSelect/style.css",
               "src/styles.css"
-            ]
+            ],
+            "allowedCommonJsDependencies": ["sweetalert2", "flatpickr"]
           },
           "configurations": {
             "production": {

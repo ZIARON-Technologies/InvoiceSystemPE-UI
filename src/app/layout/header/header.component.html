@@ -8,8 +8,17 @@
   <app-icon name="menu" [size]="21" />
 </button>
 
-<!-- Empresa activa, con buscador para cambiarla -->
-<app-company-switcher />
+<!-- Empresa activa (solo en celular; en pantallas grandes va bajo el nombre del usuario). Solo informa:
+     se cambia desde el menú del usuario. -->
+@if (session.empresaActiva(); as empresa) {
+  <div class="app-header-empresa" [attr.aria-label]="'Empresa activa: ' + empresa.razonSocial">
+    <span class="app-company-avatar" aria-hidden="true">{{ session.inicialesEmpresa() }}</span>
+    <span class="app-header-empresa-text">
+      <span class="app-header-empresa-name">{{ empresa.razonSocial }}</span>
+      <span class="app-header-empresa-ruc">RUC {{ empresa.ruc }}</span>
+    </span>
+  </div>
+}
 
 <span class="flex-1 max-md:hidden"></span>
 
@@ -79,8 +88,14 @@
     (click)="alternar('usuario', $event)"
   >
     <span class="app-avatar" aria-hidden="true">{{ session.iniciales() }}</span>
+    <!-- Nombre, empresa activa y perfil en ella -->
     <span class="app-user-text">
       <span class="app-user-name">{{ session.nombreCompleto() }}</span>
+      @if (session.empresaActiva(); as empresa) {
+        <span class="app-user-empresa" [title]="empresa.razonSocial + ' · RUC ' + empresa.ruc">{{
+          empresa.razonSocial
+        }}</span>
+      }
       <span class="app-user-role">{{ session.rolTexto() }}</span>
     </span>
     <app-icon name="chevron-down" [size]="15" />
@@ -120,6 +135,12 @@
       >
         <app-icon name="user" [size]="17" />Mi perfil
       </a>
+      <!-- Abre "Elige tu empresa" (ahí también se registra otra) -->
+      @if (session.totalEmpresas() > 0) {
+        <button type="button" role="menuitem" class="ui-dropdown-item" (click)="cambiarEmpresa()">
+          <app-icon name="building-2" [size]="17" />Cambiar de empresa
+        </button>
+      }
       <button type="button" role="menuitem" class="ui-dropdown-item" (click)="cerrarSesion()">
         <app-icon name="log-out" [size]="17" />Cerrar sesión
       </button>

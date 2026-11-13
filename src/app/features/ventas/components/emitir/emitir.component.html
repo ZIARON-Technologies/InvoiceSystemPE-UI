@@ -1,0 +1,586 @@
+@if (resultado(); as comprobante) {
+  <!-- Resultado de la emisión -->
+  <section class="ui-card mx-auto max-w-3xl">
+    @if (mensaje(); as m) {
+      <div class="flex items-start gap-3 border-b border-line p-[1.15rem]" role="status">
+        <span
+          [class]="
+            m.aviso === 'ok'
+              ? 'grid size-10 shrink-0 place-items-center rounded-full bg-ok-bg text-ok'
+              : m.aviso === 'err'
+                ? 'grid size-10 shrink-0 place-items-center rounded-full bg-err-bg text-err'
+                : 'grid size-10 shrink-0 place-items-center rounded-full bg-info-bg text-info'
+          "
+        >
+          <app-icon [name]="m.aviso === 'ok' ? 'circle-check' : 'circle-alert'" [size]="22" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="m-0 text-lg font-semibold">{{ m.titulo }}</h2>
+          <p class="m-0 text-[0.9rem] text-muted">{{ m.texto }}</p>
+        </div>
+      </div>
+    }
+    <div class="p-[1.15rem]">
+      <app-comprobante-detalle
+        [comprobante]="comprobante"
+        (actualizado)="actualizarResultado($event)"
+      />
+    </div>
+    <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
+      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="nuevo()">
+        <app-icon name="file-plus-2" [size]="17" />Emitir otro comprobante
+      </button>
+      <a
+        class="ui-btn ui-btn-ghost max-sm:w-full"
+        [routerLink]="
+          comprobante.tipoDocumento === '01'
+            ? '/ventas/comprobantes/facturas'
+            : '/ventas/comprobantes/boletas'
+        "
+      >
+        Ver mis comprobantes
+      </a>
+    </div>
+  </section>
+} @else {
+  <form
+    #formulario
+    class="ui-compact grid items-start gap-4 lg:grid-cols-[minmax(17rem,2fr)_minmax(0,3.3fr)]"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="emitir()"
+    (keydown.enter)="alPulsarEnter($event)"
+    (keydown.control.enter)="alPulsarEnter($event)"
+    (keydown.meta.enter)="alPulsarEnter($event)"
+  >
+    <!-- Columna izquierda: comprobante y cliente -->
+    <section class="ui-card flex flex-col gap-4 p-[1.15rem]">
+      @if (empresa(); as e) {
+        <!-- Para quien trabaja con varias empresas: deja claro a nombre de quién se emite -->
+        <p class="m-0 flex items-center gap-1.5 text-xs text-muted">
+          <app-icon name="building-2" [size]="14" />
+          <span class="min-w-0"
+            >Emites como <strong class="text-text">{{ e.razonSocial }}</strong> · RUC
+            {{ e.ruc }}</span
+          >
+        </p>
+      }
+      <div
+        class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+        role="radiogroup"
+        aria-label="Tipo de comprobante"
+      >
+        <button
+          type="button"
+          role="radio"
+          class="ui-btn ui-btn-sm"
+          [class.ui-btn-primary]="!esFactura()"
+          [class.ui-btn-ghost]="esFactura()"
+          [attr.aria-checked]="!esFactura()"
+          (click)="cambiarTipo('03')"
+        >
+          Boleta electrónica
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="ui-btn ui-btn-sm"
+          [class.ui-btn-primary]="esFactura()"
+          [class.ui-btn-ghost]="!esFactura()"
+          [attr.aria-checked]="esFactura()"
+          (click)="cambiarTipo('01')"
+        >
+          Factura electrónica
+        </button>
+      </div>
+
+      @if (!cargandoSeries() && seriesDelTipo().length === 0) {
+        <div class="ui-alert is-warn" role="alert">
+          <app-icon name="circle-alert" [size]="18" />
+          <div>
+            Aún no tienes una serie activa para
+            {{ esFactura() ? 'facturas electrónicas' : 'boletas electrónicas' }}.
+            @if (puedeCrearSeries()) {
+              <a class="ui-link" routerLink="/configuracion/series">Créala aquí</a>.
+            } @else {
+              Pide a un administrador que la cree.
+            }
+          </div>
+        </div>
+      }
+
+      <!-- El número no se elige ni se envía: la API lo asigna al emitir (sin saltos ni duplicados). -->
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3">
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-serie">Serie</label>
+          <select
+            id="emitir-serie"
+            class="ui-select font-mono"
+            formControlName="serie"
+            [class.is-invalid]="errorSerie()"
+          >
+            @for (s of seriesDelTipo(); track s.codigo) {
+              <option [value]="s.codigo">{{ s.codigo }}</option>
+            }
+          </select>
+          @if (errorSerie(); as mensaje) {
+            <p class="ui-field-error">{{ mensaje }}</p>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-numero">Número</label>
+          <input
+            id="emitir-numero"
+            class="ui-input font-mono"
+            disabled
+            [value]="numeroReferencial()"
+            title="Es el siguiente número de la serie. El número final se asigna al emitir: si otra persona emite antes con esta serie, a este comprobante le toca el siguiente."
+            aria-describedby="emitir-numero-ayuda"
+          />
+          <span id="emitir-numero-ayuda" class="text-[0.7rem] text-dim">
+            Referencial: se confirma al emitir.
+          </span>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-moneda">Moneda</label>
+          <select id="emitir-moneda" class="ui-select" formControlName="moneda">
+            @for (m of monedas; track m.codigo) {
+              <option [value]="m.codigo">{{ m.nombre }} ({{ m.simbolo }})</option>
+            }
+          </select>
+        </div>
+        <!-- Fecha de emisión: hoy por defecto; se puede elegir hasta 3 días atrás (plazo de SUNAT) -->
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-fecha">Fecha de emisión</label>
+          <app-date-picker
+            inputId="emitir-fecha"
+            formControlName="fechaEmision"
+            [minDate]="fechaMinima"
+            [maxDate]="hoy"
+            [clearable]="false"
+            [invalid]="!!errorFecha()"
+            [errorMessages]="mensajesFecha"
+          />
+          @if (errorFecha(); as mensaje) {
+            <p class="ui-field-error">{{ mensaje }}</p>
+          } @else if (form.controls.fechaEmision.value !== hoy) {
+            <span class="text-[0.7rem] text-dim">Venta de un día anterior.</span>
+          }
+        </div>
+      </div>
+
+      <!-- Forma de pago (solo factura): al contado o al crédito con cuotas -->
+      @if (esFactura()) {
+        <div class="flex flex-col gap-2">
+          <span class="ui-label" id="emitir-forma-pago">Forma de pago</span>
+          <div
+            class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+            role="radiogroup"
+            aria-labelledby="emitir-forma-pago"
+          >
+            <button
+              type="button"
+              role="radio"
+              class="ui-btn ui-btn-sm"
+              [class.ui-btn-primary]="!alCredito()"
+              [class.ui-btn-ghost]="alCredito()"
+              [attr.aria-checked]="!alCredito()"
+              (click)="cambiarFormaPago('Contado')"
+            >
+              Contado
+            </button>
+            <button
+              type="button"
+              role="radio"
+              class="ui-btn ui-btn-sm"
+              [class.ui-btn-primary]="alCredito()"
+              [class.ui-btn-ghost]="!alCredito()"
+              [attr.aria-checked]="alCredito()"
+              (click)="cambiarFormaPago('Credito')"
+            >
+              Crédito
+            </button>
+          </div>
+
+          @if (alCredito()) {
+            <div class="flex flex-col gap-2" formArrayName="cuotas">
+              <div
+                class="grid grid-cols-[1.75rem_minmax(0,0.9fr)_minmax(0,1.4fr)_1.75rem] gap-2 text-[0.74rem] font-semibold text-dim"
+                aria-hidden="true"
+              >
+                <span>N.º</span><span class="text-right">Monto</span><span>Vence</span><span></span>
+              </div>
+              @for (cuota of cuotas.controls; track cuota; let i = $index) {
+                <div
+                  class="grid grid-cols-[1.75rem_minmax(0,0.9fr)_minmax(0,1.4fr)_1.75rem] items-start gap-2"
+                  [formGroupName]="i"
+                >
+                  <span class="self-center text-[0.85rem] text-muted">{{ i + 1 }}</span>
+                  <div class="ui-field">
+                    <label class="sr-only" [for]="'cuota-monto-' + i"
+                      >Monto de la cuota {{ i + 1 }}</label
+                    >
+                    <input
+                      inputmode="decimal"
+                      autocomplete="off"
+                      class="ui-input text-right"
+                      formControlName="monto"
+                      [id]="'cuota-monto-' + i"
+                      [class.is-invalid]="errorCuota(i, 'monto')"
+                      (focus)="seleccionar($event)"
+                      (blur)="formatearCuota(i)"
+                    />
+                    @if (errorCuota(i, 'monto'); as mensaje) {
+                      <p class="ui-field-error">{{ mensaje }}</p>
+                    }
+                  </div>
+                  <div class="ui-field">
+                    <label class="sr-only" [for]="'cuota-vence-' + i"
+                      >Vencimiento de la cuota {{ i + 1 }}</label
+                    >
+                    <app-date-picker
+                      formControlName="fechaVencimiento"
+                      [inputId]="'cuota-vence-' + i"
+                      [minDate]="minVencimiento()"
+                      [clearable]="false"
+                      [showToday]="false"
+                      [showErrors]="false"
+                      [invalid]="!!errorCuota(i, 'fechaVencimiento')"
+                    />
+                    @if (errorCuota(i, 'fechaVencimiento'); as mensaje) {
+                      <p class="ui-field-error">{{ mensaje }}</p>
+                    }
+                  </div>
+                  <div class="flex h-[2.2rem] items-center justify-end">
+                    @if (cuotas.length > 1) {
+                      <button
+                        type="button"
+                        class="ui-icon-btn is-danger"
+                        tabindex="-1"
+                        [attr.aria-label]="'Quitar la cuota ' + (i + 1)"
+                        (click)="quitarCuota(i)"
+                      >
+                        <app-icon name="trash-2" [size]="16" />
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="ui-btn ui-btn-ghost ui-btn-sm"
+                  (click)="agregarCuota()"
+                >
+                  <app-icon name="plus" [size]="15" />Agregar cuota
+                </button>
+                <span class="ml-auto text-[0.8rem] text-dim">
+                  En cuotas: {{ sumaCuotas() | currency: 'PEN' : simbolo() }} de
+                  {{ totales().total | currency: 'PEN' : simbolo() }}
+                </span>
+              </div>
+              @if (errorCuotas(); as mensaje) {
+                <p class="ui-field-error">{{ mensaje }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Cliente -->
+      <div class="flex flex-col gap-3 border-t border-line pt-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Cliente</h2>
+          @if (!esFactura()) {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="conCliente" />
+              Identificar al cliente
+            </label>
+          }
+        </div>
+
+        @if (!conCliente()) {
+          <p class="m-0 text-[0.84rem] text-dim">
+            Se emitirá a «Clientes varios» (permitido hasta S/ 700). Marca «Identificar al cliente»
+            si te pide la boleta a su nombre.
+          </p>
+        } @else {
+          <div [class]="esFactura() ? 'grid gap-3' : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'">
+            @if (!esFactura()) {
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-cli-tipo">Documento</label>
+                <select id="emitir-cli-tipo" class="ui-select" formControlName="clienteTipo">
+                  @for (t of documentosBoleta; track t.codigo) {
+                    <option [value]="t.codigo">
+                      {{ t.codigo === '4' ? 'C. ext.' : t.nombre }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-cli-num">
+                {{ esFactura() ? 'RUC del cliente' : 'Número' }}
+              </label>
+              <div class="ui-input-wrap">
+                <input
+                  id="emitir-cli-num"
+                  class="ui-input pr-9 font-mono"
+                  autocomplete="off"
+                  formControlName="clienteNumero"
+                  [attr.inputmode]="
+                    tipoDocumentoCliente() === '1' || tipoDocumentoCliente() === '6'
+                      ? 'numeric'
+                      : 'text'
+                  "
+                  [class.is-invalid]="errorNumero()"
+                  [placeholder]="esFactura() ? '20123456789' : ''"
+                  (blur)="consultarDocumento()"
+                />
+                <span class="absolute top-1/2 right-2.5 -translate-y-1/2 text-dim">
+                  @switch (consulta().tipo) {
+                    @case ('buscando') {
+                      <app-icon name="loader-circle" [size]="16" class="ui-spin" />
+                    }
+                    @case ('encontrado') {
+                      <app-icon name="circle-check" [size]="16" class="text-ok" />
+                    }
+                    @default {
+                      <app-icon name="search" [size]="16" />
+                    }
+                  }
+                </span>
+              </div>
+              @if (errorNumero(); as mensaje) {
+                <p class="ui-field-error">{{ mensaje }}</p>
+              }
+            </div>
+          </div>
+          @switch (consulta().tipo) {
+            @case ('encontrado') {
+              @let c = consulta();
+              @if (c.tipo === 'encontrado') {
+                <p class="m-0 -mt-1 text-xs text-dim">
+                  {{ c.origen }}.
+                  @if (c.aviso) {
+                    <span class="text-warn">{{ c.aviso }}</span>
+                  }
+                </p>
+              }
+            }
+            @case ('no-encontrado') {
+              @let c = consulta();
+              @if (c.tipo === 'no-encontrado') {
+                <p class="m-0 -mt-1 text-xs text-dim">{{ c.mensaje }}</p>
+              }
+            }
+            @default {
+              <p class="m-0 -mt-1 text-xs text-dim">
+                Escribe el número y pulsa Enter: buscamos en tus clientes y en
+                {{ tipoDocumentoCliente() === '1' ? 'RENIEC' : 'SUNAT' }}.
+              </p>
+            }
+          }
+          <div class="ui-field relative">
+            <label class="ui-label" for="emitir-cli-nombre">
+              {{ esRuc() ? 'Razón social' : 'Nombre' }}
+            </label>
+            <input
+              id="emitir-cli-nombre"
+              class="ui-input"
+              autocomplete="off"
+              formControlName="clienteNombre"
+              [class.is-invalid]="errorNombre()"
+              (input)="buscarPorNombre($event)"
+              (blur)="cerrarSugerencias()"
+            />
+            @if (sugerencias().length > 0) {
+              <ul class="ui-suggest" role="listbox" aria-label="Clientes registrados">
+                @for (s of sugerencias(); track s.idPublico) {
+                  <li role="option" [attr.aria-selected]="false" (mousedown)="elegirCliente(s)">
+                    <span>{{ s.nombre }}</span>
+                    <small>{{ tipoCorto[s.tipoDocumento] }} {{ s.numeroDocumento }}</small>
+                  </li>
+                }
+              </ul>
+            }
+            @if (errorNombre(); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="emitir-cli-dir">
+              Dirección <span class="font-normal text-dim">(opcional)</span>
+            </label>
+            <input
+              id="emitir-cli-dir"
+              class="ui-input"
+              autocomplete="off"
+              formControlName="clienteDireccion"
+            />
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Columna derecha: productos, total y emitir -->
+    <section
+      class="ui-card flex flex-col gap-3 p-[1.15rem] lg:sticky lg:top-4"
+      formArrayName="items"
+    >
+      <div class="flex flex-wrap items-baseline gap-x-3">
+        <h2 class="m-0 text-[0.95rem] font-semibold">Productos o servicios</h2>
+        <span class="text-xs text-dim"
+          >Precio con IGV · Enter en el precio agrega otro · Ctrl+Enter emite</span
+        >
+      </div>
+
+      <!-- Encabezado de columnas (tablet y escritorio) -->
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
+        aria-hidden="true"
+      >
+        <span>Descripción</span><span class="text-right">Cant.</span
+        ><span class="text-right">Precio</span><span>IGV</span> <span class="text-right">Total</span
+        ><span></span>
+      </div>
+
+      @for (item of items.controls; track item; let i = $index) {
+        <div
+          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
+          [formGroupName]="i"
+        >
+          <div class="ui-field col-span-2 md:col-span-1">
+            <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
+            <input
+              class="ui-input"
+              autocomplete="off"
+              placeholder="Qué vendes"
+              formControlName="descripcion"
+              [id]="'item-desc-' + i"
+              [class.is-invalid]="errorItem(i, 'descripcion')"
+            />
+            @if (errorItem(i, 'descripcion'); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-cant-' + i">Cantidad</label>
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              formControlName="cantidad"
+              [id]="'item-cant-' + i"
+              [class.is-invalid]="errorItem(i, 'cantidad')"
+              (focus)="seleccionar($event)"
+              (blur)="formatear(i, 'cantidad')"
+            />
+            @if (errorItem(i, 'cantidad'); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-precio-' + i">Precio</label>
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              formControlName="precio"
+              [id]="'item-precio-' + i"
+              [class.is-invalid]="errorItem(i, 'precio')"
+              (focus)="seleccionar($event)"
+              (blur)="formatear(i, 'precio')"
+            />
+            @if (errorItem(i, 'precio'); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-igv-' + i">IGV</label>
+            <select class="ui-select" formControlName="afectacion" [id]="'item-igv-' + i">
+              @for (a of afectaciones; track a.codigo) {
+                <option [value]="a.codigo">{{ a.nombre }}</option>
+              }
+            </select>
+          </div>
+          <span
+            class="self-center text-right text-[0.88rem] font-medium whitespace-nowrap max-md:self-end max-md:pb-2"
+          >
+            {{ totalLinea(i) | currency: 'PEN' : simbolo() }}
+          </span>
+          <div class="flex items-center justify-end max-md:col-span-2 md:h-[2.2rem]">
+            @if (items.length > 1) {
+              <button
+                type="button"
+                class="ui-icon-btn is-danger"
+                tabindex="-1"
+                [attr.aria-label]="'Quitar el ítem ' + (i + 1)"
+                (click)="quitarItem(i)"
+              >
+                <app-icon name="trash-2" [size]="16" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="ui-btn ui-btn-ghost ui-btn-sm self-start"
+        (click)="agregarItem()"
+      >
+        <app-icon name="plus" [size]="15" />Agregar otro
+      </button>
+
+      <!-- Total y emitir -->
+      <div class="mt-1 flex flex-col gap-3 border-t border-line pt-3">
+        <dl
+          class="m-0 ml-auto grid w-full max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.88rem]"
+        >
+          <dt class="text-dim">Subtotal</dt>
+          <dd class="m-0 text-right">{{ totales().base | currency: 'PEN' : simbolo() }}</dd>
+          <dt class="text-dim">IGV (18%)</dt>
+          <dd class="m-0 text-right">{{ totales().igv | currency: 'PEN' : simbolo() }}</dd>
+          <dt class="text-base font-semibold">Total</dt>
+          <dd class="m-0 text-right text-base font-semibold">
+            {{ totales().total | currency: 'PEN' : simbolo() }}
+          </dd>
+        </dl>
+
+        @if (errores().length > 0) {
+          <div class="ui-alert is-err" role="alert">
+            <app-icon name="circle-alert" [size]="18" />
+            <div>
+              @for (e of errores(); track e) {
+                <div>{{ e }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <span class="text-xs text-dim max-sm:hidden">Ctrl + Enter para emitir</span>
+          <button
+            type="submit"
+            class="ui-btn ui-btn-primary max-sm:w-full"
+            [disabled]="emitiendo() || seriesDelTipo().length === 0"
+          >
+            <app-icon
+              [name]="emitiendo() ? 'loader-circle' : 'send'"
+              [size]="17"
+              [class.ui-spin]="emitiendo()"
+            />
+            {{
+              emitiendo()
+                ? 'Enviando a SUNAT…'
+                : esFactura()
+                  ? 'Emitir factura electrónica'
+                  : 'Emitir boleta electrónica'
+            }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </form>
+}

@@ -8,16 +8,15 @@ import {
   signal,
 } from '@angular/core';
 
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { PERMISOS } from '../../core/models/permisos';
-import { AuthService } from '../../core/services/auth/auth.service';
+import { AuthService, RUTA_ELEGIR_EMPRESA } from '../../core/services/auth/auth.service';
 import { LayoutService } from '../../core/services/ui/layout.service';
 import { SessionService } from '../../core/services/ui/session.service';
 import { ModoTema, ThemeService } from '../../core/services/ui/theme.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { IconName } from '../../shared/components/icon/icons';
-import { CompanySwitcherComponent } from '../company-switcher/company-switcher.component';
 
 type Desplegable = 'tema' | 'usuario';
 
@@ -28,7 +27,7 @@ type Desplegable = 'tema' | 'usuario';
  */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, IconComponent, CompanySwitcherComponent],
+  imports: [RouterLink, IconComponent],
   templateUrl: './header.component.html',
   host: {
     class: 'app-header',
@@ -44,6 +43,7 @@ export class HeaderComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly document = inject(DOCUMENT);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   /** El botón Emitir solo se muestra con el permiso de emitir. */
   protected readonly puedeEmitir = computed(() =>
     this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
@@ -62,6 +62,13 @@ export class HeaderComponent {
   protected alternar(cual: Desplegable, event: MouseEvent): void {
     event.stopPropagation();
     this.abierto.update((actual) => (actual === cual ? null : cual));
+  }
+
+  /** Abre "Elige tu empresa" (pantalla completa); al elegir o volver, regresa a la pantalla actual. */
+  protected cambiarEmpresa(): void {
+    this.abierto.set(null);
+    this.auth.recordarDestino(this.router.url);
+    void this.router.navigateByUrl(RUTA_ELEGIR_EMPRESA);
   }
 
   protected cerrarSesion(): void {

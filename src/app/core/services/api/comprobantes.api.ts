@@ -1,0 +1,53 @@
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API } from '../../config/api.config';
+import { Pagina } from '../../models/cliente.model';
+import {
+  ComprobanteDetalle,
+  ComprobanteResumen,
+  DatosEmision,
+  FiltroComprobantes,
+} from '../../models/comprobante.model';
+
+/** Facturas y boletas de la empresa activa: emitir, listar, ver, reenviar y descargar. */
+@Injectable({ providedIn: 'root' })
+export class ComprobantesApi {
+  private readonly http = inject(HttpClient);
+
+  /** Emite y envía a SUNAT. Puede tardar unos segundos: espera la respuesta de SUNAT. */
+  emitir(datos: DatosEmision): Observable<ComprobanteDetalle> {
+    return this.http.post<ComprobanteDetalle>(API.comprobantes, datos);
+  }
+
+  buscar(filtro: FiltroComprobantes): Observable<Pagina<ComprobanteResumen>> {
+    const params: Record<string, string | number> = {
+      pagina: filtro.pagina,
+      tamano: filtro.tamano,
+    };
+    for (const clave of ['tipoDocumento', 'estado', 'desde', 'hasta', 'buscar'] as const) {
+      const valor = filtro[clave].trim();
+      if (valor) {
+        params[clave] = valor;
+      }
+    }
+    return this.http.get<Pagina<ComprobanteResumen>>(API.comprobantes, { params });
+  }
+
+  obtener(idPublico: string): Observable<ComprobanteDetalle> {
+    return this.http.get<ComprobanteDetalle>(`${API.comprobantes}/${idPublico}`);
+  }
+
+  reenviar(idPublico: string): Observable<ComprobanteDetalle> {
+    return this.http.post<ComprobanteDetalle>(`${API.comprobantes}/${idPublico}/reenviar`, null);
+  }
+
+  /** XML firmado o constancia de SUNAT (CDR). La respuesta trae el nombre del archivo en sus cabeceras. */
+  descargar(idPublico: string, archivo: 'xml' | 'cdr'): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${API.comprobantes}/${idPublico}/${archivo}`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+}

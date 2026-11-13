@@ -8,10 +8,13 @@
     <app-icon name="clock-3" [size]="17" />
     <span><strong>Tu sesión venció.</strong> Vuelve a ingresar para continuar.</span>
   </div>
-} @else if (motivo() === 'salida') {
-  <div class="ui-alert is-ok" role="status">
-    <app-icon name="circle-check" [size]="17" />
-    <span>Cerraste sesión correctamente.</span>
+} @else if (motivo() === 'reemplazada') {
+  <div class="ui-alert is-warn" role="status">
+    <app-icon name="circle-alert" [size]="17" />
+    <span
+      ><strong>Tu sesión se cerró.</strong> Se inició sesión con tu cuenta en otro navegador o
+      dispositivo. Si no fuiste tú, cambia tu contraseña.</span
+    >
   </div>
 }
 

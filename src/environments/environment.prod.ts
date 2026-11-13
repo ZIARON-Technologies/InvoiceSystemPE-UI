@@ -6,5 +6,4 @@ export const environment = {
   production: true,
   apiUrl: '/api/',
   appVersion: '0.1.0',
-  ambienteSunat: 'BETA' as 'BETA' | 'PRODUCCION',
 };

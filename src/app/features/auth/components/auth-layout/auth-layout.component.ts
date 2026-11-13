@@ -52,9 +52,6 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 
         <div class="auth-foot">
           <span>© {{ anio }} InvoiceSystem · v{{ version }}</span>
-          <span class="ui-env" [class.is-produccion]="esProduccion">
-            {{ esProduccion ? 'PRODUCCIÓN' : 'BETA · PRUEBAS SUNAT' }}
-          </span>
         </div>
       </main>
     </div>
@@ -66,7 +63,6 @@ export class AuthLayoutComponent {
 
   protected readonly anio = new Date().getFullYear();
   protected readonly version = environment.appVersion;
-  protected readonly esProduccion = environment.ambienteSunat === 'PRODUCCION';
 
   protected readonly puntos = [
     'Emite en segundos desde la computadora, la tablet o el celular.',

@@ -36,7 +36,8 @@ export interface DatosRegistro {
 
 /**
  * Lo que devuelve la API al registrarse, iniciar sesión, renovarla o cambiar de empresa.
- * El token es de una sola empresa; `empresa` es null si el usuario todavía no tiene ninguna.
+ * El token es de una sola empresa. `empresa` es null si el usuario todavía no tiene ninguna o si tiene
+ * varias y aún no eligió con cuál trabajar (`totalEmpresas` > 0): entonces se abre "Elige tu empresa".
  * El token de refresco no viene aquí: la API lo deja en una cookie HttpOnly.
  */
 export interface Sesion {
@@ -44,6 +45,8 @@ export interface Sesion {
   expiraEl: string;
   usuario: Usuario;
   empresa: EmpresaSesion | null;
+  /** Empresas a las que el usuario tiene acceso. */
+  totalEmpresas: number;
 }
 
 /** Resultado de buscar empresas: una página corta y el total de coincidencias. */
@@ -57,4 +60,6 @@ export interface ProblemaApi {
   status?: number;
   title?: string;
   errors?: Record<string, string[]>;
+  /** Código para casos que el frontend trata aparte (`sesion-reemplazada`, `empresa-cambiada`). */
+  codigo?: string;
 }

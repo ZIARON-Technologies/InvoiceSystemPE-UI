@@ -16,7 +16,7 @@ const pendiente = (etapa: string, permiso: string) => ({
 const lista = () =>
   import('./components/comprobantes/comprobantes.component').then((m) => m.ComprobantesComponent);
 
-/** Ventas: emitir y consultar comprobantes. Notas y resúmenes llegan en la Etapa 3. */
+/** Ventas: emisión, consulta, notas y resúmenes de la empresa activa. */
 export const ventasRoutes: Routes = [
   {
     path: 'emitir',
@@ -36,7 +36,21 @@ export const ventasRoutes: Routes = [
     loadComponent: lista,
     data: { tipoDocumento: '03' },
   },
-  { path: 'comprobantes/notas-credito', ...pendiente('Etapa 3', PERMISOS.comprobantesVer) },
-  { path: 'comprobantes/notas-debito', ...pendiente('Etapa 3', PERMISOS.comprobantesVer) },
-  { path: 'resumenes', ...pendiente('Etapa 3', PERMISOS.comprobantesAnular) },
+  {
+    path: 'comprobantes/notas-credito',
+    canActivate: [permisoGuard(PERMISOS.comprobantesVer)],
+    loadComponent: lista,
+    data: { tipoDocumento: '07' },
+  },
+  {
+    path: 'comprobantes/notas-debito',
+    canActivate: [permisoGuard(PERMISOS.comprobantesVer)],
+    loadComponent: lista,
+    data: { tipoDocumento: '08' },
+  },
+  {
+    path: 'resumenes',
+    canActivate: [permisoGuard(PERMISOS.comprobantesAnular)],
+    loadComponent: () => import('./components/lotes/lotes.component').then((m) => m.LotesComponent),
+  },
 ];

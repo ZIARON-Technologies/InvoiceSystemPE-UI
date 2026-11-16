@@ -19,7 +19,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import {
@@ -41,6 +41,7 @@ import { PERMISOS } from '../../../../core/models/permisos';
 import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
+import { CatalogosApi, ItemCatalogoSunat } from '../../../../core/services/api/catalogos.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
@@ -125,6 +126,7 @@ type EstadoConsulta =
 })
 export class EmitirComponent {
   private readonly api = inject(ComprobantesApi);
+  private readonly catalogosApi = inject(CatalogosApi);
   private readonly seriesApi = inject(SeriesApi);
   private readonly clientesApi = inject(ClientesApi);
   private readonly auth = inject(AuthService);
@@ -132,6 +134,7 @@ export class EmitirComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly cambios = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
   private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
 
   protected readonly afectaciones = AFECTACIONES_IGV;
@@ -186,6 +189,8 @@ export class EmitirComponent {
     clienteNombre: ['', Validators.maxLength(200)],
     clienteDireccion: ['', Validators.maxLength(250)],
     items: this.fb.array([this.nuevoItem()]),
+    motivoNota: ['', Validators.maxLength(500)],
+    motivoNotaCodigo: [''],
   });
   protected get items(): FormArray {
     return this.form.controls.items;
@@ -204,6 +209,8 @@ export class EmitirComponent {
   protected readonly emitiendo = signal(false);
   protected readonly errores = signal<string[]>([]);
   protected readonly resultado = signal<ComprobanteDetalle | null>(null);
+  protected readonly origenNota = signal<ComprobanteDetalle | null>(null);
+  protected readonly motivosNota = signal<ItemCatalogoSunat[]>([]);
   private clave = crypto.randomUUID();
   /** La ventana de confirmación está abierta (evita abrir otra con un segundo Ctrl+Enter). */
   private confirmando = false;
@@ -247,6 +254,14 @@ export class EmitirComponent {
     });
 
     this.cargarSeries();
+    const origen = this.route.snapshot.queryParamMap.get('origen');
+    const tipoNota = this.route.snapshot.queryParamMap.get('tipo');
+    if (origen && (tipoNota === '07' || tipoNota === '08')) {
+      this.api.obtener(origen).subscribe({
+        next: (c) => this.cargarNota(c, tipoNota as TipoComprobante),
+        error: () => this.toast.mostrar('No pudimos cargar el comprobante origen.', 'err'),
+      });
+    }
     // Al cambiar de serie se vuelve a consultar su siguiente número (pudo emitirse otro mientras tanto).
     this.form.controls.serie.valueChanges
       .pipe(distinctUntilChanged(), takeUntilDestroyed())
@@ -339,6 +354,10 @@ export class EmitirComponent {
 
   protected esFactura(): boolean {
     return this.tipo() === '01';
+  }
+
+  protected esNota(): boolean {
+    return this.tipo() === '07' || this.tipo() === '08';
   }
 
   protected conCliente(): boolean {
@@ -746,7 +765,13 @@ export class EmitirComponent {
 
   /** "¿Emitir la boleta? Se emitirá la boleta por S/ 115.00 y se enviará a SUNAT." */
   private preguntaConfirmacion() {
-    const tipo = this.esFactura() ? 'factura electrónica' : 'boleta electrónica';
+    const tipo = this.esNota()
+      ? this.tipo() === '07'
+        ? 'nota de crédito electrónica'
+        : 'nota de débito electrónica'
+      : this.esFactura()
+        ? 'factura electrónica'
+        : 'boleta electrónica';
     const fecha = this.form.controls.fechaEmision.value;
     const total = `${this.simbolo()}${this.totales().total.toLocaleString('es-PE', {
       minimumFractionDigits: 2,
@@ -758,7 +783,11 @@ export class EmitirComponent {
         `Se emitirá la ${tipo}${this.esFactura() && this.alCredito() ? ' al crédito' : ''} por ${total}` +
         (fecha !== this.hoy ? ` con fecha ${fechaCorta(fecha)}` : '') +
         ' y se enviará a SUNAT. ¿Deseas continuar?',
-      aceptar: this.esFactura() ? 'Sí, emitir factura' : 'Sí, emitir boleta',
+      aceptar: this.esNota()
+        ? 'Sí, emitir nota'
+        : this.esFactura()
+          ? 'Sí, emitir factura'
+          : 'Sí, emitir boleta',
       cancelar: 'Revisar',
     };
   }
@@ -844,7 +873,47 @@ export class EmitirComponent {
         tipoAfectacionIgv: i.afectacion,
       })),
       claveIdempotencia: this.clave,
+      nota:
+        this.esNota() && this.origenNota()
+          ? {
+              documentoModificadoIdPublico: this.origenNota()!.idPublico,
+              motivoCodigo: v.motivoNotaCodigo,
+              sustento: v.motivoNota.trim(),
+            }
+          : null,
     };
+  }
+
+  private cargarNota(origen: ComprobanteDetalle, tipo: TipoComprobante): void {
+    this.origenNota.set(origen);
+    this.tipo.set(tipo);
+    this.form.controls.motivoNota.setValidators([Validators.required, Validators.maxLength(500)]);
+    this.form.controls.motivoNota.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.motivoNotaCodigo.setValidators(Validators.required);
+    this.form.controls.motivoNotaCodigo.updateValueAndValidity({ emitEvent: false });
+    this.catalogosApi.obtener(tipo === '07' ? '09' : '10').subscribe({
+      next: (catalogo) => this.motivosNota.set(catalogo.items),
+      error: () => this.errores.set(['No pudimos cargar los motivos SUNAT de la nota.']),
+    });
+    this.form.patchValue({
+      moneda: origen.moneda,
+      conCliente: true,
+      clienteTipo: origen.clienteTipoDocumento,
+      clienteNumero: origen.clienteNumeroDocumento,
+      clienteNombre: origen.clienteNombre,
+      clienteDireccion: origen.clienteDireccion ?? '',
+    });
+    this.items.clear();
+    for (const item of origen.items)
+      this.items.push(
+        this.fb.nonNullable.group({
+          descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
+          cantidad: [formatearNumero(item.cantidad), mayorACero],
+          precio: [formatearNumero(item.precioUnitario), mayorACero],
+          afectacion: [item.tipoAfectacionIgv],
+        }),
+      );
+    this.elegirSerie();
   }
 
   /**

@@ -65,6 +65,31 @@
           >
         </p>
       }
+      @if (origenNota(); as origen) {
+        <div class="ui-alert is-info" role="status">
+          <app-icon name="info" [size]="18" />Estás emitiendo una nota sobre
+          {{ origen.serieNumero }}.
+        </div>
+        <label class="block text-sm font-medium" for="motivo-nota">Sustento de la nota</label>
+        <label class="mt-3 block text-sm font-medium" for="motivo-nota-codigo">Motivo SUNAT</label>
+        <select
+          id="motivo-nota-codigo"
+          class="ui-select mt-1 w-full"
+          formControlName="motivoNotaCodigo"
+        >
+          <option value="">Elige el motivo</option>
+          @for (motivo of motivosNota(); track motivo.codigo) {
+            <option [value]="motivo.codigo">{{ motivo.codigo }} · {{ motivo.descripcion }}</option>
+          }
+        </select>
+        <textarea
+          id="motivo-nota"
+          class="ui-input min-h-20 w-full"
+          maxlength="500"
+          formControlName="motivoNota"
+          placeholder="Describe el motivo de la nota."
+        ></textarea>
+      }
       <div
         class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
         role="radiogroup"

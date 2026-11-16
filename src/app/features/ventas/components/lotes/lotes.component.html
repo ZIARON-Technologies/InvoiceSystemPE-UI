@@ -1,0 +1,55 @@
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <div>
+      <h2 class="m-0 text-lg font-semibold">Resúmenes y bajas</h2>
+      <p class="m-0 text-sm text-dim">Consulta el estado y ticket de los lotes enviados a SUNAT.</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn-ghost" [disabled]="cargando()" (click)="recargar()">
+      <app-icon name="rotate-ccw" [size]="16" />Actualizar
+    </button>
+  </div>
+  @if (error(); as mensaje) {
+    <div class="ui-empty"><app-icon name="circle-alert" [size]="24" />{{ mensaje }}</div>
+  } @else if (!cargando() && lotes().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="files" [size]="28" /><strong>Aún no tienes resúmenes ni bajas</strong>Cuando
+      anules un comprobante aceptado, aparecerá aquí.
+    </div>
+  } @else {
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Identificador</th>
+            <th>Fecha</th>
+            <th>Ticket SUNAT</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lote of lotes(); track lote.identificador) {
+            <tr>
+              <td>{{ etiqueta(lote) }}</td>
+              <td class="font-mono">{{ lote.identificador }}</td>
+              <td>{{ lote.fechaGeneracion | date: 'dd/MM/yyyy' }}</td>
+              <td class="font-mono text-xs">{{ lote.ticket ?? 'Pendiente' }}</td>
+              <td>
+                <span
+                  class="ui-status"
+                  [class.is-ok]="lote.estado === 'Aceptado'"
+                  [class.is-err]="lote.estado === 'Rechazado' || lote.estado === 'ErrorEnvio'"
+                  [class.is-info]="lote.estado === 'Generado' || lote.estado === 'Enviado'"
+                  >{{ lote.estado }}</span
+                >
+                @if (lote.sunatMensaje) {
+                  <div class="mt-1 text-xs text-dim">{{ lote.sunatMensaje }}</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

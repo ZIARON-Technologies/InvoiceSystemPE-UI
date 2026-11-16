@@ -9,6 +9,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { respuestaApiInterceptor } from './core/interceptors/respuesta-api.interceptor';
 import { AuthService } from './core/services/auth/auth.service';
 
 export const appConfig: ApplicationConfig = {
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, respuestaApiInterceptor])),
     // Antes de mostrar nada: recuperar la sesión con la cookie, si la hay (evita ver el login un instante).
     provideAppInitializer(() => inject(AuthService).restaurar()),
   ],

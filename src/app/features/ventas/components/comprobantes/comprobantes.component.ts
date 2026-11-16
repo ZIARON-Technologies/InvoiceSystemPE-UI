@@ -61,8 +61,11 @@ export class ComprobantesComponent implements OnInit {
   protected readonly puedeEmitir = computed(() =>
     this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );
-  protected readonly nombrePlural = computed(() =>
-    this.tipoDocumento() === '01' ? 'facturas' : 'boletas',
+  protected readonly nombrePlural = computed(
+    () =>
+      ({ '01': 'facturas', '03': 'boletas', '07': 'notas de crédito', '08': 'notas de débito' })[
+        this.tipoDocumento()
+      ] ?? 'comprobantes',
   );
 
   protected readonly buscar = signal('');

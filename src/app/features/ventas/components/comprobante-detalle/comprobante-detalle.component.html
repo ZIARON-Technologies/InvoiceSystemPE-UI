@@ -139,6 +139,25 @@
         {{ reenviando() ? 'Enviando a SUNAT…' : 'Reenviar a SUNAT' }}
       </button>
     }
+    @if (puedeAnular()) {
+      <button type="button" class="ui-btn ui-btn-danger max-sm:w-full" (click)="abrirAnulacion()">
+        <app-icon name="ban" [size]="16" />Solicitar anulación
+      </button>
+    }
+    @if (c.estado === 'Aceptado' || c.estado === 'AceptadoConObservaciones') {
+      <a
+        class="ui-btn ui-btn-ghost max-sm:flex-1"
+        routerLink="/ventas/emitir"
+        [queryParams]="{ origen: c.idPublico, tipo: '07' }"
+        ><app-icon name="file-minus-2" [size]="16" />Nota de crédito</a
+      >
+      <a
+        class="ui-btn ui-btn-ghost max-sm:flex-1"
+        routerLink="/ventas/emitir"
+        [queryParams]="{ origen: c.idPublico, tipo: '08' }"
+        ><app-icon name="file-plus-2" [size]="16" />Nota de débito</a
+      >
+    }
     @if (c.tieneXml) {
       <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="descargar('xml')">
         <app-icon name="download" [size]="16" />XML
@@ -149,5 +168,49 @@
         <app-icon name="download" [size]="16" />Constancia SUNAT
       </button>
     }
+    <button
+      type="button"
+      class="ui-btn ui-btn-ghost max-sm:flex-1"
+      [disabled]="descargandoPdf()"
+      (click)="descargarPdf('A4')"
+    >
+      <app-icon name="download" [size]="16" />PDF A4
+    </button>
+    <button
+      type="button"
+      class="ui-btn ui-btn-ghost max-sm:flex-1"
+      [disabled]="descargandoPdf()"
+      (click)="descargarPdf('Ticket')"
+    >
+      <app-icon name="download" [size]="16" />Ticket 80 mm
+    </button>
   </div>
 </div>
+
+<app-modal [(abierto)]="modalAnularAbierto" titulo="Solicitar anulación" ancho="sm">
+  <p class="m-0 text-sm text-muted">
+    Indica el motivo que se enviará a SUNAT. Esta solicitud no se puede deshacer.
+  </p>
+  <label class="mt-4 block text-sm font-medium" for="motivo-anulacion">Motivo</label>
+  <textarea
+    id="motivo-anulacion"
+    class="ui-input mt-1 min-h-24 w-full"
+    maxlength="100"
+    [value]="motivoAnulacion()"
+    (input)="actualizarMotivo($event)"
+    autofocus
+  ></textarea>
+  <div pie class="flex flex-wrap justify-end gap-2">
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="modalAnularAbierto.set(false)">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="ui-btn ui-btn-danger"
+      [disabled]="anulando()"
+      (click)="solicitarAnulacion()"
+    >
+      <app-icon name="ban" [size]="16" />{{ anulando() ? 'Solicitando…' : 'Solicitar anulación' }}
+    </button>
+  </div>
+</app-modal>

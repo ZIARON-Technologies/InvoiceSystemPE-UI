@@ -11,7 +11,7 @@ export type EstadoComprobante =
   | 'Anulado';
 
 /** Factura o boleta (catálogo SUNAT N.° 01). */
-export type TipoComprobante = '01' | '03';
+export type TipoComprobante = '01' | '03' | '07' | '08';
 
 /**
  * Nombre de cada tipo en pantalla. Todo lo que emite el sistema es electrónico: "Factura electrónica" y
@@ -153,6 +153,31 @@ export interface DatosEmision {
   formaPago: FormaPago;
   cuotas: Cuota[] | null;
   claveIdempotencia: string;
+  nota?: DatosNota | null;
+}
+
+/** Documento de origen y motivo SUNAT de una nota electrónica. */
+export interface DatosNota {
+  documentoModificadoIdPublico: string;
+  motivoCodigo: string;
+  sustento: string;
+}
+
+/** Motivo que se registra al solicitar una baja o anulación. */
+export interface SolicitudAnulacion {
+  motivo: string;
+}
+
+/** Resumen diario (RC) o comunicación de baja (RA) enviada a SUNAT. */
+export interface LoteSunat {
+  identificador: string;
+  tipo: 'RA' | 'RC';
+  fechaReferencia: string;
+  fechaGeneracion: string;
+  estado: 'Generado' | 'Enviado' | 'Aceptado' | 'Rechazado' | 'ErrorEnvio';
+  ticket: string | null;
+  sunatCodigo: string | null;
+  sunatMensaje: string | null;
 }
 
 export interface FiltroComprobantes {

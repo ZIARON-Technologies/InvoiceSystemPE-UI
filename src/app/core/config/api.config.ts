@@ -17,6 +17,7 @@ export const API = {
   empresas: `${base}empresas`,
   empresaActual: `${base}empresas/actual`,
   ubigeos: `${base}catalogos/ubigeos`,
+  catalogos: `${base}catalogos`,
   seguridad: {
     permisos: `${base}seguridad/permisos`,
     perfiles: `${base}seguridad/perfiles`,
@@ -26,6 +27,7 @@ export const API = {
   series: `${base}series`,
   seriesTiposDocumento: `${base}series/tipos-documento`,
   comprobantes: `${base}comprobantes`,
+  lotes: `${base}lotes`,
 } as const;
 
 /** Rutas de autenticación: el interceptor no intenta renovar la sesión cuando una de ellas responde 401. */

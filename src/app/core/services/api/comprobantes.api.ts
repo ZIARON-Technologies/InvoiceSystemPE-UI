@@ -9,6 +9,7 @@ import {
   ComprobanteResumen,
   DatosEmision,
   FiltroComprobantes,
+  SolicitudAnulacion,
 } from '../../models/comprobante.model';
 
 /** Facturas y boletas de la empresa activa: emitir, listar, ver, reenviar y descargar. */
@@ -43,9 +44,21 @@ export class ComprobantesApi {
     return this.http.post<ComprobanteDetalle>(`${API.comprobantes}/${idPublico}/reenviar`, null);
   }
 
+  anular(idPublico: string, solicitud: SolicitudAnulacion): Observable<unknown> {
+    return this.http.post(`${API.comprobantes}/${idPublico}/anular`, solicitud);
+  }
+
   /** XML firmado o constancia de SUNAT (CDR). La respuesta trae el nombre del archivo en sus cabeceras. */
   descargar(idPublico: string, archivo: 'xml' | 'cdr'): Observable<HttpResponse<Blob>> {
     return this.http.get(`${API.comprobantes}/${idPublico}/${archivo}`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  descargarPdf(idPublico: string, formato: 'A4' | 'Ticket'): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${API.comprobantes}/${idPublico}/pdf`, {
+      params: { formato },
       responseType: 'blob',
       observe: 'response',
     });

@@ -1,0 +1,4 @@
+import { HttpClient } from '@angular/common/http'; import { Injectable, inject } from '@angular/core'; import { Observable } from 'rxjs'; import { API } from '../../config/api.config';
+export interface CredencialEmpresa { usuarioSol: string | null; certificadoVence: string | null; certificadoTitular: string | null; configurada: boolean; }
+export interface DatosCredencialEmpresa { usuarioSol: string; claveSol: string; certificadoBase64: string; claveCertificado: string; }
+@Injectable({providedIn:'root'}) export class CertificadoApi { private readonly http=inject(HttpClient); obtener():Observable<CredencialEmpresa>{return this.http.get<CredencialEmpresa>(API.certificado);} guardar(d:DatosCredencialEmpresa):Observable<CredencialEmpresa>{return this.http.put<CredencialEmpresa>(API.certificado,d);} }

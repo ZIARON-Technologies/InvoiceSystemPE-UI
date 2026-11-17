@@ -134,6 +134,13 @@ export const MENU: MenuItem[] = [
         permiso: PERMISOS.empresaEditar,
       },
       {
+        id: 'api-keys',
+        label: 'API keys',
+        icon: 'key-round',
+        route: '/configuracion/api-keys',
+        permiso: PERMISOS.empresaEditar,
+      },
+      {
         id: 'plan',
         label: 'Plan y facturación',
         icon: 'credit-card',

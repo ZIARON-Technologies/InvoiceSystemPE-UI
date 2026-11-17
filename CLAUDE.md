@@ -136,11 +136,12 @@ externo que manipule el DOM).
   servicio de correo de la API (`InvoiceSystemPE-API/docs/PENDIENTES.md`, sección E). Pantalla para crear la
   contraseña nueva desde el enlace.
 - Consulta de RUC para autocompletar la empresa al registrarla (la del cliente al emitir ya está).
-- Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): falta elegir productos del
-  catálogo (Etapa 4–5).
-- **Etapa 3 (siguiente, rama `feature/etapa-3`):** notas de crédito y débito desde el detalle de un comprobante,
-  anular (comunicación de baja o resumen diario), listas de notas, pantalla "Resúmenes y bajas" y PDF A4 / ticket con
-  QR. Plan, qué ya existe y no se repite: `InvoiceSystemPE-API/docs/ETAPA-3-CONTEXTO.md` (sección 4.6 para el panel).
+- Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): la selección de productos
+  está implementada en código (Etapa 4); queda la validación integral.
+- **Etapa 3 cerrada en código e integrada en `develop`** (PR #3): notas, anulación, resúmenes/bajas y PDF. La
+  comprobación manual, visual y beta queda diferida para la validación integral.
+- **Etapa 4 cerrada en código** (`feature/etapa-4`): productos, suscripciones, credenciales de producción y API
+  pública. Las pruebas visuales, responsive e integración con Key Vault se difirieron para la validación integral.
 - Carga masiva de comprobantes desde Excel o desde una foto (pedido de Wilmer, más adelante).
-- Etapa 5: productos, exportar la lista de comprobantes, configuración guiada.
+- **Etapa 5 siguiente:** panel con datos reales y multiempresa, exportación/reportes, configuración guiada y alertas.
 - Nombre comercial definitivo del producto (hoy "InvoiceSystem") y, si se decide, un logo propio.

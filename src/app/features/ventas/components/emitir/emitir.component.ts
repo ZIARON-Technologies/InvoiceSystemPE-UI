@@ -38,11 +38,13 @@ import {
   mensajeResultado,
 } from '../../../../core/models/comprobante.model';
 import { PERMISOS } from '../../../../core/models/permisos';
+import { Producto } from '../../../../core/models/producto.model';
 import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
 import { CatalogosApi, ItemCatalogoSunat } from '../../../../core/services/api/catalogos.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
+import { ProductosApi } from '../../../../core/services/api/productos.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
@@ -129,6 +131,7 @@ export class EmitirComponent {
   private readonly catalogosApi = inject(CatalogosApi);
   private readonly seriesApi = inject(SeriesApi);
   private readonly clientesApi = inject(ClientesApi);
+  private readonly productosApi = inject(ProductosApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -147,6 +150,8 @@ export class EmitirComponent {
 
   protected readonly tipo = signal<TipoComprobante>('03');
   protected readonly series = signal<Serie[]>([]);
+  /** Productos activos para completar rápidamente una línea; siempre se puede escribir una línea libre. */
+  protected readonly productos = signal<Producto[]>([]);
   /** Serie elegida en el formulario (como signal, para calcular el número de referencia). */
   private readonly serieElegida = signal('');
   /** Empresa para la que se emite: se muestra arriba del formulario para no equivocarse. */
@@ -241,6 +246,10 @@ export class EmitirComponent {
   );
 
   constructor() {
+    this.productosApi.buscar({ buscar: '', incluirInactivos: false, pagina: 1, tamano: 100 }).subscribe({
+      next: (pagina) => this.productos.set(pagina.items),
+      error: () => this.productos.set([]),
+    });
     // El aviso general se quita en cuanto el usuario corrige algo.
     this.form.valueChanges
       .pipe(takeUntilDestroyed())
@@ -464,6 +473,15 @@ export class EmitirComponent {
     if (this.items.length > 1) {
       this.items.removeAt(indice);
     }
+  }
+
+  /** Copia los datos comerciales del catálogo; el usuario aún puede ajustarlos para esta venta. */
+  protected elegirProducto(indice: number, event: Event): void {
+    const codigo = (event.target as HTMLSelectElement).value;
+    const producto = this.productos().find((p) => p.idPublico === codigo);
+    if (!producto) return;
+    const item = this.items.at(indice);
+    item.patchValue({ codigo: producto.codigo, descripcion: producto.descripcion, precio: formatearNumero(producto.precioUnitario), afectacion: producto.tipoAfectacionIgv });
   }
 
   protected totalLinea(indice: number): number {
@@ -839,6 +857,7 @@ export class EmitirComponent {
   private datos(): DatosEmision {
     const v = this.form.getRawValue();
     const items = v.items as {
+      codigo: string;
       descripcion: string;
       cantidad: string;
       precio: string;
@@ -867,6 +886,7 @@ export class EmitirComponent {
           }
         : null,
       items: items.map((i) => ({
+        codigo: i.codigo,
         descripcion: i.descripcion.trim(),
         cantidad: leerNumero(i.cantidad) ?? 0,
         precioUnitario: leerNumero(i.precio) ?? 0,
@@ -907,6 +927,7 @@ export class EmitirComponent {
     for (const item of origen.items)
       this.items.push(
         this.fb.nonNullable.group({
+          codigo: [item.codigo ?? ''],
           descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
           cantidad: [formatearNumero(item.cantidad), mayorACero],
           precio: [formatearNumero(item.precioUnitario), mayorACero],
@@ -982,6 +1003,7 @@ export class EmitirComponent {
   /** Cuota de la factura al crédito. */
   private nuevaCuota(monto: number, fechaVencimiento: string) {
     return this.fb.nonNullable.group({
+      codigo: [''],
       monto: [formatearNumero(Math.round(monto * 100) / 100), mayorACero],
       fechaVencimiento: [fechaVencimiento],
     });

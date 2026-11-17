@@ -86,8 +86,9 @@ export const routes: Routes = [
                 (m) => m.SeriesComponent,
               ),
           },
-          { path: 'certificado', ...pendiente('Etapa 2', PERMISOS.empresaEditar) },
-          { path: 'plan', ...pendiente('Etapa 6', PERMISOS.empresaEditar) },
+          { path: 'certificado', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/empresas/components/certificado/certificado.component').then(m => m.CertificadoComponent) },
+          { path: 'api-keys', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/integraciones/components/api-keys/api-keys.component').then(m => m.ApiKeysComponent) },
+          { path: 'plan', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/suscripciones/components/plan/plan.component').then(m => m.PlanComponent) },
         ],
       },
       {

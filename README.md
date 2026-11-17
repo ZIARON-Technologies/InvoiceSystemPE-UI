@@ -24,8 +24,8 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Comprobantes: facturas y boletas (`/ventas/comprobantes/...`) con búsqueda, filtros, semáforo de SUNAT, detalle, reenviar y descarga del XML y la constancia | Hecho (Etapa 2) |
 | Selector de fechas (`<app-date-picker>` y variantes, flatpickr) y mensajes, confirmaciones y toasts (`AlertService`, SweetAlert2), traídos de Peajes con el estilo de la app | Hecho |
 | Panel principal | Indicadores con **datos de ejemplo** (aún no hay comprobantes en la API); sin empresa, invita a registrar la primera |
-| Notas de crédito y débito, Resúmenes y bajas, PDF | **Etapa 3** (siguiente, rama `feature/etapa-3`; plan en `InvoiceSystemPE-API/docs/ETAPA-3-CONTEXTO.md`) |
-| Resto de pantallas del menú (productos, reportes, certificado, plan) | Página "en construcción" (Etapas 4 a 6) |
+| Notas de crédito y débito, Resúmenes y bajas, PDF | Hecho en código (Etapa 3); validación integral diferida |
+| Productos, certificado digital, plan y API keys | Etapa 4 cerrada en código; validación integral y Key Vault real diferidos |
 | Verificación del correo | Pendiente (necesita el servicio de correo de la API) |
 
 ## Requisitos
@@ -81,7 +81,7 @@ src/app/
     perfil/                 → Mi perfil
     empresas/               → registrar empresa y datos de la empresa activa
     seguridad/              → usuarios y perfiles
-    catalogos/              → clientes (productos en la Etapa 5)
+    catalogos/              → clientes y productos
     series/                 → series y numeración
     ventas/                 → emitir, lista de facturas y boletas, detalle del comprobante
     <modulo>/<modulo>.routes.ts
@@ -98,7 +98,7 @@ tools/generar-iconos.mjs    → genera el set de iconos usados
 vive solo en memoria; el de refresco va en una cookie HttpOnly que el navegador envía solo a `/api/auth`. Al
 recargar la página, la app recupera la sesión con esa cookie.
 
-Faltan, para la Etapa 5: exportar la lista de comprobantes y elegir productos del catálogo al emitir.
+La Etapa 5 continúa con el panel de datos reales y multiempresa, exportación/reportes, configuración guiada y alertas.
 
 ## Layout
 

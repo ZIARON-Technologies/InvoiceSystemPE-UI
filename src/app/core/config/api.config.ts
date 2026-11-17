@@ -24,10 +24,14 @@ export const API = {
     usuarios: `${base}seguridad/usuarios`,
   },
   clientes: `${base}clientes`,
+  productos: `${base}productos`,
   series: `${base}series`,
   seriesTiposDocumento: `${base}series/tipos-documento`,
   comprobantes: `${base}comprobantes`,
   lotes: `${base}lotes`,
+  apiKeys: `${base}configuracion/api-keys`,
+  plan: `${base}configuracion/plan`,
+  certificado: `${base}configuracion/certificado`,
 } as const;
 
 /** Rutas de autenticación: el interceptor no intenta renovar la sesión cuando una de ellas responde 401. */

@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-4">
-  <!-- Saludo y accesos directos a lo que más se hace -->
   <section class="ui-card flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-4">
     <div class="min-w-0 flex-1 basis-64">
       <h2 class="m-0 font-display text-xl font-semibold tracking-tight">
@@ -7,7 +6,7 @@
       </h2>
       <p class="m-0 mt-0.5 text-muted">
         @if (session.empresaActiva(); as empresa) {
-          Así va hoy <strong class="font-semibold text-text">{{ empresa.razonSocial }}</strong>
+          Así va hoy <strong class="font-semibold text-text">{{ empresa.razonSocial }}</strong>.
         } @else {
           Tu cuenta está lista.
         }
@@ -15,222 +14,176 @@
     </div>
     <div class="flex flex-wrap gap-2">
       @if (!session.empresaActiva()) {
-        <a routerLink="/empresas/nueva" class="ui-btn ui-btn-primary">
-          <app-icon name="building-2" [size]="17" />Registrar mi empresa
-        </a>
+        <a routerLink="/bienvenida/empresa" class="ui-btn ui-btn-primary"
+          ><app-icon name="building-2" [size]="17" />Registrar mi empresa</a
+        >
       }
       @if (puede(permisos.comprobantesEmitir)) {
-        <a routerLink="/ventas/emitir" class="ui-btn ui-btn-primary">
-          <app-icon name="file-plus-2" [size]="17" />Nueva factura o boleta
-        </a>
-      }
-      @if (puede(permisos.clientesEditar)) {
-        <a routerLink="/catalogos/clientes" [state]="{ nuevo: true }" class="ui-btn ui-btn-ghost">
-          <app-icon name="user-plus" [size]="17" />Nuevo cliente
-        </a>
+        <a routerLink="/ventas/emitir" class="ui-btn ui-btn-primary"
+          ><app-icon name="file-plus-2" [size]="17" />Nueva factura o boleta</a
+        >
       }
       @if (puede(permisos.reportesVer)) {
-        <a routerLink="/reportes/ventas" class="ui-btn ui-btn-ghost max-sm:hidden">
-          <app-icon name="chart-column" [size]="17" />Ver reportes
-        </a>
+        <a routerLink="/reportes/ventas" class="ui-btn ui-btn-ghost"
+          ><app-icon name="chart-column" [size]="17" />Ver reportes</a
+        >
       }
     </div>
   </section>
 
   @if (session.empresaActiva()) {
-    <!-- Aviso: datos de ejemplo hasta que exista la API de comprobantes -->
-    <div class="ui-alert is-info">
-      <app-icon name="info" [size]="17" />
-      <span>
-        Las cifras de esta pantalla son <strong>datos de ejemplo</strong> para revisar el diseño. Se
-        conectarán al servidor en las próximas etapas.
-      </span>
-    </div>
-
-    <!-- Indicadores: 4 columnas en escritorio, 2 en tablet y celular -->
-    <div class="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
-      <article class="ui-card ui-kpi">
-        <div class="flex items-center justify-between gap-2 text-[0.82rem] font-medium text-muted">
-          Ventas de hoy
-          <span class="ui-kpi-icon max-sm:hidden"><app-icon name="banknote" [size]="17" /></span>
-        </div>
-        <div class="ui-kpi-value">S/ {{ kpis.ventasHoy | number: '1.2-2' }}</div>
-        <div class="text-xs text-dim">
-          <strong class="text-ok">↑ {{ kpis.variacion }}%</strong> vs. ayer
-        </div>
-      </article>
-      <article class="ui-card ui-kpi">
-        <div class="flex items-center justify-between gap-2 text-[0.82rem] font-medium text-muted">
-          Comprobantes emitidos
-          <span class="ui-kpi-icon max-sm:hidden"
-            ><app-icon name="file-check-2" [size]="17"
-          /></span>
-        </div>
-        <div class="ui-kpi-value">{{ kpis.emitidos }}</div>
-        <div class="text-xs text-dim">
-          {{ kpis.facturas }} facturas · {{ kpis.boletas }} boletas
-        </div>
-      </article>
-      <article class="ui-card ui-kpi" style="--kpi-color: var(--warn); --kpi-bg: var(--warn-bg)">
-        <div class="flex items-center justify-between gap-2 text-[0.82rem] font-medium text-muted">
-          Pendientes de SUNAT
-          <span class="ui-kpi-icon max-sm:hidden"><app-icon name="clock-3" [size]="17" /></span>
-        </div>
-        <div class="ui-kpi-value">{{ kpis.pendientes }}</div>
-        <div class="text-xs text-dim">Se reenvían solos</div>
-      </article>
-      <article class="ui-card ui-kpi" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)">
-        <div class="flex items-center justify-between gap-2 text-[0.82rem] font-medium text-muted">
-          Rechazados
-          <span class="ui-kpi-icon max-sm:hidden"
-            ><app-icon name="circle-alert" [size]="17"
-          /></span>
-        </div>
-        <div class="ui-kpi-value">{{ kpis.rechazados }}</div>
-        <div class="text-xs text-dim">Necesita tu revisión</div>
-      </article>
-    </div>
-
-    <div class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-      <!-- Ventas de la semana (barras simples con CSS; la librería de gráficos se elige después) -->
-      <section class="ui-card flex flex-col">
-        <header class="ui-card-header">
-          <div>
-            <h2 class="ui-card-title">Ventas de la semana</h2>
-            <span class="ui-card-subtitle">Total S/ {{ totalSemana | number: '1.2-2' }}</span>
-          </div>
-        </header>
-        <div class="flex min-h-52 flex-1 items-end gap-2 px-[1.15rem] pt-5 pb-3 sm:gap-3">
-          @for (dia of semana(); track dia.dia; let last = $last) {
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-              <span
-                class="block w-full rounded-t-md"
-                [style.height.%]="dia.alto"
-                [style.background]="last ? 'var(--z-gradient)' : 'var(--line-strong)'"
-                [attr.title]="'S/ ' + (dia.total | number: '1.2-2')"
-              ></span>
-              <span class="text-xs text-dim">{{ dia.dia }}</span>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Estado en SUNAT -->
-      <section class="ui-card">
-        <header class="ui-card-header">
-          <div>
-            <h2 class="ui-card-title">Estado en SUNAT</h2>
-            <span class="ui-card-subtitle">Comprobantes de hoy</span>
-          </div>
-        </header>
-        <ul class="m-0 list-none px-[1.15rem] py-1">
-          @for (fila of estados; track fila.estado) {
-            <li
-              class="flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-0"
-            >
-              <span class="ui-status" [class]="'ui-status is-' + fila.estado">{{
-                fila.texto
-              }}</span>
-              <strong class="ml-auto tabular">{{ fila.cantidad }}</strong>
-            </li>
-          }
-        </ul>
-        <div class="ui-alert is-warn mx-4 mb-4">
-          <app-icon name="shield-alert" [size]="17" />
-          <div>
-            <strong class="block">Tu certificado digital vence en 24 días</strong>
-            Renuévalo antes del 06/12/2026 para seguir emitiendo.
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Últimos comprobantes: tabla en tablet y escritorio; lista en celular -->
-    <section class="ui-card">
-      <header class="ui-card-header">
-        <h2 class="ui-card-title">Últimos comprobantes</h2>
-        <span class="flex-1"></span>
-        <a routerLink="/ventas/comprobantes/boletas" class="ui-btn ui-btn-ghost ui-btn-sm"
-          >Ver todos<app-icon name="arrow-right" [size]="14"
-        /></a>
-      </header>
-
-      <div class="ui-table-wrap ui-scroll hidden md:block">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th>Comprobante</th>
-              <th>Cliente</th>
-              <th>Hora</th>
-              <th class="is-num">Importe</th>
-              <th>SUNAT</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of comprobantes; track c.numero) {
-              <tr>
-                <td class="whitespace-nowrap">
-                  <span
-                    class="mr-2 inline-grid size-6 place-items-center rounded-md text-[0.65rem] font-bold"
-                    [class]="
-                      c.tipo === 'F'
-                        ? 'bg-primary-soft text-primary-text'
-                        : 'bg-surface-2 text-muted'
-                    "
-                    >{{ c.tipo }}</span
-                  >
-                  <span class="font-mono text-[0.8rem]">{{ c.numero }}</span>
-                </td>
-                <td>
-                  {{ c.cliente }}
-                  <div class="text-xs text-dim">{{ c.documento }}</div>
-                </td>
-                <td class="text-dim">{{ c.hora }}</td>
-                <td class="is-num font-semibold">S/ {{ c.importe | number: '1.2-2' }}</td>
-                <td>
-                  <span class="ui-status" [class]="'ui-status is-' + c.estado">{{
-                    c.estadoTexto
-                  }}</span>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+    @if (cargando()) {
+      <div class="ui-empty">Actualizando los datos de tu empresa…</div>
+    } @else if (error(); as mensaje) {
+      <div class="ui-alert is-err">
+        <span>{{ mensaje }}</span
+        ><button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (panel(); as datos) {
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
+        <article class="ui-card ui-kpi">
+          <span class="text-[0.82rem] font-medium text-muted">Ventas de hoy</span>
+          <div class="ui-kpi-value">S/ {{ datos.ventasHoy | number: '1.2-2' }}</div>
+          <span class="text-xs text-dim">Solo aceptadas por SUNAT</span>
+        </article>
+        <article class="ui-card ui-kpi">
+          <span class="text-[0.82rem] font-medium text-muted">Ventas del mes</span>
+          <div class="ui-kpi-value">S/ {{ datos.ventasMes | number: '1.2-2' }}</div>
+          <span class="text-xs text-dim">Solo aceptadas por SUNAT</span>
+        </article>
+        <article class="ui-card ui-kpi">
+          <span class="text-[0.82rem] font-medium text-muted">Emitidos hoy</span>
+          <div class="ui-kpi-value">{{ datos.emitidosHoy }}</div>
+          <span class="text-xs text-dim">Todos los estados</span>
+        </article>
+        <article class="ui-card ui-kpi" style="--kpi-color: var(--warn); --kpi-bg: var(--warn-bg)">
+          <span class="text-[0.82rem] font-medium text-muted">Pendientes de SUNAT</span>
+          <div class="ui-kpi-value">{{ datos.pendientes }}</div>
+          <span class="text-xs text-dim">Se reintentan solos</span>
+        </article>
+        <article class="ui-card ui-kpi" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)">
+          <span class="text-[0.82rem] font-medium text-muted">Rechazados</span>
+          <div class="ui-kpi-value">{{ datos.rechazados }}</div>
+          <span class="text-xs text-dim">Requieren revisión</span>
+        </article>
       </div>
 
-      <ul class="m-0 list-none p-0 md:hidden">
-        @for (c of comprobantes; track c.numero) {
-          <li class="flex items-center gap-3 border-b border-line px-[1.15rem] py-3 last:border-0">
-            <div class="min-w-0 flex-1">
-              <div class="font-mono text-[0.8rem] font-semibold">{{ c.numero }}</div>
-              <div class="truncate text-xs text-dim">{{ c.cliente }}</div>
+      @if (datos.alertas.length) {
+        <section class="grid gap-3 lg:grid-cols-2">
+          @for (alerta of datos.alertas; track alerta.titulo) {
+            <a
+              [routerLink]="alerta.ruta"
+              class="ui-alert"
+              [class.is-err]="alerta.tipo === 'error'"
+              [class.is-warn]="alerta.tipo === 'advertencia'"
+              ><app-icon
+                [name]="alerta.tipo === 'error' ? 'circle-alert' : 'triangle-alert'"
+                [size]="17"
+              /><span
+                ><strong class="block">{{ alerta.titulo }}</strong
+                >{{ alerta.mensaje }}</span
+              ></a
+            >
+          }
+        </section>
+      }
+
+      <div class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <section class="ui-card flex flex-col">
+          <header class="ui-card-header">
+            <div>
+              <h2 class="ui-card-title">Ventas de los últimos 7 días</h2>
+              <span class="ui-card-subtitle">Importes aceptados en soles</span>
             </div>
-            <div class="flex flex-col items-end gap-1">
-              <strong class="tabular">S/ {{ c.importe | number: '1.2-2' }}</strong>
-              <span class="ui-status" [class]="'ui-status is-' + c.estado">{{
-                c.estadoTexto
-              }}</span>
+          </header>
+          <div class="flex min-h-52 flex-1 items-end gap-2 px-[1.15rem] pt-5 pb-3 sm:gap-3">
+            @for (dia of semana(); track dia.fecha) {
+              <div class="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                <span
+                  class="block w-full rounded-t-md bg-primary"
+                  [style.height.%]="dia.alto"
+                  [attr.title]="'S/ ' + (dia.total | number: '1.2-2')"
+                ></span
+                ><span class="text-xs text-dim">{{ dia.fecha | date: 'dd/MM' }}</span>
+              </div>
+            }
+          </div>
+        </section>
+        <section class="ui-card">
+          <header class="ui-card-header">
+            <div>
+              <h2 class="ui-card-title">Vista multiempresa</h2>
+              <span class="ui-card-subtitle">Ventas del mes por empresa</span>
             </div>
-          </li>
-        }
-      </ul>
-    </section>
-  } @else {
-    <!-- Usuario recién registrado: todavía no tiene empresas -->
-    <section class="ui-card flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <span class="ui-kpi-icon size-12! rounded-xl!"
-        ><app-icon name="building-2" [size]="24"
-      /></span>
-      <h2 class="m-0 font-display text-xl font-semibold tracking-tight">
-        Registra tu primera empresa
-      </h2>
-      <p class="m-0 max-w-lg text-muted">
-        Para emitir facturas y boletas, registra tu empresa con los datos de su ficha RUC. Si
-        alguien ya te dio acceso a una empresa, elígela en el selector de arriba.
-      </p>
-      <a routerLink="/empresas/nueva" class="ui-btn ui-btn-primary mt-1">
-        <app-icon name="plus" [size]="17" />Registrar mi empresa
-      </a>
-    </section>
+          </header>
+          <ul class="m-0 list-none px-[1.15rem] py-1">
+            @for (empresa of multiempresa(); track empresa.idPublico) {
+              <li
+                class="flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-0"
+              >
+                <div class="min-w-0 flex-1">
+                  <strong class="block truncate text-sm">{{ empresa.razonSocial }}</strong
+                  ><span class="text-xs text-dim"
+                    >{{ empresa.ruc }} · {{ empresa.emitidos }} emitidos</span
+                  >
+                </div>
+                <strong class="tabular">S/ {{ empresa.ventasMes | number: '1.2-2' }}</strong>
+              </li>
+            } @empty {
+              <li class="py-4 text-sm text-muted">Aún no tienes otras empresas con acceso.</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <section class="ui-card">
+        <header class="ui-card-header">
+          <h2 class="ui-card-title">Últimos comprobantes</h2>
+          <span class="flex-1"></span
+          ><a routerLink="/ventas/comprobantes/facturas" class="ui-btn ui-btn-ghost ui-btn-sm"
+            >Ver todos<app-icon name="arrow-right" [size]="14"
+          /></a>
+        </header>
+        <div class="ui-table-wrap ui-scroll hidden md:block">
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th>Comprobante</th>
+                <th>Cliente</th>
+                <th>Fecha</th>
+                <th class="is-num">Importe</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (comprobante of datos.ultimosComprobantes; track comprobante.idPublico) {
+                <tr>
+                  <td class="font-mono text-[0.8rem]">{{ comprobante.serieNumero }}</td>
+                  <td>
+                    {{ comprobante.clienteNombre }}
+                    <div class="text-xs text-dim">{{ comprobante.clienteNumeroDocumento }}</div>
+                  </td>
+                  <td class="text-dim">{{ comprobante.fechaEmision | date: 'dd/MM HH:mm' }}</td>
+                  <td class="is-num font-semibold">
+                    {{ comprobante.moneda }} {{ comprobante.total | number: '1.2-2' }}
+                  </td>
+                  <td>
+                    <span class="ui-status">{{ comprobante.estado }}</span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-muted">
+                    Aún no hay comprobantes en este período.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
   }
 </div>

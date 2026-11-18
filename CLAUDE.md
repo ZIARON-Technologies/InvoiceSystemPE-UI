@@ -111,6 +111,11 @@ externo que manipule el DOM).
   al cambiar de empresa la pantalla abierta se vuelve a crear y pide sus datos de nuevo. Las pantallas NO deben
   escuchar el cambio por su cuenta ni guardar datos de la empresa en servicios `root`. Si en la empresa nueva el
   perfil no tiene el permiso de la pantalla (según `menu.config.ts`), se vuelve al inicio.
+- **Primera empresa:** una cuenta sin empresas se redirige a `/bienvenida/empresa`, fuera de `MainLayout`. Esa
+  pantalla reutiliza el formulario compacto completo de empresa; solo muestra marca, tema, usuario y cerrar sesión,
+  más un pie mínimo, nunca el menú ni dashboard. Al crearla pasa a la
+  configuración guiada. `/empresas/nueva` sigue siendo
+  la ruta dentro del panel para agregar empresas posteriores.
 - **Elegir empresa:** a pantalla completa en `/elegir-empresa` (`RUTA_ELEGIR_EMPRESA`, fuera del layout). Con varias
   empresas la sesión empieza sin empresa (`AuthService.debeElegirEmpresa`) y `authGuard` lleva ahí antes de cualquier
   pantalla (salvo registrar empresa). "Cambiar de empresa" del menú del usuario recuerda la pantalla actual y abre esa
@@ -143,5 +148,8 @@ externo que manipule el DOM).
 - **Etapa 4 cerrada en código** (`feature/etapa-4`): productos, suscripciones, credenciales de producción y API
   pública. Las pruebas visuales, responsive e integración con Key Vault se difirieron para la validación integral.
 - Carga masiva de comprobantes desde Excel o desde una foto (pedido de Wilmer, más adelante).
-- **Etapa 5 siguiente:** panel con datos reales y multiempresa, exportación/reportes, configuración guiada y alertas.
+- **Etapa 5 cerrada en código:** panel con datos reales y multiempresa, exportación/reportes, alertas, catálogo de
+  planes y configuración guiada. Las pruebas integrales quedan diferidas al cierre del producto. La administración
+  comercial interna (promociones, cupones, cotizaciones y pagos) se diseña en
+  `InvoiceSystemPE-API/docs/MODELO-COMERCIAL.md` y no se expone a clientes.
 - Nombre comercial definitivo del producto (hoy "InvoiceSystem") y, si se decide, un logo propio.

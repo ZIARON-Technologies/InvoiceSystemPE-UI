@@ -27,15 +27,19 @@ export function filtrarMenu(items: MenuItem[], termino: string): MenuItem[] {
  * Deja solo las opciones permitidas (sin `permiso` o con un permiso que el usuario tiene) y quita los
  * grupos que se quedan vacíos.
  */
-export function menuPermitido(items: MenuItem[], tiene: (permiso: string) => boolean): MenuItem[] {
+export function menuPermitido(
+  items: MenuItem[],
+  tiene: (permiso: string) => boolean,
+  permiteApi = true,
+): MenuItem[] {
   return items.flatMap((item) => {
-    if (item.permiso && !tiene(item.permiso)) {
+    if ((item.permiso && !tiene(item.permiso)) || (item.requiereApi && !permiteApi)) {
       return [];
     }
     if (!item.children) {
       return [item];
     }
-    const hijos = menuPermitido(item.children, tiene);
+    const hijos = menuPermitido(item.children, tiene, permiteApi);
     return hijos.length > 0 ? [{ ...item, children: hijos }] : [];
   });
 }

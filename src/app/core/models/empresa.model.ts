@@ -27,6 +27,19 @@ export interface EmpresaDetalle {
   configuracionCompleta: boolean;
 }
 
+export interface ConsultaRucEmpresa {
+  ruc: string;
+  razonSocial: string;
+  direccion: string | null;
+  urbanizacion: string | null;
+  ubigeo: string | null;
+  distrito: string | null;
+  provincia: string | null;
+  departamento: string | null;
+  estado: string | null;
+  condicion: string | null;
+}
+
 /** Distrito del Perú con su código de ubigeo (INEI). */
 export interface Ubigeo {
   codigo: string;

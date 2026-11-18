@@ -3,7 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { DatosEmpresa, EmpresaDetalle, Ubigeo } from '../../models/empresa.model';
+import {
+  ConsultaRucEmpresa,
+  DatosEmpresa,
+  EmpresaDetalle,
+  Ubigeo,
+} from '../../models/empresa.model';
 import { ResultadoEmpresas } from '../../models/sesion.model';
 
 /** Empresas del usuario, registro de empresas y datos de la empresa activa. */
@@ -30,6 +35,10 @@ export class EmpresasApi {
 
   obtenerActual(): Observable<EmpresaDetalle> {
     return this.http.get<EmpresaDetalle>(API.empresaActual);
+  }
+
+  consultarRuc(ruc: string): Observable<ConsultaRucEmpresa> {
+    return this.http.get<ConsultaRucEmpresa>(API.empresaConsultarRuc, { params: { ruc } });
   }
 
   actualizarActual(datos: DatosEmpresa): Observable<EmpresaDetalle> {

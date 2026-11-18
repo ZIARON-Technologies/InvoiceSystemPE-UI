@@ -98,13 +98,6 @@ export const MENU: MenuItem[] = [
         route: '/reportes/ventas',
         permiso: PERMISOS.reportesVer,
       },
-      {
-        id: 'registro-ventas',
-        label: 'Registro de ventas',
-        icon: 'file-spreadsheet',
-        route: '/reportes/registro-ventas',
-        permiso: PERMISOS.reportesVer,
-      },
     ],
   },
   {
@@ -112,6 +105,13 @@ export const MENU: MenuItem[] = [
     label: 'Configuración',
     icon: 'settings',
     children: [
+      {
+        id: 'inicio-guiado',
+        label: 'Configuración inicial',
+        icon: 'list-checks',
+        route: '/configuracion/inicio-guiado',
+        permiso: PERMISOS.empresaEditar,
+      },
       {
         id: 'empresa',
         label: 'Datos de la empresa',
@@ -139,6 +139,7 @@ export const MENU: MenuItem[] = [
         icon: 'key-round',
         route: '/configuracion/api-keys',
         permiso: PERMISOS.empresaEditar,
+        requiereApi: true,
       },
       {
         id: 'plan',

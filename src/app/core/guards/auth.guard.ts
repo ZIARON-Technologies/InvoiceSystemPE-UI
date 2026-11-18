@@ -3,9 +3,12 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from '../services/auth/auth.service';
 import { ToastService } from '../services/ui/toast.service';
+import { CapacidadesPlanService } from '../services/suscripcion/capacidades-plan.service';
 
 /** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
-export const RUTA_REGISTRAR_EMPRESA = '/empresas/nueva';
+export const RUTA_REGISTRAR_EMPRESA = '/elegir-empresa/nueva';
+/** Primera empresa obligatoria: pantalla completa, sin el panel de operación. */
+export const RUTA_PRIMERA_EMPRESA = '/bienvenida/empresa';
 
 /**
  * Pantallas con sesión: sin sesión lleva al inicio de sesión y recuerda (en memoria, no en la URL) a
@@ -20,6 +23,10 @@ export const authGuard: CanActivateFn = (_ruta, estado) => {
   // Con contraseña temporal, lo único que puede hacer es cambiarla.
   if (auth.debeCambiarClave()) {
     return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
+  }
+  // Una cuenta sin empresas no puede abrir el panel ni registrar comprobantes todavía.
+  if (auth.totalEmpresas() === 0 && !estado.url.startsWith(RUTA_PRIMERA_EMPRESA)) {
+    return inject(Router).createUrlTree([RUTA_PRIMERA_EMPRESA]);
   }
   // Con varias empresas, primero elige con cuál trabajar (registrar otra sí se puede).
   if (auth.debeElegirEmpresa() && !estado.url.startsWith(RUTA_REGISTRAR_EMPRESA)) {
@@ -38,7 +45,7 @@ export const eleccionEmpresaGuard: CanActivateFn = () => {
   if (auth.debeCambiarClave()) {
     return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
   }
-  return auth.totalEmpresas() > 0 ? true : inject(Router).createUrlTree(['/inicio']);
+  return auth.totalEmpresas() > 0 ? true : inject(Router).createUrlTree([RUTA_PRIMERA_EMPRESA]);
 };
 
 /** Inicio de sesión, registro y recuperación: con sesión abierta lleva directo al inicio. */
@@ -70,3 +77,16 @@ export const permisoGuard =
     );
     return inject(Router).createUrlTree(['/inicio']);
   };
+
+/** La API pública se habilita únicamente para planes que la incluyen. */
+export const apiPublicaGuard: CanActivateFn = async () => {
+  const capacidades = inject(CapacidadesPlanService);
+  if (await capacidades.puedeUsarApi()) {
+    return true;
+  }
+  inject(ToastService).mostrar(
+    'Tu plan actual no incluye integraciones por API pública. Puedes revisar las opciones disponibles.',
+    'info',
+  );
+  return inject(Router).createUrlTree(['/configuracion/plan']);
+};

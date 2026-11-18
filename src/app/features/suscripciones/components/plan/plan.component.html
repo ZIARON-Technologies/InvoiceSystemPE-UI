@@ -1,1 +1,167 @@
-@if(error();as e){<div class="ui-alert is-err">{{e}}</div>}@else if(plan();as p){<section class="ui-card"><div class="flex items-start gap-3"><app-icon name="credit-card" [size]="25"/><div><h2 class="m-0 text-lg">Plan {{p.nombre}}</h2><p class="m-0 text-sm text-muted">Estado: {{p.estado}} · Código {{p.codigo}}</p></div></div><div class="mt-6 grid gap-3 sm:grid-cols-3"><div class="rounded border border-line p-3"><strong>Empresas</strong><p class="m-0 text-muted">{{limite(p.empresasUsadas,p.maxEmpresas)}}</p></div><div class="rounded border border-line p-3"><strong>Usuarios</strong><p class="m-0 text-muted">{{limite(p.usuariosUsados,p.maxUsuarios)}}</p></div><div class="rounded border border-line p-3"><strong>Comprobantes este mes</strong><p class="m-0 text-muted">{{limite(p.comprobantesMesUsados,p.maxComprobantesMes)}}</p></div></div><p class="mt-4 text-sm text-muted">API pública: {{p.permiteApi?'Incluida':'No incluida en este plan'}}</p></section>}@else{<div class="ui-empty">Cargando estado del plan…</div>}
+@if (error(); as mensaje) {
+  <div class="ui-alert is-err">{{ mensaje }}</div>
+} @else if (plan(); as plan) {
+  <div class="flex flex-col gap-4">
+    <section class="ui-card overflow-hidden">
+      <div class="flex flex-wrap items-start gap-4 border-b border-line bg-surface-2 px-5 py-5">
+        <span class="ui-kpi-icon size-12! rounded-xl!"
+          ><app-icon name="credit-card" [size]="25"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <p class="m-0 text-sm font-medium text-primary-text">Tu plan actual</p>
+          <h2 class="m-0 font-display text-2xl font-semibold">{{ nombrePlan(plan) }}</h2>
+          <p class="m-0 mt-1 text-sm text-muted">
+            @if (plan.estado === 'Prueba') {
+              Tu acceso actual está habilitado.
+            } @else {
+              Estado de tu suscripción: {{ estadoPlan(plan.estado) }}.
+            }
+          </p>
+        </div>
+        <span class="ui-status is-info">{{ estadoPlan(plan.estado) }}</span>
+      </div>
+      <div class="grid gap-4 p-5 md:grid-cols-3">
+        <article>
+          <div class="flex justify-between gap-3">
+            <strong>Empresas</strong
+            ><span class="text-muted">{{ limite(plan.empresasUsadas, plan.maxEmpresas) }}</span>
+          </div>
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+            <span
+              class="block h-full rounded-full bg-primary"
+              [style.width.%]="porcentaje(plan.empresasUsadas, plan.maxEmpresas)"
+            ></span>
+          </div>
+        </article>
+        <article>
+          <div class="flex justify-between gap-3">
+            <strong>Usuarios</strong
+            ><span class="text-muted">{{ limite(plan.usuariosUsados, plan.maxUsuarios) }}</span>
+          </div>
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+            <span
+              class="block h-full rounded-full bg-primary"
+              [style.width.%]="porcentaje(plan.usuariosUsados, plan.maxUsuarios)"
+            ></span>
+          </div>
+        </article>
+        <article>
+          <div class="flex justify-between gap-3">
+            <strong>Comprobantes este mes</strong
+            ><span class="text-muted">{{
+              limite(plan.comprobantesMesUsados, plan.maxComprobantesMes)
+            }}</span>
+          </div>
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+            <span
+              class="block h-full rounded-full bg-primary"
+              [style.width.%]="porcentaje(plan.comprobantesMesUsados, plan.maxComprobantesMes)"
+            ></span>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="ui-card p-5">
+      <h2 class="m-0 text-lg font-semibold">Incluido en tu acceso actual</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Facturas, boletas y notas
+          electrónicas
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />PDF, XML y CDR
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Clientes, productos y reportes
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Usuarios y permisos por
+          empresa
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon
+            [name]="plan.permiteApi ? 'circle-check' : 'circle'"
+            [size]="17"
+            [class.text-ok]="plan.permiteApi"
+          />API pública: {{ plan.permiteApi ? 'incluida' : 'no incluida' }}
+        </p>
+      </div>
+    </section>
+    @if (plan.estado === 'Prueba') {
+      <div class="ui-alert is-info">
+        <app-icon name="info" [size]="18" /><span
+          >Revisa los límites de tu acceso y elige el plan que se ajuste a tus empresas y volumen de
+          comprobantes cuando esté disponible.</span
+        >
+      </div>
+    }
+    <section class="ui-card p-5">
+      <header class="flex flex-wrap items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="m-0 text-lg font-semibold">Compara los planes</h2>
+          <p class="m-0 mt-1 text-sm text-muted">
+            Precios en soles. El pago anual equivale a pagar diez meses.
+          </p>
+        </div>
+        <div class="flex rounded-lg border border-line bg-surface-2 p-1">
+          <button
+            type="button"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!periodoAnual()"
+            [class.ui-btn-ghost]="periodoAnual()"
+            (click)="cambiarPeriodo(false)"
+          >
+            Mensual</button
+          ><button
+            type="button"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="periodoAnual()"
+            [class.ui-btn-ghost]="!periodoAnual()"
+            (click)="cambiarPeriodo(true)"
+          >
+            Anual · 2 meses gratis
+          </button>
+        </div>
+      </header>
+      <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        @for (item of planes(); track item.codigo) {
+          <article
+            class="relative rounded-xl border border-line p-4"
+            [class.border-primary]="item.recomendado"
+          >
+            @if (item.recomendado) {
+              <span
+                class="absolute -top-3 right-3 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-on-primary"
+                >Recomendado</span
+              >
+            }
+            <h3 class="m-0 text-lg font-semibold">{{ nombrePlan(item) }}</h3>
+            <p class="mt-1 min-h-10 text-sm text-muted">{{ item.descripcion }}</p>
+            <p class="my-4 font-display text-2xl font-semibold">
+              @if (item.precioMensual === 0) {
+                Gratis
+              } @else if (periodoAnual()) {
+                S/ {{ item.precioAnual | number: '1.2-2'
+                }}<span class="text-sm font-normal text-muted"> / año</span>
+              } @else {
+                S/ {{ item.precioMensual | number: '1.2-2'
+                }}<span class="text-sm font-normal text-muted"> / mes</span>
+              }
+            </p>
+            <ul class="m-0 list-none space-y-2 p-0 text-sm">
+              @for (beneficio of item.beneficios; track beneficio) {
+                <li class="flex gap-2">
+                  <app-icon name="circle-check" [size]="16" class="shrink-0 text-ok" />{{
+                    beneficio
+                  }}
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    </section>
+  </div>
+} @else {
+  <div class="ui-empty">Cargando estado de tu plan…</div>
+}

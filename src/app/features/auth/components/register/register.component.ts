@@ -7,10 +7,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
-import { ToastService } from '../../../../core/services/ui/toast.service';
 import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
 import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
@@ -23,7 +22,7 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 }
 
 /**
- * Crear cuenta (/auth/register). Al registrarse se abre la sesión y se entra al panel.
+ * Crear cuenta (/auth/register). Al registrarse no se inicia sesión: la persona elige cuándo entrar.
  * Pendiente (API): verificar el correo con un código o un enlace antes de activar la cuenta.
  */
 @Component({
@@ -35,8 +34,6 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 })
 export class RegisterComponent {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly rutas = RUTAS_AUTH;
@@ -44,6 +41,10 @@ export class RegisterComponent {
   protected readonly verClave = signal(false);
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);
+  /** La cuenta se creó; la persona puede decidir si inicia sesión ahora o después. */
+  protected readonly cuentaCreada = signal(false);
+  /** Correo de la cuenta recién creada, solo para mostrar la confirmación. */
+  protected readonly correoCuentaCreada = signal('');
   protected readonly error = signal<string | null>(null);
   /** Errores por campo que devolvió la API (400). */
   protected readonly erroresApi = signal<Record<string, string>>({});
@@ -132,9 +133,10 @@ export class RegisterComponent {
         clave,
       })
       .subscribe({
-        next: (sesion) => {
-          this.toast.mostrar(`¡Bienvenido, ${sesion.usuario.nombres}! Tu cuenta está lista.`, 'ok');
-          void this.router.navigateByUrl('/inicio');
+        next: () => {
+          this.enviando.set(false);
+          this.correoCuentaCreada.set(correo.trim());
+          this.cuentaCreada.set(true);
         },
         error: (error: unknown) => {
           this.enviando.set(false);

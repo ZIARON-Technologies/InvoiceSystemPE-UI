@@ -593,6 +593,172 @@ body {
   color: var(--muted);
 }
 
+/* Primer alta: el formulario comparte la pantalla de elección, pero deja claro que solo la empresa es obligatoria. */
+.app-onboarding-pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 72rem);
+  margin: 1.25rem auto;
+  padding: 0;
+  list-style: none;
+}
+
+.app-onboarding-pasos li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.55rem;
+  min-height: 3.25rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.app-onboarding-pasos li.is-activo {
+  border-color: var(--primary);
+  color: var(--text);
+  background: var(--primary-soft);
+}
+
+.app-onboarding-pasos span {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.app-onboarding-pasos .is-activo span {
+  border-color: var(--primary);
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.app-onboarding-pasos strong {
+  font-size: 0.86rem;
+}
+
+.app-onboarding-pasos small {
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+
+.app-onboarding-form {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+}
+
+/* El wizard ocupa el área entre la barra mínima y el pie; no convierte la primera alta en una página larga. */
+.app-onboarding {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-onboarding .app-elegir-main {
+  justify-content: center;
+  max-width: 72rem;
+  min-height: 0;
+  padding-block: clamp(0.75rem, 2vh, 1.5rem);
+  overflow: hidden;
+}
+
+.app-onboarding .app-elegir-intro {
+  flex: 0 0 auto;
+}
+
+.app-onboarding .app-onboarding-form {
+  flex: 0 1 auto;
+}
+
+/* Compacto solo para la primera alta: no altera formularios operativos del panel. */
+.app-onboarding-form .ui-card-header,
+.app-onboarding-form .ui-card > .grid,
+.app-onboarding-form .ui-card > .ui-card-header + .grid {
+  padding-block: 0.7rem;
+}
+
+.app-onboarding-form .ui-input,
+.app-onboarding-form .ui-select {
+  min-height: 2.25rem;
+  padding-block: 0.35rem;
+}
+
+.app-onboarding-form .ui-field-help,
+.app-onboarding-form .ui-card-subtitle {
+  font-size: 0.74rem;
+}
+
+.app-onboarding-accion {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  min-height: 2.5rem;
+  margin-top: auto;
+  padding-top: 0.7rem;
+}
+
+.app-onboarding-accion > div {
+  margin-right: auto;
+}
+
+/* Selector de archivo consistente con los controles de la aplicación. */
+.app-certificado-archivo {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.9rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--dim);
+  background: var(--surface-2);
+}
+
+.app-certificado-archivo > .app-icon {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.app-certificado-archivo.is-seleccionado {
+  border-color: var(--ok);
+  color: var(--text);
+  background: var(--ok-bg);
+}
+
+.app-certificado-archivo.is-seleccionado > .app-icon {
+  color: var(--ok);
+}
+
+@media (min-width: 1280px) {
+  .app-form-dos-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .app-onboarding-empresa-grid {
+    grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .app-onboarding .grid.items-start.gap-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-onboarding-contacto-col.is-onboarding {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+}
+
 /* Tabla de empresas: buscador arriba, filas seleccionables y paginado abajo */
 .app-elegir-tabla {
   overflow: hidden;
@@ -2286,6 +2452,11 @@ body {
     background: var(--surface);
     box-shadow: var(--shadow-pop);
     list-style: none;
+  }
+
+  .ui-suggest.ui-suggest-up {
+    top: auto;
+    bottom: calc(100% + 0.35rem);
   }
 
   .ui-suggest li {

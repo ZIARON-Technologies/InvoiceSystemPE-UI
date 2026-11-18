@@ -14,7 +14,8 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Crear cuenta (`/auth/register`), iniciar sesión (`/auth/login`), cerrar sesión, rutas protegidas | Hecho, **conectado a la API** |
 | Recuperar contraseña (`/auth/recovery`) | Pantalla hecha; el envío del correo está pendiente en la API |
 | Selector de empresa con buscador por RUC o razón social, y "Registrar empresa" | Hecho, conectado a la API |
-| Registrar empresa (`/empresas/nueva`) y Datos de la empresa (`/configuracion/empresa`), con buscador de distrito (ubigeo) | Hecho |
+| Registrar primera empresa (`/bienvenida/empresa`) y Datos de la empresa (`/configuracion/empresa`), con buscador de distrito (ubigeo) | Hecho; la primera empresa se registra en un formulario compacto a pantalla completa, antes de las etapas opcionales de series y certificado |
+| Configuración inicial (`/configuracion/inicio-guiado`) | Hecho: empresa obligatoria; series y certificado opcionales hasta antes de emitir |
 | Seguridad: Usuarios (`/seguridad/usuarios`) y Perfiles y permisos (`/seguridad/perfiles`) | Hecho |
 | Menú, botones y pantallas según los permisos del perfil | Hecho |
 | Mi perfil (`/perfil`) y cambio de contraseña; cambio obligatorio de contraseña temporal (`/auth/change-password`) | Hecho |
@@ -23,9 +24,10 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Emitir boleta o factura (`/ventas/emitir`): en dos columnas y con teclado (Enter avanza, Ctrl+Enter emite); el cliente se completa al escribir su RUC o DNI (tus clientes, SUNAT o RENIEC) y queda registrado; vista previa del total, fecha de emisión (hasta 3 días atrás), factura al contado o al crédito con cuotas, confirmación, envío a SUNAT y resultado con su estado | Hecho (Etapa 2). Falta: elegir productos del catálogo y el PDF |
 | Comprobantes: facturas y boletas (`/ventas/comprobantes/...`) con búsqueda, filtros, semáforo de SUNAT, detalle, reenviar y descarga del XML y la constancia | Hecho (Etapa 2) |
 | Selector de fechas (`<app-date-picker>` y variantes, flatpickr) y mensajes, confirmaciones y toasts (`AlertService`, SweetAlert2), traídos de Peajes con el estilo de la app | Hecho |
-| Panel principal | Indicadores con **datos de ejemplo** (aún no hay comprobantes en la API); sin empresa, invita a registrar la primera |
+| Panel principal, multiempresa, alertas y reporte de ventas | Hecho con datos reales de la API; sin empresa, invita a registrarla |
 | Notas de crédito y débito, Resúmenes y bajas, PDF | Hecho en código (Etapa 3); validación integral diferida |
 | Productos, certificado digital, plan y API keys | Etapa 4 cerrada en código; validación integral y Key Vault real diferidos |
+| Etapa 5 | Panel, reportes, alertas, catálogo de planes y configuración guiada cerrados en código; validación integral diferida |
 | Verificación del correo | Pendiente (necesita el servicio de correo de la API) |
 
 ## Requisitos
@@ -98,7 +100,9 @@ tools/generar-iconos.mjs    → genera el set de iconos usados
 vive solo en memoria; el de refresco va en una cookie HttpOnly que el navegador envía solo a `/api/auth`. Al
 recargar la página, la app recupera la sesión con esa cookie.
 
-La Etapa 5 continúa con el panel de datos reales y multiempresa, exportación/reportes, configuración guiada y alertas.
+Una cuenta sin empresas nunca entra al panel: el guard la lleva al wizard `/bienvenida/empresa`. Tras crearla,
+la guía de configuración muestra series y certificado como pasos opcionales; solo al terminar u omitir esa guía
+se abre el panel principal.
 
 ## Layout
 

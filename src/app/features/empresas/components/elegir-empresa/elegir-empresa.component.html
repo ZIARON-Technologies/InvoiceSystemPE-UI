@@ -172,7 +172,7 @@
     <span class="flex-1"></span>
     @if (actual()) {
       <button type="button" class="ui-btn ui-btn-ghost" [disabled]="entrando()" (click)="volver()">
-        Volver
+        <app-icon name="arrow-left" [size]="16" />Volver al panel
       </button>
     }
     <button

@@ -1,0 +1,17 @@
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { API } from '../../config/api.config';
+import { PanelEmpresa, ReporteVentas, ResumenEmpresaPanel } from '../../models/panel.model';
+
+/** Lecturas del panel, la vista multiempresa y los reportes de la empresa activa. */
+@Injectable({ providedIn: 'root' })
+export class PanelApi {
+  private readonly http = inject(HttpClient);
+
+  obtenerEmpresa(): Observable<PanelEmpresa> { return this.http.get<PanelEmpresa>(API.panel.base); }
+  obtenerMultiempresa(): Observable<ResumenEmpresaPanel[]> { return this.http.get<ResumenEmpresaPanel[]>(API.panel.multiempresa); }
+  obtenerVentas(desde: string, hasta: string): Observable<ReporteVentas> { return this.http.get<ReporteVentas>(API.panel.ventas, { params: { desde, hasta } }); }
+  exportarVentas(desde: string, hasta: string): Observable<HttpResponse<Blob>> { return this.http.get(API.panel.exportarVentas, { params: { desde, hasta }, responseType: 'blob', observe: 'response' }); }
+}

@@ -63,7 +63,12 @@ export function textoUbigeo(u: Ubigeo): string {
         (blur)="alSalir()"
       />
       @if (abierto() && opciones().length > 0) {
-        <ul class="ui-suggest ui-scroll" role="listbox" [id]="inputId() + '-lista'">
+        <ul
+          class="ui-suggest ui-scroll"
+          [class.ui-suggest-up]="abreArriba()"
+          role="listbox"
+          [id]="inputId() + '-lista'"
+        >
           @for (opcion of opciones(); track opcion.codigo; let i = $index) {
             <li
               role="option"
@@ -98,6 +103,8 @@ export class UbigeoSelectComponent implements ControlValueAccessor {
   protected readonly buscando = signal(false);
   protected readonly senalada = signal(0);
   protected readonly deshabilitado = signal(false);
+  /** Abre sobre el campo cuando el pie de la ventana no deja espacio para las sugerencias. */
+  protected readonly abreArriba = signal(false);
 
   private codigo: string | null = null;
   private elegido: Ubigeo | null = null;
@@ -132,6 +139,7 @@ export class UbigeoSelectComponent implements ControlValueAccessor {
         this.buscando.set(false);
         this.opciones.set(opciones);
         this.senalada.set(0);
+        this.actualizarPosicion(opciones.length);
         this.abierto.set(opciones.length > 0);
       });
   }
@@ -206,5 +214,16 @@ export class UbigeoSelectComponent implements ControlValueAccessor {
     this.abierto.set(false);
     this.alCambiar(ubigeo.codigo);
     this.host.nativeElement.querySelector('input')?.focus();
+  }
+
+  /** Elige la dirección del desplegable sin dejar resultados ocultos detrás del pie de página. */
+  private actualizarPosicion(cantidadOpciones: number): void {
+    const rectangulo = this.host.nativeElement.getBoundingClientRect();
+    const altoVentana = globalThis.visualViewport?.height ?? globalThis.innerHeight;
+    const espacioAbajo = altoVentana - rectangulo.bottom;
+    const espacioArriba = rectangulo.top;
+    const altoLista = Math.min(272, cantidadOpciones * 54 + 10);
+
+    this.abreArriba.set(espacioAbajo < altoLista && espacioArriba > espacioAbajo);
   }
 }

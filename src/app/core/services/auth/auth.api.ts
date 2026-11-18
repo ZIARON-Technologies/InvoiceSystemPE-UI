@@ -13,8 +13,8 @@ import { Credenciales, DatosRegistro, Sesion } from '../../models/sesion.model';
 export class AuthApi {
   private readonly http = inject(HttpClient);
 
-  registrar(datos: DatosRegistro): Observable<Sesion> {
-    return this.http.post<Sesion>(API.auth.registro, datos);
+  registrar(datos: DatosRegistro): Observable<void> {
+    return this.http.post<void>(API.auth.registro, datos);
   }
 
   iniciarSesion(credenciales: Credenciales): Observable<Sesion> {

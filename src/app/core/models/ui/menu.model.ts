@@ -20,6 +20,8 @@ export interface MenuItem {
   badge?: number;
   /** Permiso necesario para ver la opción (códigos de `PERMISOS`). */
   permiso?: string;
+  /** La opción solo se muestra si el plan vigente permite integrar por API pública. */
+  requiereApi?: boolean;
 }
 
 /** Elemento del breadcrumb. Sin `route` se muestra como texto. */

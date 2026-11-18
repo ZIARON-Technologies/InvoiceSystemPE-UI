@@ -37,11 +37,18 @@ export class EmpresaFormComponent implements OnInit {
 
   /** De la ruta (`data.modo`). */
   readonly modo = input<'registrar' | 'editar'>('registrar');
+  /** Se muestra dentro del wizard de la primera empresa, fuera del panel principal. */
+  readonly onboarding = input(false);
+  /** Permite salir solo cuando la cuenta ya tiene otra empresa activa. */
+  readonly puedeCancelar = input(false);
 
   protected readonly cargando = signal(false);
   protected readonly guardando = signal(false);
+  protected readonly consultandoRuc = signal(false);
   protected readonly enviado = signal(false);
   protected readonly empresa = signal<EmpresaDetalle | null>(null);
+  /** Empresa creada durante el wizard; evita un segundo envío y habilita la continuación explícita. */
+  protected readonly empresaRegistrada = signal<EmpresaDetalle | null>(null);
   protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
   protected readonly errorGeneral = signal<string | null>(null);
 
@@ -85,6 +92,38 @@ export class EmpresaFormComponent implements OnInit {
     if (limpio !== campo.value) {
       this.form.controls.ruc.setValue(limpio);
     }
+  }
+
+  protected consultarRuc(event?: Event): void {
+    event?.preventDefault();
+    if (this.modo() !== 'registrar' || this.consultandoRuc()) {
+      return;
+    }
+    const ruc = this.form.controls.ruc.value.trim();
+    if (!rucValido(ruc)) {
+      return;
+    }
+    this.consultandoRuc.set(true);
+    this.api.consultarRuc(ruc).subscribe({
+      next: (datos) => {
+        this.form.patchValue({
+          razonSocial: datos.razonSocial,
+          direccion: datos.direccion ?? '',
+          urbanizacion: datos.urbanizacion ?? '',
+          ubigeo: datos.ubigeo ?? '',
+        });
+        if (datos.ubigeo && datos.distrito && datos.provincia && datos.departamento) {
+          this.ubigeoInicial.set({
+            codigo: datos.ubigeo,
+            distrito: datos.distrito,
+            provincia: datos.provincia,
+            departamento: datos.departamento,
+          });
+        }
+        this.consultandoRuc.set(false);
+      },
+      error: () => this.consultandoRuc.set(false),
+    });
   }
 
   protected async guardar(): Promise<void> {
@@ -134,7 +173,12 @@ export class EmpresaFormComponent implements OnInit {
           `Listo: ${empresa.razonSocial} quedó registrada y ya trabajas con ella`,
           'ok',
         );
-        void this.router.navigateByUrl('/inicio');
+        if (this.onboarding()) {
+          this.empresaRegistrada.set(empresa);
+          this.form.disable();
+        } else {
+          void this.router.navigateByUrl('/configuracion/inicio-guiado');
+        }
       } else {
         const empresa = await firstValueFrom(this.api.actualizarActual(datos));
         // Renueva la sesión para que el header muestre el nombre actualizado.
@@ -149,6 +193,18 @@ export class EmpresaFormComponent implements OnInit {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  /** Avanza a la guía opcional solo después de que la empresa quedó creada. */
+  protected continuarConfiguracion(): void {
+    if (this.empresaRegistrada()) {
+      void this.router.navigateByUrl('/configuracion/inicio-guiado');
+    }
+  }
+
+  /** Vuelve al selector de empresas sin modificar datos. */
+  protected cancelarRegistro(): void {
+    void this.router.navigateByUrl('/elegir-empresa');
   }
 
   private cargar(empresa: EmpresaDetalle): void {

@@ -1,0 +1,119 @@
+<section class="mx-auto flex w-full max-w-4xl flex-col gap-4">
+  <header class="ui-card p-5 sm:p-7">
+    <p class="m-0 text-sm font-semibold text-primary">Configuración inicial</p>
+    <h2 class="mt-1 mb-2 font-display text-2xl font-semibold tracking-tight">
+      Dejemos lista tu empresa
+    </h2>
+    <p class="m-0 max-w-2xl text-muted">
+      Tu empresa ya está registrada. Las series y el certificado puedes configurarlos ahora o más
+      adelante; serán obligatorios recién antes de emitir comprobantes electrónicos.
+    </p>
+  </header>
+
+  @if (cargando()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Revisando tu configuración…
+    </div>
+  } @else if (error(); as mensaje) {
+    <div class="ui-alert is-err">
+      <span>{{ mensaje }}</span
+      ><button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <ol class="m-0 grid list-none gap-3 p-0">
+      <li class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ok-bg text-ok"
+          ><app-icon name="circle-check" [size]="20"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <strong class="block">1. Empresa registrada</strong
+          ><span class="text-sm text-muted">{{ empresaNombre() }} está lista para trabajar.</span>
+        </div>
+        <a routerLink="/configuracion/empresa" class="ui-btn ui-btn-ghost ui-btn-sm"
+          >Revisar datos</a
+        >
+      </li>
+      <li
+        class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
+        [class.border-ok]="seriesListas()"
+      >
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full"
+          [class.bg-ok-bg]="seriesListas()"
+          [class.text-ok]="seriesListas()"
+          [class.bg-surface-2]="!seriesListas()"
+          ><app-icon [name]="seriesListas() ? 'circle-check' : 'list-ordered'" [size]="20"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <strong class="block">2. Series y numeración</strong
+          ><span class="text-sm text-muted">
+            @if (seriesListas()) {
+              Ya tienes al menos una serie activa.
+            } @else {
+              Crea una serie para facturas, boletas u otros comprobantes que emitirás.
+            }
+          </span>
+        </div>
+        <a
+          routerLink="/configuracion/series"
+          class="ui-btn"
+          [class.ui-btn-primary]="!seriesListas()"
+          [class.ui-btn-ghost]="seriesListas()"
+          >{{ seriesListas() ? 'Ver series' : 'Configurar ahora' }}</a
+        >
+      </li>
+      <li
+        class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
+        [class.border-ok]="certificadoListo()"
+      >
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full"
+          [class.bg-ok-bg]="certificadoListo()"
+          [class.text-ok]="certificadoListo()"
+          [class.bg-surface-2]="!certificadoListo()"
+          ><app-icon [name]="certificadoListo() ? 'circle-check' : 'shield-check'" [size]="20"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <strong class="block">3. Certificado digital y usuario SOL</strong
+          ><span class="text-sm text-muted">
+            @if (certificadoListo()) {
+              Tus credenciales de emisión están configuradas.
+            } @else {
+              Puedes cargar tus credenciales ahora o hacerlo cuando estés listo para emitir.
+            }
+          </span>
+        </div>
+        <a
+          routerLink="/configuracion/certificado"
+          class="ui-btn"
+          [class.ui-btn-primary]="!certificadoListo()"
+          [class.ui-btn-ghost]="certificadoListo()"
+          >{{ certificadoListo() ? 'Ver certificado' : 'Configurar ahora' }}</a
+        >
+      </li>
+    </ol>
+
+    @if (listoParaEmitir()) {
+      <div class="ui-alert is-ok">
+        <app-icon name="circle-check" [size]="18" /><span
+          ><strong class="block">Todo listo para emitir</strong>Ya puedes registrar clientes y
+          productos o crear tu primer comprobante electrónico.</span
+        ><a routerLink="/ventas/emitir" class="ui-btn ui-btn-primary ui-btn-sm"
+          >Emitir comprobante</a
+        >
+      </div>
+    } @else {
+      <div class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+        <div class="min-w-0 flex-1">
+          <strong class="block">¿Prefieres continuar después?</strong
+          ><span class="text-sm text-muted"
+            >No perderás nada. Estas opciones seguirán disponibles en Configuración.</span
+          >
+        </div>
+        <a routerLink="/inicio" class="ui-btn ui-btn-ghost">Ir al panel</a>
+      </div>
+    }
+  }
+</section>

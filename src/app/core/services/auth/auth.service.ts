@@ -110,8 +110,9 @@ export class AuthService {
     return this.sesion()?.accessToken ?? null;
   }
 
-  registrar(datos: DatosRegistro): Observable<Sesion> {
-    return this.api.registrar(datos).pipe(tap((sesion) => this.abrir(sesion)));
+  registrar(datos: DatosRegistro): Observable<void> {
+    // Crear una cuenta no equivale a iniciar sesión: la persona decide cuándo entrar con sus credenciales.
+    return this.api.registrar(datos);
   }
 
   /** Inicia sesión. La API cierra la sesión que el usuario tuviera abierta en otro navegador. */

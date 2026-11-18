@@ -1,18 +1,13 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, eleccionEmpresaGuard, permisoGuard } from './core/guards/auth.guard';
+import {
+  apiPublicaGuard,
+  authGuard,
+  eleccionEmpresaGuard,
+  permisoGuard,
+} from './core/guards/auth.guard';
 import { PERMISOS } from './core/models/permisos';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
-
-/** Pantalla aún no construida; `etapa` es la del plan en la que llega. Exige el mismo permiso que el menú. */
-const pendiente = (etapa: string, permiso: string) => ({
-  canActivate: [permisoGuard(permiso)],
-  loadComponent: () =>
-    import('./shared/components/page-placeholder/page-placeholder.component').then(
-      (m) => m.PagePlaceholderComponent,
-    ),
-  data: { etapa },
-});
 
 /**
  * Rutas de la app. Toda ruta nueva se registra también en el menú (core/config/menu.config.ts),
@@ -29,6 +24,16 @@ export const routes: Routes = [
   // Direcciones anteriores
   { path: 'login', redirectTo: 'auth/login' },
   { path: 'recuperar-clave', redirectTo: 'auth/recovery' },
+  { path: 'empresas/nueva', redirectTo: 'elegir-empresa/nueva', pathMatch: 'full' },
+  {
+    path: 'elegir-empresa/nueva',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
+        (m) => m.PrimeraEmpresaComponent,
+      ),
+    data: { title: 'Registrar empresa', puedeCancelar: true },
+  },
   {
     // A pantalla completa, sin menú: tras iniciar sesión (si tiene varias empresas) y al cambiar de empresa.
     path: 'elegir-empresa',
@@ -38,6 +43,16 @@ export const routes: Routes = [
         (m) => m.ElegirEmpresaComponent,
       ),
     data: { title: 'Elige tu empresa' },
+  },
+  {
+    // Primera empresa obligatoria: no se muestra el panel hasta que la cuenta tenga una.
+    path: 'bienvenida/empresa',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
+        (m) => m.PrimeraEmpresaComponent,
+      ),
+    data: { title: 'Registra tu primera empresa' },
   },
   {
     path: '',
@@ -71,8 +86,14 @@ export const routes: Routes = [
       {
         path: 'reportes',
         children: [
-          { path: 'ventas', ...pendiente('Etapa 5', PERMISOS.reportesVer) },
-          { path: 'registro-ventas', ...pendiente('Etapa 5', PERMISOS.reportesVer) },
+          {
+            path: 'ventas',
+            canActivate: [permisoGuard(PERMISOS.reportesVer)],
+            loadComponent: () =>
+              import('./features/reportes/components/ventas/reporte-ventas.component').then(
+                (m) => m.ReporteVentasComponent,
+              ),
+          },
         ],
       },
       {
@@ -86,9 +107,38 @@ export const routes: Routes = [
                 (m) => m.SeriesComponent,
               ),
           },
-          { path: 'certificado', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/empresas/components/certificado/certificado.component').then(m => m.CertificadoComponent) },
-          { path: 'api-keys', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/integraciones/components/api-keys/api-keys.component').then(m => m.ApiKeysComponent) },
-          { path: 'plan', canActivate: [permisoGuard(PERMISOS.empresaEditar)], loadComponent: () => import('./features/suscripciones/components/plan/plan.component').then(m => m.PlanComponent) },
+          {
+            path: 'certificado',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            loadComponent: () =>
+              import('./features/empresas/components/certificado/certificado.component').then(
+                (m) => m.CertificadoComponent,
+              ),
+          },
+          {
+            path: 'inicio-guiado',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            loadComponent: () =>
+              import('./features/empresas/components/configuracion-guiada/configuracion-guiada.component').then(
+                (m) => m.ConfiguracionGuiadaComponent,
+              ),
+          },
+          {
+            path: 'api-keys',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar), apiPublicaGuard],
+            loadComponent: () =>
+              import('./features/integraciones/components/api-keys/api-keys.component').then(
+                (m) => m.ApiKeysComponent,
+              ),
+          },
+          {
+            path: 'plan',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            loadComponent: () =>
+              import('./features/suscripciones/components/plan/plan.component').then(
+                (m) => m.PlanComponent,
+              ),
+          },
         ],
       },
       {

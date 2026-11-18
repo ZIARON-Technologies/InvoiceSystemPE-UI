@@ -1,1 +1,81 @@
-<section class="ui-card"><div class="ui-toolbar"><div><strong>API keys</strong><p class="m-0 text-sm text-muted">Para integrar tu sistema mediante la API pública v1.</p></div><span class="flex-1"></span><button class="ui-btn ui-btn-primary" type="button" (click)="abierto.set(true)"><app-icon name="plus" [size]="17" />Nueva key</button></div>@if(error();as e){<div class="ui-alert is-err">{{e}}</div>}<div class="ui-table-wrap"><table class="ui-table"><thead><tr><th>Nombre</th><th>Prefijo</th><th>Ambiente</th><th>Último uso</th><th>Estado</th><th></th></tr></thead><tbody>@for(k of keys();track k.idPublico){<tr><td>{{k.nombre}}</td><td class="font-mono">{{k.prefijo}}…</td><td>{{k.ambiente}}</td><td>{{k.ultimoUso ?? 'Nunca'}}</td><td>{{k.revocada ? 'Revocada' : 'Activa'}}</td><td>@if(!k.revocada){<button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="revocar(k)">Revocar</button>}</td></tr>}</tbody></table></div></section><app-modal [(abierto)]="abierto" titulo="Nueva API key" subtitulo="Guarda el secreto al crearlo; no se podrá volver a mostrar."><form id="api-key-form" [formGroup]="form" (ngSubmit)="crear()" class="flex flex-col gap-4"><div class="ui-field"><label class="ui-label">Nombre</label><input class="ui-input" formControlName="nombre" placeholder="Mi punto de venta" /></div><div class="ui-field"><label class="ui-label">Ambiente</label><select class="ui-select" formControlName="ambiente"><option value="Prueba">Sandbox</option><option value="Produccion">Producción</option></select></div></form><ng-container pie><button class="ui-btn ui-btn-ghost" type="button" (click)="abierto.set(false)">Cancelar</button><button class="ui-btn ui-btn-primary" type="submit" form="api-key-form">Crear</button></ng-container></app-modal><app-modal [abierto]="claveCreada() !== null" titulo="Guarda tu API key" subtitulo="Por seguridad, no se volverá a mostrar."><code class="block break-all rounded border border-line p-3">{{claveCreada()}}</code><ng-container pie><button class="ui-btn ui-btn-primary" type="button" (click)="claveCreada.set(null)">Ya la guardé</button></ng-container></app-modal>
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <div>
+      <strong>API keys</strong>
+      <p class="m-0 text-sm text-muted">Para integrar tu sistema mediante la API pública v1.</p>
+    </div>
+    <span class="flex-1"></span
+    ><button class="ui-btn ui-btn-primary" type="button" (click)="abierto.set(true)">
+      <app-icon name="plus" [size]="17" />Nueva key
+    </button>
+  </div>
+  @if (error(); as e) {
+    <div class="ui-alert is-err">{{ e }}</div>
+  }
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Prefijo</th>
+          <th>Tipo de acceso</th>
+          <th>Último uso</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (k of keys(); track k.idPublico) {
+          <tr>
+            <td>{{ k.nombre }}</td>
+            <td class="font-mono">{{ k.prefijo }}…</td>
+            <td>{{ etiquetaAmbiente(k.ambiente) }}</td>
+            <td>{{ k.ultimoUso ?? 'Nunca' }}</td>
+            <td>{{ k.revocada ? 'Revocada' : 'Activa' }}</td>
+            <td>
+              @if (!k.revocada) {
+                <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="revocar(k)">
+                  Revocar
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+<app-modal
+  [(abierto)]="abierto"
+  titulo="Nueva API key"
+  subtitulo="Guarda el secreto al crearlo; no se podrá volver a mostrar."
+  ><form id="api-key-form" [formGroup]="form" (ngSubmit)="crear()" class="flex flex-col gap-4">
+    <div class="ui-field">
+      <label class="ui-label">Nombre</label
+      ><input class="ui-input" formControlName="nombre" placeholder="Mi punto de venta" />
+    </div>
+    <div class="ui-field">
+      <label class="ui-label">Tipo de acceso</label
+      ><select class="ui-select" formControlName="ambiente">
+        <option value="Prueba">Integración</option>
+        <option value="Produccion">Producción</option>
+      </select>
+    </div>
+  </form>
+  <ng-container pie
+    ><button class="ui-btn ui-btn-ghost" type="button" (click)="abierto.set(false)">Cancelar</button
+    ><button class="ui-btn ui-btn-primary" type="submit" form="api-key-form">
+      Crear
+    </button></ng-container
+  ></app-modal
+><app-modal
+  [abierto]="claveCreada() !== null"
+  titulo="Guarda tu API key"
+  subtitulo="Por seguridad, no se volverá a mostrar."
+  ><code class="block break-all rounded border border-line p-3">{{ claveCreada() }}</code
+  ><ng-container pie
+    ><button class="ui-btn ui-btn-primary" type="button" (click)="claveCreada.set(null)">
+      Ya la guardé
+    </button></ng-container
+  ></app-modal
+>

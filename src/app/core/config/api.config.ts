@@ -16,6 +16,7 @@ export const API = {
   perfil: `${base}perfil`,
   empresas: `${base}empresas`,
   empresaActual: `${base}empresas/actual`,
+  empresaConsultarRuc: `${base}empresas/consultar-ruc`,
   ubigeos: `${base}catalogos/ubigeos`,
   catalogos: `${base}catalogos`,
   seguridad: {
@@ -31,7 +32,14 @@ export const API = {
   lotes: `${base}lotes`,
   apiKeys: `${base}configuracion/api-keys`,
   plan: `${base}configuracion/plan`,
+  planesCatalogo: `${base}configuracion/plan/catalogo`,
   certificado: `${base}configuracion/certificado`,
+  panel: {
+    base: `${base}panel`,
+    multiempresa: `${base}panel/multiempresa`,
+    ventas: `${base}panel/ventas`,
+    exportarVentas: `${base}panel/ventas/exportar`,
+  },
 } as const;
 
 /** Rutas de autenticación: el interceptor no intenta renovar la sesión cuando una de ellas responde 401. */

@@ -1,48 +1,69 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { PanelEmpresa, ResumenEmpresaPanel } from '../../../../core/models/panel.model';
 import { PERMISOS } from '../../../../core/models/permisos';
+import { PanelApi } from '../../../../core/services/api/panel.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { SessionService } from '../../../../core/services/ui/session.service';
+import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import {
-  ESTADOS_SUNAT_EJEMPLO,
-  KPIS_EJEMPLO,
-  ULTIMOS_COMPROBANTES_EJEMPLO,
-  VENTAS_SEMANA_EJEMPLO,
-} from '../../dashboard.mock';
 
-/** Panel principal. Por ahora con DATOS DE EJEMPLO (dashboard.mock.ts) para revisar el diseño. */
+/** Panel principal alimentado por datos reales de la API. */
 @Component({
   selector: 'app-dashboard',
-  imports: [DecimalPipe, RouterLink, IconComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, IconComponent],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent {
   protected readonly session = inject(SessionService);
   private readonly auth = inject(AuthService);
+  private readonly api = inject(PanelApi);
+
   protected readonly permisos = PERMISOS;
+  protected readonly panel = signal<PanelEmpresa | null>(null);
+  protected readonly multiempresa = signal<ResumenEmpresaPanel[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly cargando = signal(true);
+  protected readonly saludo = saludoSegunHora(new Date().getHours());
+  protected readonly semana = computed(() => {
+    const ventas = this.panel()?.ventasSemana ?? [];
+    const maximo = Math.max(...ventas.map((venta) => venta.total), 1);
+    return ventas.map((venta) => ({ ...venta, alto: Math.round((venta.total / maximo) * 100) }));
+  });
+
+  constructor() {
+    this.cargar();
+  }
 
   protected puede(permiso: string): boolean {
     return this.auth.tienePermiso(permiso);
   }
 
-  protected readonly saludo = saludoSegunHora(new Date().getHours());
-  protected readonly kpis = KPIS_EJEMPLO;
-  protected readonly estados = ESTADOS_SUNAT_EJEMPLO;
-  protected readonly comprobantes = ULTIMOS_COMPROBANTES_EJEMPLO;
+  protected recargar(): void {
+    this.cargar();
+  }
 
-  protected readonly semana = computed(() => {
-    const maximo = Math.max(...VENTAS_SEMANA_EJEMPLO.map((d) => d.total));
-    return VENTAS_SEMANA_EJEMPLO.map((d) => ({ ...d, alto: Math.round((d.total / maximo) * 100) }));
-  });
-
-  protected readonly totalSemana = VENTAS_SEMANA_EJEMPLO.reduce((suma, d) => suma + d.total, 0);
+  private cargar(): void {
+    this.cargando.set(true);
+    this.error.set(null);
+    this.api.obtenerEmpresa().subscribe({
+      next: (panel) => {
+        this.panel.set(panel);
+        this.cargando.set(false);
+      },
+      error: (error) => {
+        this.error.set(mensajeDeError(error));
+        this.cargando.set(false);
+      },
+    });
+    this.api.obtenerMultiempresa().subscribe({ next: (empresas) => this.multiempresa.set(empresas) });
+  }
 }
 
-/** "Buenos días", "Buenas tardes" o "Buenas noches" según la hora local. */
+/** Saludo según la hora local. */
 export function saludoSegunHora(hora: number): string {
   if (hora >= 5 && hora < 12) {
     return 'Buenos días';

@@ -47,8 +47,41 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl(url);
     await fixture.whenStable();
+    responderCargasIniciales();
+    await fixture.whenStable();
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Respuestas mínimas de las consultas que inicia el panel al abrir el inicio. */
+  function responderCargasIniciales(): void {
+    http.match(API.plan).forEach((solicitud) =>
+      solicitud.flush({
+        codigo: 'PRUEBA',
+        nombre: 'Plan inicial',
+        estado: 'Prueba',
+        empresasUsadas: 1,
+        empresasMaximas: 3,
+        usuariosUsados: 1,
+        usuariosMaximos: 2,
+        comprobantesUsados: 0,
+        comprobantesMaximos: 100,
+        permiteApi: false,
+      }),
+    );
+    http.match(API.panel.base).forEach((solicitud) =>
+      solicitud.flush({
+        ventasHoy: 0,
+        ventasMes: 0,
+        emitidosHoy: 0,
+        pendientes: 0,
+        rechazados: 0,
+        ventasSemana: [],
+        ultimosComprobantes: [],
+        alertas: [],
+      }),
+    );
+    http.match(API.panel.multiempresa).forEach((solicitud) => solicitud.flush([]));
   }
 
   async function conSesion(sesion: Sesion = SESION): Promise<void> {
@@ -95,8 +128,8 @@ describe('App', () => {
     await conSesion({ ...SESION, empresa: null, totalEmpresas: 0 });
     const html = await navegar('/inicio');
 
-    expect(html.querySelector('.app-user-role')?.textContent).toContain('Sin empresa');
-    expect(html.textContent).toContain('Registra tu primera empresa');
+    expect(html.querySelector('.app-elegir-usuario')?.textContent).toContain('Wilmer Gómez');
+    expect(html.textContent).toContain('Registra la empresa que vas a gestionar');
   });
 
   it('con sesión, el inicio de sesión redirige al panel', async () => {

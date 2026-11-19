@@ -59,7 +59,9 @@ export class DashboardComponent {
         this.cargando.set(false);
       },
     });
-    this.api.obtenerMultiempresa().subscribe({ next: (empresas) => this.multiempresa.set(empresas) });
+    this.api
+      .obtenerMultiempresa()
+      .subscribe({ next: (empresas) => this.multiempresa.set(empresas) });
   }
 }
 

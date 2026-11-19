@@ -33,6 +33,17 @@
           <div class="ui-card-subtitle">Salen en todos los comprobantes que emitas.</div>
         </div>
       </div>
+      @if (avisoRuc(); as aviso) {
+        <div class="px-[1.15rem] pt-[1.15rem]">
+          <div class="ui-alert" [class]="aviso.tipo === 'err' ? 'is-err' : 'is-warn'" role="status">
+            <app-icon
+              [name]="aviso.tipo === 'err' ? 'circle-alert' : 'triangle-alert'"
+              [size]="17"
+            />
+            <span>{{ aviso.texto }}</span>
+          </div>
+        </div>
+      }
       <div
         class="app-onboarding-empresa-grid grid gap-4 p-[1.15rem] xl:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]"
       >

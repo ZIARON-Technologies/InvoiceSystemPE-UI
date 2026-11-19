@@ -54,7 +54,14 @@ export class UsuariosComponent {
   });
   /** La API avisó que el correo aún no tiene cuenta: se piden nombres y apellidos. */
   protected readonly pideNombres = signal(false);
-  protected readonly claveTemporal = signal<{ correo: string; clave: string } | null>(null);
+  /** Contraseña temporal (cuenta nueva o acceso restablecido): se muestra una sola vez. */
+  protected readonly claveTemporal = signal<{
+    correo: string;
+    clave: string;
+    restablecido?: boolean;
+    verificacionDesactivada?: boolean;
+  } | null>(null);
+  protected readonly restableciendo = signal<string | null>(null);
 
   // Editar
   protected readonly editando = signal<UsuarioEmpresa | null>(null);
@@ -205,11 +212,48 @@ export class UsuariosComponent {
     });
   }
 
+  /** Contraseña temporal nueva para quien perdió su contraseña o su teléfono (solo cuentas de esta cuenta). */
+  protected async restablecer(usuario: UsuarioEmpresa): Promise<void> {
+    if (this.restableciendo()) {
+      return;
+    }
+    const confirmado = await this.confirm.preguntar({
+      titulo: '¿Restablecer el acceso?',
+      mensaje: `${usuario.nombres} ${usuario.apellidos} recibirá una contraseña temporal nueva para crear la suya. Se cerrarán sus sesiones abiertas y, si tenía la verificación en dos pasos, se desactivará. Hazlo solo si confirmaste que es esa persona quien lo pide.`,
+      aceptar: 'Sí, restablecer',
+      peligro: true,
+    });
+    if (!confirmado) {
+      return;
+    }
+    this.restableciendo.set(usuario.idPublico);
+    this.api.restablecerAcceso(usuario.idPublico).subscribe({
+      next: (resultado) => {
+        this.restableciendo.set(null);
+        this.usuarios.update((lista) =>
+          lista.map((u) =>
+            u.idPublico === usuario.idPublico ? { ...u, debeCambiarClave: true } : u,
+          ),
+        );
+        this.claveTemporal.set({
+          correo: usuario.correo,
+          clave: resultado.claveTemporal,
+          restablecido: true,
+          verificacionDesactivada: resultado.verificacionDesactivada,
+        });
+      },
+      error: (error: unknown) => {
+        this.restableciendo.set(null);
+        this.toast.mostrar(mensajeDeError(error), 'err');
+      },
+    });
+  }
+
   protected async quitar(usuario: UsuarioEmpresa): Promise<void> {
     const confirmado = await this.confirm.preguntar({
-      titulo: 'Quitar acceso',
-      mensaje: `${usuario.nombres} ${usuario.apellidos} ya no podrá entrar a ${this.session.empresaActiva()?.razonSocial}. Su cuenta y sus accesos a otras empresas no cambian.`,
-      aceptar: 'Quitar acceso',
+      titulo: '¿Quitar el acceso?',
+      mensaje: `${usuario.nombres} ${usuario.apellidos} ya no podrá entrar a ${this.session.empresaActiva()?.razonSocial}. Lo que registró (comprobantes, cambios) se conserva en el historial, y su cuenta y sus accesos a otras empresas no cambian. Puedes volver a darle acceso cuando quieras.`,
+      aceptar: 'Sí, quitar acceso',
       peligro: true,
     });
     if (!confirmado) {

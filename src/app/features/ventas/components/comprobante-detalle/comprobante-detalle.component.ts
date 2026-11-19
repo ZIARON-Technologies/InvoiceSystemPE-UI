@@ -24,7 +24,7 @@ import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { guardarArchivo } from '../../../../core/utils/archivos';
-import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -55,6 +55,10 @@ export class ComprobanteDetalleComponent {
   protected readonly anulando = signal(false);
   protected readonly modalAnularAbierto = signal(false);
   protected readonly motivoAnulacion = signal('');
+  protected readonly modalCorreoAbierto = signal(false);
+  protected readonly correoDestino = signal('');
+  protected readonly enviandoCorreo = signal(false);
+  protected readonly errorCorreo = signal<string | null>(null);
   protected readonly nombreTipo = computed(
     () => NOMBRE_TIPO_COMPROBANTE[this.comprobante().tipoDocumento] ?? 'Comprobante',
   );
@@ -72,6 +76,12 @@ export class ComprobanteDetalleComponent {
     () =>
       ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
       this.auth.tienePermiso(PERMISOS.comprobantesAnular),
+  );
+  /** Solo lo aceptado por SUNAT se envía al cliente. */
+  protected readonly puedeEnviarCorreo = computed(
+    () =>
+      ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
+      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );
   protected readonly simbolo = computed(() =>
     this.comprobante().moneda === 'USD' ? 'US$ ' : 'S/ ',
@@ -179,6 +189,56 @@ export class ComprobanteDetalleComponent {
       error: (error: unknown) => {
         this.anulando.set(false);
         this.toast.mostrar(mensajeDeError(error, 'No pudimos solicitar la anulación.'), 'err');
+      },
+    });
+  }
+
+  protected abrirCorreo(): void {
+    this.correoDestino.set('');
+    this.errorCorreo.set(null);
+    this.modalCorreoAbierto.set(true);
+    queueMicrotask(() => document.getElementById('correo-destino')?.focus());
+  }
+
+  protected actualizarCorreo(event: Event): void {
+    this.correoDestino.set((event.target as HTMLInputElement).value);
+    this.errorCorreo.set(null);
+  }
+
+  /** Envía el PDF y el XML al cliente (al correo escrito o, vacío, al registrado del cliente). Se confirma antes. */
+  protected async enviarCorreo(event?: Event): Promise<void> {
+    event?.preventDefault();
+    if (this.enviandoCorreo()) {
+      return;
+    }
+    const correo = this.correoDestino().trim();
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      this.errorCorreo.set('Ese correo no parece válido. Ejemplo: cliente@empresa.pe');
+      return;
+    }
+    const c = this.comprobante();
+    if (
+      !(await this.confirm.preguntar({
+        titulo: `¿Enviar ${this.nombreTipo().toLowerCase()} por correo?`,
+        mensaje: `${c.serieNumero} llegará con el PDF y el XML a ${correo || 'el correo registrado del cliente'}.`,
+        aceptar: 'Sí, enviar',
+      }))
+    ) {
+      return;
+    }
+    this.enviandoCorreo.set(true);
+    this.api.enviarPorCorreo(c.idPublico, correo || null).subscribe({
+      next: (destino) => {
+        this.enviandoCorreo.set(false);
+        this.modalCorreoAbierto.set(false);
+        this.toast.mostrar(`Enviamos ${c.serieNumero} a ${destino}.`, 'ok');
+      },
+      error: (error: unknown) => {
+        this.enviandoCorreo.set(false);
+        const errores = erroresPorCampo(error);
+        this.errorCorreo.set(
+          errores['correo'] ?? mensajeDeError(error, 'No pudimos enviar el correo.'),
+        );
       },
     });
   }

@@ -16,8 +16,11 @@
     </div>
   } @else if (error(); as mensaje) {
     <div class="ui-alert is-err">
-      <span>{{ mensaje }}</span
-      ><button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+      <span>{{ mensaje }}</span><button
+        type="button"
+        class="ui-btn ui-btn-ghost ui-btn-sm"
+        (click)="recargar()"
+      >
         Reintentar
       </button>
     </div>
@@ -94,6 +97,11 @@
         >
       </li>
     </ol>
+
+    <!-- Paso recomendado (no bloquea): proteger la cuenta de quien administra la empresa. -->
+    <app-seguridad-cuenta
+      subtitulo="Recomendado, no obligatorio: activa la verificación en dos pasos para que nadie más pueda emitir con tu cuenta."
+    />
 
     @if (listoParaEmitir()) {
       <div class="ui-alert is-ok">

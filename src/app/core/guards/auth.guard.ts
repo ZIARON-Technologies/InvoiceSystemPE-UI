@@ -52,6 +52,15 @@ export const eleccionEmpresaGuard: CanActivateFn = () => {
 export const invitadoGuard: CanActivateFn = () =>
   inject(AuthService).autenticado() ? inject(Router).createUrlTree(['/inicio']) : true;
 
+/** Segundo paso del inicio de sesión: solo si la contraseña ya se validó y hay un desafío pendiente. */
+export const segundoFactorGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  if (auth.autenticado()) {
+    return inject(Router).createUrlTree(['/inicio']);
+  }
+  return auth.segundoFactorPendiente() ? true : inject(Router).createUrlTree([RUTAS_AUTH.login]);
+};
+
 /** Cambio de contraseña temporal: solo con sesión y si de verdad la tiene que cambiar. */
 export const cambioClaveGuard: CanActivateFn = () => {
   const auth = inject(AuthService);

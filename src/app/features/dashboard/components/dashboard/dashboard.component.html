@@ -36,8 +36,11 @@
       <div class="ui-empty">Actualizando los datos de tu empresa…</div>
     } @else if (error(); as mensaje) {
       <div class="ui-alert is-err">
-        <span>{{ mensaje }}</span
-        ><button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        <span>{{ mensaje }}</span><button
+          type="button"
+          class="ui-btn ui-btn-ghost ui-btn-sm"
+          (click)="recargar()"
+        >
           Reintentar
         </button>
       </div>
@@ -124,8 +127,8 @@
                 class="flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-0"
               >
                 <div class="min-w-0 flex-1">
-                  <strong class="block truncate text-sm">{{ empresa.razonSocial }}</strong
-                  ><span class="text-xs text-dim"
+                  <strong class="block truncate text-sm">{{ empresa.razonSocial }}</strong><span
+                    class="text-xs text-dim"
                     >{{ empresa.ruc }} · {{ empresa.emitidos }} emitidos</span
                   >
                 </div>

@@ -13,6 +13,7 @@ import { API } from '../../config/api.config';
 import { authInterceptor } from '../../interceptors/auth.interceptor';
 import { EmpresaSesion, Sesion } from '../../models/sesion.model';
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from './auth.service';
+import { ReautenticacionService } from './reautenticacion.service';
 
 const empresa = (idPublico: string): EmpresaSesion => ({
   idPublico,
@@ -72,6 +73,50 @@ describe('AuthService e interceptor', () => {
     ).not.toContain('token-1');
   });
 
+  it('con verificación en dos pasos, la contraseña sola no abre sesión ni guarda token', async () => {
+    const paso1 = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
+    http
+      .expectOne(API.auth.iniciarSesion)
+      .flush(
+        { requiereSegundoFactor: true, desafio: 'd-1', expiraEl: '2027-01-15T14:05:00Z' },
+        { status: 202, statusText: 'Accepted' },
+      );
+
+    expect(await paso1).toBe('segundoFactor');
+    expect(auth.autenticado()).toBe(false);
+    expect(auth.token()).toBeNull();
+    expect(auth.segundoFactorPendiente()).toBe(true);
+    expect(auth.segundoFactorExpira()).toBe('2027-01-15T14:05:00Z');
+
+    const paso2 = firstValueFrom(auth.verificarSegundoFactor('123456'));
+    const peticion = http.expectOne(API.auth.segundoFactor);
+    expect(peticion.request.body).toEqual({ desafio: 'd-1', codigo: '123456' });
+    peticion.flush(sesion('token-mfa'));
+    await paso2;
+
+    expect(auth.token()).toBe('token-mfa');
+    expect(auth.segundoFactorPendiente()).toBe(false);
+  });
+
+  it('un código incorrecto no abre sesión y descartar el paso lo olvida', async () => {
+    const paso1 = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
+    http
+      .expectOne(API.auth.iniciarSesion)
+      .flush({ requiereSegundoFactor: true, desafio: 'd-2', expiraEl: '2027-01-15T14:05:00Z' });
+    await paso1;
+
+    const paso2 = firstValueFrom(auth.verificarSegundoFactor('000000'));
+    http
+      .expectOne(API.auth.segundoFactor)
+      .flush({ title: 'El código no es correcto.' }, { status: 401, statusText: 'Unauthorized' });
+    await expect(paso2).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.autenticado()).toBe(false);
+    expect(auth.segundoFactorPendiente()).toBe(true);
+
+    auth.descartarSegundoFactor();
+    expect(auth.segundoFactorPendiente()).toBe(false);
+  });
+
   it('restaura la sesión con la cookie y no falla si no hay ninguna', async () => {
     const sinSesion = auth.restaurar();
     http
@@ -108,6 +153,46 @@ describe('AuthService e interceptor', () => {
     repetidas.forEach((r) => r.flush({ items: [], total: 0 }));
 
     await expect(Promise.all([a, b])).resolves.toHaveLength(2);
+  });
+
+  it('una acción crítica pide confirmar la identidad y se repite con el token nuevo', async () => {
+    await entrar();
+    const reauth = TestBed.inject(ReautenticacionService);
+    const llamada = firstValueFrom(TestBed.inject(HttpClient).post(API.seguridad.perfiles, {}));
+
+    http
+      .expectOne(API.seguridad.perfiles)
+      .flush(
+        { status: 403, codigo: 'reautenticacion-requerida', requiereCodigo: true },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    expect(reauth.pedido()).toEqual({ requiereCodigo: true });
+
+    auth.reemplazarToken('token-reauth', '2027-01-15T15:10:00Z');
+    reauth.terminar(true);
+    const repetida = http.expectOne(API.seguridad.perfiles);
+    expect(repetida.request.headers.get('Authorization')).toBe('Bearer token-reauth');
+    repetida.flush({ idPublico: 'p1' });
+
+    await expect(llamada).resolves.toEqual({ idPublico: 'p1' });
+    expect(reauth.pedido()).toBeNull();
+  });
+
+  it('si no se confirma la identidad, la acción crítica no se hace', async () => {
+    await entrar();
+    const reauth = TestBed.inject(ReautenticacionService);
+    const llamada = firstValueFrom(
+      TestBed.inject(HttpClient).delete(`${API.seguridad.usuarios}/u2`),
+    );
+
+    http
+      .expectOne(`${API.seguridad.usuarios}/u2`)
+      .flush({ codigo: 'reautenticacion-requerida' }, { status: 403, statusText: 'Forbidden' });
+    expect(reauth.pedido()).toEqual({ requiereCodigo: false });
+    reauth.terminar(false);
+
+    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.token()).toBe('token-1');
   });
 
   it('si no se puede renovar, cierra la sesión con el aviso de sesión vencida', async () => {

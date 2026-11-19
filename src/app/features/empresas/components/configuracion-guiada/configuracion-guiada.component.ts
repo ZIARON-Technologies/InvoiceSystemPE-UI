@@ -6,6 +6,7 @@ import { CertificadoApi, CredencialEmpresa } from '../../../../core/services/api
 import { EmpresasApi } from '../../../../core/services/api/empresas.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { SeguridadCuentaComponent } from '../../../perfil/components/seguridad-cuenta/seguridad-cuenta.component';
 
 /**
  * Guía de puesta en marcha de la empresa activa. No guarda estado artificial: cada paso se obtiene
@@ -13,7 +14,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
  */
 @Component({
   selector: 'app-configuracion-guiada',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, SeguridadCuentaComponent],
   templateUrl: './configuracion-guiada.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

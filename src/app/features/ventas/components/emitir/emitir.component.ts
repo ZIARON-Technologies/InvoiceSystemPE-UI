@@ -246,10 +246,12 @@ export class EmitirComponent {
   );
 
   constructor() {
-    this.productosApi.buscar({ buscar: '', incluirInactivos: false, pagina: 1, tamano: 100 }).subscribe({
-      next: (pagina) => this.productos.set(pagina.items),
-      error: () => this.productos.set([]),
-    });
+    this.productosApi
+      .buscar({ buscar: '', incluirInactivos: false, pagina: 1, tamano: 100 })
+      .subscribe({
+        next: (pagina) => this.productos.set(pagina.items),
+        error: () => this.productos.set([]),
+      });
     // El aviso general se quita en cuanto el usuario corrige algo.
     this.form.valueChanges
       .pipe(takeUntilDestroyed())
@@ -481,7 +483,12 @@ export class EmitirComponent {
     const producto = this.productos().find((p) => p.idPublico === codigo);
     if (!producto) return;
     const item = this.items.at(indice);
-    item.patchValue({ codigo: producto.codigo, descripcion: producto.descripcion, precio: formatearNumero(producto.precioUnitario), afectacion: producto.tipoAfectacionIgv });
+    item.patchValue({
+      codigo: producto.codigo,
+      descripcion: producto.descripcion,
+      precio: formatearNumero(producto.precioUnitario),
+      afectacion: producto.tipoAfectacionIgv,
+    });
   }
 
   protected totalLinea(indice: number): number {

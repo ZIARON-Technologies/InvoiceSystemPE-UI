@@ -158,6 +158,11 @@
         ><app-icon name="file-plus-2" [size]="16" />Nota de débito</a
       >
     }
+    @if (puedeEnviarCorreo()) {
+      <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="abrirCorreo()">
+        <app-icon name="mail" [size]="16" />Enviar por correo
+      </button>
+    }
     @if (c.tieneXml) {
       <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="descargar('xml')">
         <app-icon name="download" [size]="16" />XML
@@ -211,6 +216,59 @@
       (click)="solicitarAnulacion()"
     >
       <app-icon name="ban" [size]="16" />{{ anulando() ? 'Solicitando…' : 'Solicitar anulación' }}
+    </button>
+  </div>
+</app-modal>
+
+<app-modal [(abierto)]="modalCorreoAbierto" titulo="Enviar por correo" ancho="sm">
+  <form
+    id="form-correo-comprobante"
+    class="flex flex-col gap-3"
+    novalidate
+    (submit)="enviarCorreo($event)"
+  >
+    <p class="m-0 text-sm text-muted">
+      Tu cliente recibirá {{ nombreTipo().toLowerCase() }} {{ comprobante().serieNumero }} con el
+      PDF y el XML.
+    </p>
+    <div class="ui-field">
+      <label class="ui-label" for="correo-destino">Correo del cliente</label>
+      <input
+        id="correo-destino"
+        type="email"
+        class="ui-input"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="cliente@empresa.pe"
+        [value]="correoDestino()"
+        [class.is-invalid]="errorCorreo()"
+        (input)="actualizarCorreo($event)"
+      />
+      @if (errorCorreo(); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      } @else {
+        <p class="ui-field-help">
+          Si lo dejas vacío, lo enviamos al correo registrado del cliente.
+        </p>
+      }
+    </div>
+  </form>
+  <div pie class="flex flex-wrap justify-end gap-2">
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="modalCorreoAbierto.set(false)">
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      form="form-correo-comprobante"
+      class="ui-btn ui-btn-primary"
+      [disabled]="enviandoCorreo()"
+    >
+      <app-icon
+        [name]="enviandoCorreo() ? 'loader-circle' : 'send'"
+        [size]="16"
+        [class.ui-spin]="enviandoCorreo()"
+      />Enviar
     </button>
   </div>
 </app-modal>

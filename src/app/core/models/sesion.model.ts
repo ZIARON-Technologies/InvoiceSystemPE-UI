@@ -1,3 +1,5 @@
+import { CanalVerificacion } from './seguridad-cuenta.model';
+
 /** Empresa (contribuyente) con la que el usuario puede trabajar, y su perfil en ella. */
 export interface Empresa {
   idPublico: string;
@@ -20,6 +22,8 @@ export interface Usuario {
   correoConfirmado: boolean;
   /** Entró con una contraseña temporal: debe cambiarla antes de seguir. */
   debeCambiarClave: boolean;
+  /** Solo en la demo sin registro: cuándo vence (UTC). */
+  demoExpira?: string | null;
 }
 
 export interface Credenciales {
@@ -49,6 +53,27 @@ export interface Sesion {
   totalEmpresas: number;
 }
 
+/**
+ * Respuesta 202 de iniciar sesión cuando la cuenta tiene verificación en dos pasos: la contraseña era correcta,
+ * pero todavía no hay sesión ni token. Se presenta el código con `desafio` antes de `expiraEl`.
+ */
+export interface DesafioSegundoFactor {
+  requiereSegundoFactor: true;
+  desafio: string;
+  expiraEl: string;
+  /** Celular verificado como respaldo ("••• ••• 321"), o null si no hay. */
+  telefonoEnmascarado?: string | null;
+  /** Medios por los que se puede pedir un código de respaldo al celular (vacío sin proveedor). */
+  canalesTelefono?: CanalVerificacion[];
+}
+
+/** Distingue la respuesta de iniciar sesión: sesión abierta o segundo paso pendiente. */
+export function esDesafio(
+  respuesta: Sesion | DesafioSegundoFactor,
+): respuesta is DesafioSegundoFactor {
+  return (respuesta as DesafioSegundoFactor).requiereSegundoFactor === true;
+}
+
 /** Resultado de buscar empresas: una página corta y el total de coincidencias. */
 export interface ResultadoEmpresas {
   items: Empresa[];
@@ -62,4 +87,6 @@ export interface ProblemaApi {
   errors?: Record<string, string[]>;
   /** Código para casos que el frontend trata aparte (`sesion-reemplazada`, `empresa-cambiada`). */
   codigo?: string;
+  /** Con `reautenticacion-requerida`: además de la contraseña se pide el código de la aplicación. */
+  requiereCodigo?: boolean;
 }

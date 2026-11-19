@@ -478,10 +478,16 @@
           <div class="ui-field col-span-2 md:col-span-1">
             <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
             @if (productos().length) {
-              <select class="ui-select mb-1 text-xs" aria-label="Elegir producto guardado" (change)="elegirProducto(i, $event)">
+              <select
+                class="ui-select mb-1 text-xs"
+                aria-label="Elegir producto guardado"
+                (change)="elegirProducto(i, $event)"
+              >
                 <option value="">Elegir producto guardado (opcional)</option>
                 @for (producto of productos(); track producto.idPublico) {
-                  <option [value]="producto.idPublico">{{ producto.codigo }} · {{ producto.descripcion }}</option>
+                  <option [value]="producto.idPublico">
+                    {{ producto.codigo }} · {{ producto.descripcion }}
+                  </option>
                 }
               </select>
             }

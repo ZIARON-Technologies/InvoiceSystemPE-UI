@@ -19,6 +19,8 @@ import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/util
 import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
 import { iniciales } from '../../../../core/utils/texto';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ActividadCuentaComponent } from '../actividad-cuenta/actividad-cuenta.component';
+import { SeguridadCuentaComponent } from '../seguridad-cuenta/seguridad-cuenta.component';
 
 const TELEFONO = /^\+?[0-9 ()-]{6,20}$/;
 
@@ -29,11 +31,18 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 /**
  * Mi perfil: nombres, apellidos y teléfono, y cambio de contraseña. El correo es el usuario de inicio
  * de sesión y no se cambia aquí. No se piden DNI ni dirección: en los comprobantes van los datos de
- * la empresa y del cliente, no los de quien los emite.
+ * la empresa y del cliente, no los de quien los emite. Debajo, el centro de seguridad de la cuenta
+ * (correo confirmado, verificación en dos pasos, códigos de recuperación y celular).
  */
 @Component({
   selector: 'app-mi-perfil',
-  imports: [ReactiveFormsModule, DatePipe, IconComponent],
+  imports: [
+    ReactiveFormsModule,
+    DatePipe,
+    IconComponent,
+    SeguridadCuentaComponent,
+    ActividadCuentaComponent,
+  ],
   templateUrl: './mi-perfil.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -59,7 +59,7 @@
           <p class="ui-field-help">
             Es tu usuario para iniciar sesión.
             @if (!p.correoConfirmado) {
-              Aún no está verificado (la verificación por correo llega pronto).
+              Aún no está confirmado: revisa «Seguridad de tu cuenta».
             }
           </p>
         </div>
@@ -207,5 +207,12 @@
         </div>
       </form>
     </section>
+  </div>
+
+  <div class="mt-4">
+    <app-seguridad-cuenta />
+  </div>
+  <div class="mt-4">
+    <app-actividad-cuenta />
   </div>
 }

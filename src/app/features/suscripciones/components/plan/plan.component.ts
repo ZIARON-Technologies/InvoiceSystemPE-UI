@@ -24,12 +24,10 @@ export class PlanComponent {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
-    this.api
-      .obtener()
-      .subscribe({
-        next: (plan) => this.plan.set(plan),
-        error: (error) => this.error.set(mensajeDeError(error)),
-      });
+    this.api.obtener().subscribe({
+      next: (plan) => this.plan.set(plan),
+      error: (error) => this.error.set(mensajeDeError(error)),
+    });
     this.api.listarPlanes().subscribe({ next: (planes) => this.planes.set(planes) });
   }
 

@@ -87,10 +87,15 @@
   </label>
 
   @if (error(); as mensaje) {
-    <div class="ui-alert is-err" role="alert">
-      <app-icon name="circle-alert" [size]="17" />
+    <div class="ui-alert" [class]="sinConfirmar() ? 'is-warn' : 'is-err'" role="alert">
+      <app-icon [name]="sinConfirmar() ? 'mail' : 'circle-alert'" [size]="17" />
       <span>{{ mensaje }}</span>
     </div>
+    @if (sinConfirmar()) {
+      <button type="button" class="ui-btn ui-btn-ghost w-full" (click)="confirmarConCodigo()">
+        <app-icon name="key-round" [size]="18" />Confirmar mi correo con un código
+      </button>
+    }
   }
 
   <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="enviando()">
@@ -103,6 +108,28 @@
     }
   </button>
 </form>
+
+@if (horasDemo(); as horas) {
+  <div class="flex flex-col gap-2 border-t border-line pt-4">
+    <button
+      type="button"
+      class="ui-btn ui-btn-ghost w-full"
+      [disabled]="entrandoDemo()"
+      (click)="probarDemo()"
+    >
+      @if (entrandoDemo()) {
+        <app-icon name="loader-circle" [size]="18" class="ui-spin" />
+      } @else {
+        <app-icon name="zap" [size]="18" />
+      }
+      Probar sin registrarme
+    </button>
+    <p class="m-0 text-center text-xs text-dim">
+      Una empresa de ejemplo solo para ti, en ambiente de pruebas de SUNAT. Se borra a las
+      {{ horas }} horas.
+    </p>
+  </div>
+}
 
 <p class="m-0 text-center text-muted">
   ¿Aún no tienes cuenta?

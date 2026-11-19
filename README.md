@@ -11,8 +11,8 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Parte | Estado |
 |---|---|
 | Layout (brand, header, sidebar con buscador y 3 niveles, contenido, footer), modo claro y oscuro, responsive | Hecho |
-| Crear cuenta (`/auth/register`), iniciar sesión (`/auth/login`), cerrar sesión, rutas protegidas | Hecho, **conectado a la API** |
-| Recuperar contraseña (`/auth/recovery`) | Pantalla hecha; el envío del correo está pendiente en la API |
+| Crear cuenta (`/auth/register`), iniciar sesión (`/auth/login`), cerrar sesión, rutas protegidas | Hecho, **conectado a la API**. Al registrarse no inicia sesión: informa el resultado y ofrece el acceso de forma explícita |
+| Recuperar contraseña (`/auth/recovery`) | Hecho: por enlace o por código de 6 dígitos (la contraseña nueva se crea en la misma pantalla). La entrega del correo depende del proveedor de la API |
 | Selector de empresa con buscador por RUC o razón social, y "Registrar empresa" | Hecho, conectado a la API |
 | Registrar primera empresa (`/bienvenida/empresa`) y Datos de la empresa (`/configuracion/empresa`), con buscador de distrito (ubigeo) | Hecho; la primera empresa se registra en un formulario compacto a pantalla completa, antes de las etapas opcionales de series y certificado |
 | Configuración inicial (`/configuracion/inicio-guiado`) | Hecho: empresa obligatoria; series y certificado opcionales hasta antes de emitir |
@@ -28,7 +28,9 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Notas de crédito y débito, Resúmenes y bajas, PDF | Hecho en código (Etapa 3); validación integral diferida |
 | Productos, certificado digital, plan y API keys | Etapa 4 cerrada en código; validación integral y Key Vault real diferidos |
 | Etapa 5 | Panel, reportes, alertas, catálogo de planes y configuración guiada cerrados en código; validación integral diferida |
-| Verificación del correo | Pendiente (necesita el servicio de correo de la API) |
+| Confirmación de correo y recuperación | Hecho en local: por enlace o por código de 6 dígitos (`/auth/confirm-email`, también desde el inicio de sesión si la cuenta debe confirmar su correo y desde el centro de seguridad). La entrega real llega con el proveedor de correo (Etapa 7) |
+| MFA y centro de seguridad opcional | Hecho en local: activar con QR (Microsoft/Google Authenticator), códigos de recuperación (copiar/descargar), segundo paso al iniciar sesión (`/auth/two-factor`, con código al celular de respaldo si está verificado), regenerar y desactivar; verificar el celular; "Actividad reciente" en Mi perfil. Pendiente: validación con la API y autenticadores reales, y el proveedor de mensajes al celular |
+| Etapa 6 (cierre funcional) | Hecho en local: "Confirma que eres tú" antes de acciones críticas (ventana global que repite la acción), restablecer acceso (contraseña temporal nueva) y quitar acceso conservando el historial, enviar comprobante por correo, demo sin registro ("Probar sin registrarme" y aviso en el panel) y avisos al consultar el RUC (error o baja/no habido) |
 
 ## Requisitos
 
@@ -78,7 +80,7 @@ src/app/
     utils/                  → menú (filtro y permisos), formularios, errores de la API, RUC, reglas de contraseña
   layout/                   → main-layout, header, sidebar, footer, bottom-nav
   features/                 → una carpeta por módulo
-    auth/                   → /auth/login, /auth/register, /auth/recovery, /auth/change-password
+    auth/                   → /auth/login, /auth/register, /auth/recovery, /auth/two-factor, /auth/change-password
     dashboard/              → panel principal
     perfil/                 → Mi perfil
     empresas/               → registrar empresa y datos de la empresa activa

@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import {
+  AccesoRestablecido,
   DatosNuevoAcceso,
   DatosPerfilAcceso,
   ModuloPermisos,
@@ -52,6 +53,18 @@ export class SeguridadApi {
     return this.http.put<UsuarioEmpresa>(`${API.seguridad.usuarios}/${idPublico}`, datos);
   }
 
+  /**
+   * Para quien perdió su contraseña o su teléfono: contraseña temporal nueva, verificación en dos pasos apagada y
+   * sesiones cerradas. Acción crítica: la API puede pedir confirmar la identidad (lo resuelve `authInterceptor`).
+   */
+  restablecerAcceso(idPublico: string): Observable<AccesoRestablecido> {
+    return this.http.post<AccesoRestablecido>(
+      `${API.seguridad.usuarios}/${idPublico}/restablecer-acceso`,
+      null,
+    );
+  }
+
+  /** Baja lógica: la persona deja de entrar a la empresa, pero su historial (comprobantes, auditoría) se conserva. */
   quitarAcceso(idPublico: string): Observable<void> {
     return this.http.delete(`${API.seguridad.usuarios}/${idPublico}`).pipe(map(() => undefined));
   }

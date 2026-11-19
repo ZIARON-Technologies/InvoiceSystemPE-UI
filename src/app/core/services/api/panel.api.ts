@@ -10,8 +10,27 @@ import { PanelEmpresa, ReporteVentas, ResumenEmpresaPanel } from '../../models/p
 export class PanelApi {
   private readonly http = inject(HttpClient);
 
-  obtenerEmpresa(): Observable<PanelEmpresa> { return this.http.get<PanelEmpresa>(API.panel.base); }
-  obtenerMultiempresa(): Observable<ResumenEmpresaPanel[]> { return this.http.get<ResumenEmpresaPanel[]>(API.panel.multiempresa); }
-  obtenerVentas(desde: string, hasta: string): Observable<ReporteVentas> { return this.http.get<ReporteVentas>(API.panel.ventas, { params: { desde, hasta } }); }
-  exportarVentas(desde: string, hasta: string): Observable<HttpResponse<Blob>> { return this.http.get(API.panel.exportarVentas, { params: { desde, hasta }, responseType: 'blob', observe: 'response' }); }
+  /** Obtiene los indicadores de la empresa activa. */
+  obtenerEmpresa(): Observable<PanelEmpresa> {
+    return this.http.get<PanelEmpresa>(API.panel.base);
+  }
+
+  /** Obtiene el resumen de todas las empresas disponibles para la cuenta. */
+  obtenerMultiempresa(): Observable<ResumenEmpresaPanel[]> {
+    return this.http.get<ResumenEmpresaPanel[]>(API.panel.multiempresa);
+  }
+
+  /** Consulta las ventas de la empresa activa dentro de un rango. */
+  obtenerVentas(desde: string, hasta: string): Observable<ReporteVentas> {
+    return this.http.get<ReporteVentas>(API.panel.ventas, { params: { desde, hasta } });
+  }
+
+  /** Descarga la exportación de ventas del rango solicitado. */
+  exportarVentas(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.panel.exportarVentas, {
+      params: { desde, hasta },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
 }

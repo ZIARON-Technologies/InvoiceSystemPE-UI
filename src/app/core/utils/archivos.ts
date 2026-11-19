@@ -25,3 +25,13 @@ export function guardarArchivo(respuesta: HttpResponse<Blob>, respaldo: string):
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Descarga un texto generado en el navegador (por ejemplo, los códigos de recuperación) como archivo .txt. */
+export function descargarTexto(nombre: string, contenido: string): void {
+  const url = URL.createObjectURL(new Blob([contenido], { type: 'text/plain;charset=utf-8' }));
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

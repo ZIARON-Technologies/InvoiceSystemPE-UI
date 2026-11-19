@@ -10,7 +10,12 @@ import { DatosProducto, PaginaProductos, Producto } from '../../models/producto.
 export class ProductosApi {
   private readonly http = inject(HttpClient);
 
-  buscar(filtro: { buscar: string; incluirInactivos: boolean; pagina: number; tamano: number }): Observable<PaginaProductos> {
+  buscar(filtro: {
+    buscar: string;
+    incluirInactivos: boolean;
+    pagina: number;
+    tamano: number;
+  }): Observable<PaginaProductos> {
     return this.http.get<PaginaProductos>(API.productos, { params: filtro });
   }
 

@@ -23,6 +23,14 @@ export const CODIGOS_ERROR = {
   sesionReemplazada: 'sesion-reemplazada',
   /** La empresa de la pantalla ya no es la de la sesión (se cambió en otra pestaña). */
   empresaCambiada: 'empresa-cambiada',
+  /** El segundo paso del inicio de sesión venció o agotó sus intentos: hay que volver a escribir la contraseña. */
+  desafioVencido: 'desafio-vencido',
+  /** La cuenta exige confirmar el correo antes de entrar: se ofrece hacerlo con un código. */
+  correoSinConfirmar: 'correo-sin-confirmar',
+  /** Acción crítica: hay que volver a escribir la contraseña (y el código si tiene dos pasos). */
+  reautenticacionRequerida: 'reautenticacion-requerida',
+  /** La acción no está disponible en la demo sin registro. */
+  noDisponibleEnDemo: 'no-disponible-en-demo',
 } as const;
 
 /** Código del error de la API (extensión `codigo` del ProblemDetails), o null. */

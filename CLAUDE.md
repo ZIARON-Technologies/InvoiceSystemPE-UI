@@ -132,15 +132,41 @@ externo que manipule el DOM).
   (mientras no se toque, sigue al total) y cada cuota nueva cubre lo que falta, 30 días después de la anterior.
 - **Número en Emitir:** el campo muestra solo el siguiente correlativo de la serie (`00000122`, sin la serie, que
   ya está en su campo) como referencia; se vuelve a consultar al cambiar de serie y tras cada emisión. El número real lo asigna la API al emitir.
+- **Verificación en dos pasos:** con MFA activo, `iniciarSesion` devuelve `'segundoFactor'` (API 202) y la sesión
+  todavía no existe: el desafío queda solo en memoria (`AuthService`, nunca en storage ni URL) y se pasa a
+  `/auth/two-factor` (`segundoFactorGuard`). Ahí se escribe el código de 6 dígitos (se envía solo al completarlo) o un
+  código de recuperación; ante 401 `desafio-vencido` o 423 se descarta el desafío y se vuelve a pedir la contraseña.
+- **Centro de seguridad:** `<app-seguridad-cuenta>` (`features/perfil/components/seguridad-cuenta`), en Mi perfil y en
+  la configuración guiada (con `subtitulo` propio). Recomienda, nunca obliga. Activar, generar códigos y desactivar
+  se confirman con `ConfirmService` (desactivar con `peligro`). El QR llega de la API como PNG (data URI): no usar
+  librerías ni servicios externos de QR. Los códigos de recuperación se muestran una vez (copiar o `descargarTexto()`
+  .txt) y la ventana se cierra con "Listo" solo tras marcar "Ya guardé mis códigos"; al cerrarla se olvidan.
+- **Recuperar contraseña:** `/auth/recovery` ofrece enlace o código de 6 dígitos; con código, la contraseña nueva se
+  crea en la misma pantalla (`AuthApi.restablecerClaveConCodigo`).
+- **Acciones críticas (reautenticación):** si la API responde 403 `reautenticacion-requerida`, `authInterceptor` abre
+  la ventana global "Confirma que eres tú" (`ReautenticacionService` + `<app-reautenticacion>` en `App`, con
+  `@defer`), reemplaza el token (`AuthService.reemplazarToken`) y repite la llamada; si se cancela, la llamada falla
+  con su mensaje. Las pantallas no hacen nada especial. 403 `no-disponible-en-demo`: la acción no aplica en la demo.
+- **Enlaces de correo:** el token llega como `#token=…`; leerlo siempre con `tokenDelFragmento()` (`core/utils/enlaces.ts`).
+- **Confirmar con código:** `<app-verificar-contacto tipo="correo|celular">` (centro de seguridad). Escribir el código
+  no se confirma con otra ventana (es una verificación, como el segundo paso).
+- **Demo:** `AuthService.iniciarDemo()` y `demoExpira()`; el layout muestra el aviso. La demo se ofrece solo si
+  `GET api/auth/demo` dice que está habilitada.
 - **Estado entre pantallas sin URL:** `routerLink` con `[state]` (p. ej. "Nuevo cliente" desde el panel abre
   el formulario) y `history.state` al llegar.
 
 ## Pendientes
 
-- Verificación del correo al registrarse (código o enlace) y recuperar contraseña con enlace: dependen del
-  servicio de correo de la API (`InvoiceSystemPE-API/docs/PENDIENTES.md`, sección E). Pantalla para crear la
-  contraseña nueva desde el enlace.
-- Consulta de RUC para autocompletar la empresa al registrarla (la del cliente al emitir ya está).
+- **Etapa 6, base local hecha:** confirmación de correo y recuperación por enlace de un solo uso (`/auth/confirm-email`
+  y `/auth/reset-password`). El token se recibe en el fragmento `#token`, nunca como parámetro de URL. La entrega
+  real depende todavía del proveedor de correo de la API; mientras esté deshabilitado, no activar
+  `Correo:RequiereConfirmacion`.
+- **Verificación en dos pasos y centro de seguridad (hecho en local, 19 nov 2026):** falta probarlo contra la API real
+  y con Microsoft/Google Authenticator.
+- **Etapa 6 cerrada en lo funcional (19 nov 2026):** confirmar el correo con código, celular de respaldo (verificar y
+  pedir código en el segundo paso), actividad reciente, reautenticación global, restablecer y quitar acceso, enviar
+  comprobante por correo, demo y avisos de la consulta de RUC. Falta la validación contra la API real; el envío real de
+  correos es la Etapa 7 y los mensajes al celular dependen del proveedor.
 - Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): la selección de productos
   está implementada en código (Etapa 4); queda la validación integral.
 - **Etapa 3 cerrada en código e integrada en `develop`** (PR #3): notas, anulación, resúmenes/bajas y PDF. La

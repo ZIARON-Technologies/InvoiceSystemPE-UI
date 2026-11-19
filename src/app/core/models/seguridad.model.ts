@@ -39,6 +39,18 @@ export interface UsuarioEmpresa {
   ultimoAcceso: string | null;
   debeCambiarClave: boolean;
   esUstedMismo: boolean;
+  /**
+   * Se le puede restablecer el acceso desde aquí (contraseña temporal nueva): solo personas cuya cuenta administra
+   * esta cuenta, nunca uno mismo.
+   */
+  puedeRestablecer: boolean;
+}
+
+/** Resultado de restablecer el acceso: la contraseña temporal (se muestra una sola vez). */
+export interface AccesoRestablecido {
+  claveTemporal: string;
+  /** Tenía la verificación en dos pasos activa y se le desactivó (deberá activarla de nuevo). */
+  verificacionDesactivada: boolean;
 }
 
 export interface DatosNuevoAcceso {

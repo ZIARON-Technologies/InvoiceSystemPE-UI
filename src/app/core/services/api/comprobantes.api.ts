@@ -1,6 +1,6 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import { Pagina } from '../../models/cliente.model';
@@ -38,6 +38,16 @@ export class ComprobantesApi {
 
   obtener(idPublico: string): Observable<ComprobanteDetalle> {
     return this.http.get<ComprobanteDetalle>(`${API.comprobantes}/${idPublico}`);
+  }
+
+  /**
+   * Envía al cliente el comprobante aceptado por SUNAT (PDF y XML adjuntos). Sin `correo`, usa el del cliente.
+   * Devuelve el correo al que se envió.
+   */
+  enviarPorCorreo(idPublico: string, correo: string | null): Observable<string> {
+    return this.http
+      .post<{ destino: string }>(`${API.comprobantes}/${idPublico}/enviar-correo`, { correo })
+      .pipe(map((r) => r.destino));
   }
 
   reenviar(idPublico: string): Observable<ComprobanteDetalle> {

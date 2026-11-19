@@ -6,14 +6,16 @@ import {
   inject,
   untracked,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { MENU } from '../../core/config/menu.config';
-import { AuthService } from '../../core/services/auth/auth.service';
+import { AuthService, RUTAS_AUTH } from '../../core/services/auth/auth.service';
 import { LayoutService } from '../../core/services/ui/layout.service';
 import { PageService } from '../../core/services/ui/page.service';
 import { ToastService } from '../../core/services/ui/toast.service';
 import { caminoHasta } from '../../core/utils/menu.utils';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
@@ -37,6 +39,8 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
     SidebarComponent,
     FooterComponent,
     BottomNavComponent,
+    IconComponent,
+    DatePipe,
   ],
   templateUrl: './main-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +51,10 @@ export class MainLayoutComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+
+  /** Demo sin registro: cuándo vence (se muestra un aviso arriba del contenido). */
+  protected readonly demoExpira = this.auth.demoExpira;
+  protected readonly rutaRegistro = RUTAS_AUTH.registro;
 
   /** Clave del contenido: cambia con la empresa activa y obliga a recrear la pantalla. */
   protected readonly claveEmpresa = computed(() => this.auth.empresa()?.idPublico ?? 'sin-empresa');
@@ -75,5 +83,12 @@ export class MainLayoutComponent {
       );
       void this.router.navigateByUrl('/inicio');
     }
+  }
+
+  /** Para crear una cuenta propia se sale de la demo (el registro es sin sesión). */
+  protected salirDeDemo(event: Event): void {
+    event.preventDefault();
+    this.auth.cerrarSesion();
+    void this.router.navigateByUrl(RUTAS_AUTH.registro);
   }
 }

@@ -55,6 +55,9 @@
   /* Degradado para RELLENOS con texto blanco encima (botón Emitir, marca): tonos
      profundos para que el texto se lea en ambos modos. */
   --z-gradient-solid: linear-gradient(96deg, #7c3aed 0%, #3b63d9 48%, #0e7490 100%);
+  /* Fondo de los códigos QR: siempre claro, también en modo oscuro (las cámaras leen mejor
+     los módulos negros sobre blanco). */
+  --qr-fondo: #ffffff;
 }
 
 /* ── 2.2 Modo claro ───────────────────────────────────────────────────────────
@@ -64,26 +67,36 @@
   --z-gradient: linear-gradient(96deg, #7c3aed 0%, #3b63d9 48%, #0e7490 100%);
 
   /* Superficies y texto */
-  --bg: #f6f8fb; /* fondo del contenido */
-  --surface: #ffffff; /* tarjetas, header, sidebar, desplegables */
-  --surface-2: #f1f4f8; /* cabecera de tablas, campos de búsqueda, hover */
+  --bg: #f6f8fb;
+  /* fondo del contenido */
+  --surface: #ffffff;
+  /* tarjetas, header, sidebar, desplegables */
+  --surface-2: #f1f4f8;
+  /* cabecera de tablas, campos de búsqueda, hover */
   --text: #0b1220;
-  --muted: #3f4856; /* textos secundarios */
-  --dim: #5d6675; /* textos de apoyo, placeholders (AA sobre blanco) */
-  --line: #e6e9ef; /* bordes suaves */
-  --line-strong: #cdd3dd; /* bordes de campos y botones */
+  --muted: #3f4856;
+  /* textos secundarios */
+  --dim: #5d6675;
+  /* textos de apoyo, placeholders (AA sobre blanco) */
+  --line: #e6e9ef;
+  /* bordes suaves */
+  --line-strong: #cdd3dd;
+  /* bordes de campos y botones */
 
   /* Acción: teal de la web de ZIARON */
   --primary: #0e7490;
   --primary-hover: #0b5f77;
   --on-primary: #ffffff;
-  --primary-soft: rgba(14, 116, 144, 0.08); /* fondo de la opción activa, chips */
+  --primary-soft: rgba(14, 116, 144, 0.08);
+  /* fondo de la opción activa, chips */
   --primary-border: rgba(14, 116, 144, 0.3);
-  --primary-text: #0e7490; /* enlaces y textos en color de acción */
+  --primary-text: #0e7490;
+  /* enlaces y textos en color de acción */
   --focus-ring: rgba(14, 116, 144, 0.28);
 
   /* Header y sidebar */
-  --header-bg: rgba(255, 255, 255, 0.86); /* translúcido: el contenido se intuye al desplazar */
+  --header-bg: rgba(255, 255, 255, 0.86);
+  /* translúcido: el contenido se intuye al desplazar */
   --side-bg: #ffffff;
   --side-text: #3f4856;
   --side-dim: #6b7482;
@@ -102,7 +115,8 @@
 
   --shadow: 0 1px 2px rgba(11, 18, 32, 0.04), 0 8px 24px -16px rgba(11, 18, 32, 0.18);
   --shadow-pop: 0 18px 44px -18px rgba(11, 18, 32, 0.32), 0 2px 6px rgba(11, 18, 32, 0.06);
-  --scrim: rgba(11, 18, 32, 0.45); /* fondo oscurecido detrás de paneles */
+  --scrim: rgba(11, 18, 32, 0.45);
+  /* fondo oscurecido detrás de paneles */
 }
 
 /* ── 2.3 Modo oscuro: casi negro y neutro (no azul), con el cian como acento ─── */
@@ -149,13 +163,20 @@
 
 /* ── 2.4 Medidas del layout ──────────────────────────────────────────────────── */
 :root {
-  --header-h: 4rem; /* 64px: header y brand miden lo mismo */
-  --sidebar-w: 17rem; /* 272px */
-  --sidebar-w-mini: 4.5rem; /* 72px: sidebar contraído (solo iconos) */
-  --sidebar-w-panel: min(19rem, 88vw); /* panel en tablet y celular */
-  --bottom-nav-h: 4.25rem; /* barra inferior en celular */
-  --radius: 0.875rem; /* tarjetas, paneles */
-  --radius-sm: 0.55rem; /* botones, campos, opciones del menú */
+  --header-h: 4rem;
+  /* 64px: header y brand miden lo mismo */
+  --sidebar-w: 17rem;
+  /* 272px */
+  --sidebar-w-mini: 4.5rem;
+  /* 72px: sidebar contraído (solo iconos) */
+  --sidebar-w-panel: min(19rem, 88vw);
+  /* panel en tablet y celular */
+  --bottom-nav-h: 4.25rem;
+  /* barra inferior en celular */
+  --radius: 0.875rem;
+  /* tarjetas, paneles */
+  --radius-sm: 0.55rem;
+  /* botones, campos, opciones del menú */
 }
 
 /* Tokens disponibles como clases de Tailwind: bg-surface, text-muted, border-line… */
@@ -182,10 +203,12 @@
   --color-info: var(--info);
   --color-info-bg: var(--info-bg);
 
-  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif; /* títulos y cifras */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* texto */
-  --font-mono:
-    'JetBrains Mono', ui-monospace, monospace; /* RUC, números de comprobante, etiquetas */
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  /* títulos y cifras */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* texto */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* RUC, números de comprobante, etiquetas */
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -200,7 +223,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 0.9rem; /* 14.4px: cómodo para leer todo el día */
+  font-size: 0.9rem;
+  /* 14.4px: cómodo para leer todo el día */
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -1122,7 +1146,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  margin: 0.15rem 0 0.4rem 1.27rem; /* la guía baja desde el centro del icono del padre */
+  margin: 0.15rem 0 0.4rem 1.27rem;
+  /* la guía baja desde el centro del icono del padre */
   padding: 0 0 0 0.6rem;
   border-left: 1px solid var(--side-border);
   list-style: none;
@@ -1452,7 +1477,8 @@ body {
   }
 
   .app-elegir-search input {
-    font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
+    font-size: 1rem;
+    /* 16px: evita el zoom automático de iOS al enfocar */
   }
 
   /* Tabla de empresas en celular: sin encabezado; nombre arriba y RUC · perfil debajo */
@@ -1775,7 +1801,8 @@ body {
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     font: inherit;
-    font-size: 1rem; /* 16px: evita el zoom automático de iOS al enfocar */
+    font-size: 1rem;
+    /* 16px: evita el zoom automático de iOS al enfocar */
     color: var(--text);
     background: var(--surface);
     outline: none;
@@ -1926,24 +1953,31 @@ body {
   .ui-alert.is-info {
     background: var(--info-bg);
   }
+
   .ui-alert.is-info > .app-icon {
     color: var(--info);
   }
+
   .ui-alert.is-ok {
     background: var(--ok-bg);
   }
+
   .ui-alert.is-ok > .app-icon {
     color: var(--ok);
   }
+
   .ui-alert.is-warn {
     background: var(--warn-bg);
   }
+
   .ui-alert.is-warn > .app-icon {
     color: var(--warn);
   }
+
   .ui-alert.is-err {
     background: var(--err-bg);
   }
+
   .ui-alert.is-err > .app-icon {
     color: var(--err);
   }
@@ -1977,14 +2011,17 @@ body {
     color: var(--ok);
     background: var(--ok-bg);
   }
+
   .ui-status.is-info {
     color: var(--info);
     background: var(--info-bg);
   }
+
   .ui-status.is-warn {
     color: var(--warn);
     background: var(--warn-bg);
   }
+
   .ui-status.is-err {
     color: var(--err);
     background: var(--err-bg);
@@ -2150,7 +2187,8 @@ body {
 
   .ui-kpi-value {
     font-family: var(--font-display);
-    font-size: clamp(1.2rem, 4.8vw, 1.7rem); /* cabe "S/ 4,862.30" desde 320 px */
+    font-size: clamp(1.2rem, 4.8vw, 1.7rem);
+    /* cabe "S/ 4,862.30" desde 320 px */
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.025em;
@@ -2345,7 +2383,8 @@ body {
   .ui-modal {
     width: min(32rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
-    margin: auto; /* centrada (el reset de Tailwind quita el margen del <dialog>) */
+    margin: auto;
+    /* centrada (el reset de Tailwind quita el margen del <dialog>) */
     padding: 0;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -2489,6 +2528,51 @@ body {
     letter-spacing: 0.06em;
     background: var(--primary-soft);
   }
+
+  /* Código QR (verificación en dos pasos): siempre sobre fondo claro para que lo lea la cámara */
+  .ui-qr {
+    display: grid;
+    width: 13rem;
+    max-width: 100%;
+    aspect-ratio: 1;
+    place-items: center;
+    padding: 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--qr-fondo);
+  }
+
+  .ui-qr img {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  /* Códigos de recuperación: se muestran una sola vez, en dos columnas desde 360 px */
+  .ui-codigos {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.75rem;
+    border: 1px dashed var(--primary-border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    list-style: none;
+    background: var(--primary-soft);
+  }
+
+  .ui-codigos li {
+    text-align: center;
+  }
+
+  @media (min-width: 360px) {
+    .ui-codigos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -2503,7 +2587,8 @@ body {
 .auth-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh; /* respaldo para navegadores sin dvh */
+  min-height: 100vh;
+  /* respaldo para navegadores sin dvh */
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);

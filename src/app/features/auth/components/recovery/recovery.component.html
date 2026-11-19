@@ -1,0 +1,212 @@
+<div>
+  <h1 class="auth-title">Recupera tu contraseña</h1>
+  <p class="auth-subtitle">
+    Escribe el correo con el que ingresas y elige cómo quieres recibir la ayuda.
+  </p>
+</div>
+
+@if (completado()) {
+  <div class="ui-alert is-ok" role="status">
+    <app-icon name="circle-check" [size]="17" />
+    <span><strong>Contraseña actualizada.</strong> Ya puedes iniciar sesión con la nueva.</span>
+  </div>
+  <a [routerLink]="rutas.login" class="ui-btn ui-btn-primary ui-btn-lg w-full"
+    >Iniciar sesión <app-icon name="arrow-right" [size]="18"
+  /></a>
+} @else if (enviadoA(); as destino) {
+  @if (medio() === 'enlace') {
+    <div class="ui-alert is-ok" role="status">
+      <app-icon name="circle-check" [size]="17" />
+      <span>
+        <strong>Revisa tu correo.</strong> Si <strong>{{ destino }}</strong> tiene una cuenta, en
+        unos minutos recibirá el enlace. Mira también la carpeta de correo no deseado.
+      </span>
+    </div>
+  } @else {
+    <div class="ui-alert is-ok" role="status">
+      <app-icon name="mail" [size]="17" />
+      <span>
+        Si <strong>{{ destino }}</strong> tiene una cuenta, le enviamos un código de 6 dígitos.
+        Escríbelo aquí junto con tu contraseña nueva.
+      </span>
+    </div>
+    <form
+      class="flex flex-col gap-4"
+      novalidate
+      [formGroup]="restablecer"
+      (submit)="guardar($event)"
+    >
+      <div class="ui-field">
+        <label class="ui-label" for="codigo">Código del correo</label>
+        <div class="ui-input-wrap">
+          <app-icon name="key-round" [size]="18" />
+          <input
+            id="codigo"
+            class="ui-input font-mono tracking-[0.3em]"
+            formControlName="codigo"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            placeholder="000000"
+            maxlength="7"
+            [class.is-invalid]="errorRestablecer('codigo')"
+          />
+        </div>
+        @if (errorRestablecer('codigo'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        } @else {
+          <p class="ui-field-help">Vence en unos minutos y solo admite pocos intentos.</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="claveNueva">Contraseña nueva</label>
+        <div class="ui-input-wrap">
+          <app-icon name="lock" [size]="18" />
+          <input
+            id="claveNueva"
+            class="ui-input pr-11"
+            formControlName="claveNueva"
+            autocomplete="new-password"
+            [type]="verClave() ? 'text' : 'password'"
+            [class.is-invalid]="errorRestablecer('claveNueva')"
+          />
+          <button
+            type="button"
+            class="ui-input-action"
+            [attr.aria-label]="verClave() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+            [attr.aria-pressed]="verClave()"
+            (click)="verClave.set(!verClave())"
+          >
+            <app-icon [name]="verClave() ? 'eye-off' : 'eye'" [size]="18" />
+          </button>
+        </div>
+        <ul class="ui-reglas">
+          @for (regla of reglas; track regla.texto; let i = $index) {
+            <li [class.is-ok]="cumplidas()[i]">
+              <app-icon [name]="cumplidas()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
+                regla.texto
+              }}
+            </li>
+          }
+        </ul>
+        @if (errorRestablecer('claveNueva'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="confirmacion">Repite la contraseña nueva</label>
+        <div class="ui-input-wrap">
+          <app-icon name="lock" [size]="18" />
+          <input
+            id="confirmacion"
+            class="ui-input"
+            formControlName="confirmacion"
+            autocomplete="new-password"
+            [type]="verClave() ? 'text' : 'password'"
+            [class.is-invalid]="errorRestablecer('confirmacion')"
+          />
+        </div>
+        @if (errorRestablecer('confirmacion'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+      @if (errorApi(); as mensaje) {
+        <div class="ui-alert is-err" role="alert">
+          <app-icon name="circle-alert" [size]="17" /><span>{{ mensaje }}</span>
+        </div>
+      }
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="guardando()">
+        @if (guardando()) {
+          <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
+        } @else {
+          Guardar contraseña <app-icon name="arrow-right" [size]="18" />
+        }
+      </button>
+    </form>
+  }
+  <div class="ui-alert is-info">
+    <app-icon name="info" [size]="17" />
+    <span>
+      Versión en construcción: el envío de correos todavía no está activo. Si olvidaste tu
+      contraseña, pide ayuda al administrador del sistema.
+    </span>
+  </div>
+  <button type="button" class="ui-link self-start text-left" (click)="otraVez()">
+    ¿No llegó? Revisa el correo o pide otro
+  </button>
+} @else {
+  <form class="flex flex-col gap-4" novalidate (submit)="enviar($event)">
+    <div class="ui-field">
+      <label class="ui-label" for="correo">Correo electrónico</label>
+      <div class="ui-input-wrap">
+        <app-icon name="mail" [size]="18" />
+        <input
+          id="correo"
+          type="email"
+          class="ui-input"
+          placeholder="nombre@empresa.pe"
+          autocomplete="username"
+          autocapitalize="off"
+          spellcheck="false"
+          [formControl]="correo"
+          [class.is-invalid]="invalido()"
+          [attr.aria-invalid]="invalido()"
+          [attr.aria-describedby]="invalido() ? 'correo-error' : null"
+        />
+      </div>
+      @if (invalido()) {
+        <p class="ui-field-error" id="correo-error">
+          {{
+            correo.hasError('required')
+              ? 'Escribe tu correo.'
+              : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
+          }}
+        </p>
+      }
+    </div>
+
+    <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+      <legend class="ui-label mb-2">¿Cómo quieres recuperarla?</legend>
+      <label class="ui-check">
+        <input
+          type="radio"
+          name="medio"
+          [checked]="medio() === 'enlace'"
+          (change)="medio.set('enlace')"
+        />
+        Enviarme un enlace para crear una contraseña nueva
+      </label>
+      <label class="ui-check">
+        <input
+          type="radio"
+          name="medio"
+          [checked]="medio() === 'codigo'"
+          (change)="medio.set('codigo')"
+        />
+        Enviarme un código de 6 dígitos para escribirlo aquí
+      </label>
+    </fieldset>
+
+    @if (error()) {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="17" />
+        <span>No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.</span>
+      </div>
+    }
+
+    <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="enviando()">
+      @if (enviando()) {
+        <app-icon name="loader-circle" [size]="18" class="ui-spin" />
+        Enviando…
+      } @else {
+        {{ medio() === 'codigo' ? 'Enviar código' : 'Enviar enlace' }}
+      }
+    </button>
+  </form>
+}
+
+@if (!completado()) {
+  <a [routerLink]="rutas.login" class="ui-link inline-flex items-center gap-1.5 self-start">
+    <app-icon name="arrow-left" [size]="16" />
+    Volver a iniciar sesión
+  </a>
+}

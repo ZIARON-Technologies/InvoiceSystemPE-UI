@@ -159,13 +159,37 @@ que se iba.
 Crear cuenta: nombres y apellidos (en dos columnas desde 640 px), correo, contraseña con sus reglas marcadas
 en verde mientras se escribe (`.ui-reglas`: 8 caracteres, una letra, un número; las mismas que valida la
 API), repetir contraseña y aceptar los términos. Si el correo ya tiene cuenta, ofrece iniciar sesión o
-recuperar la contraseña. Al crearla, entra directo al panel con un aviso de bienvenida.
+recuperar la contraseña. Al crearla, confirma el resultado y ofrece un botón para iniciar sesión; no crea una
+sesión automáticamente.
 
 Usuario sin empresas: bajo su nombre dice "Sin empresa" y el panel muestra "Registra tu primera empresa"
 en lugar de los indicadores, con el botón para registrarla.
 
 Avisos al llegar al inicio de sesión: la sesión venció, o **se inició sesión con su cuenta en otro navegador
 o dispositivo** (la API permite una sola sesión por usuario). Al cerrar sesión a propósito no se muestra aviso.
+
+Verificación en dos pasos (`/auth/two-factor`): solo se llega tras una contraseña correcta de una cuenta con MFA.
+Icono de escudo, título "Verificación en dos pasos", un campo grande de 6 dígitos (monoespaciado, `inputmode`
+numérico, `autocomplete="one-time-code"`) que se verifica solo al completarse, la hora a la que vence el paso y el
+enlace "¿No tienes tu teléfono? Usa un código de recuperación" (cambia el campo a `ABCDE-12345`). Si el paso vence o se
+agotan los intentos, un aviso ámbar y un único botón "Volver a iniciar sesión".
+
+Con un celular verificado (y proveedor), debajo aparece "¿Sin tu aplicación? Recibe un código en tu celular ••• 321"
+con un botón por medio (Mensaje de texto, Llamada). Se pide una vez; luego un aviso cian dice a dónde se envió y el
+código se escribe en el mismo campo.
+
+Confirmar correo (`/auth/confirm-email`): con `#token=…` confirma solo; sin enlace (o si el enlace falló) muestra
+correo + "Enviarme un código" y luego el campo del código. Desde el inicio de sesión, si la cuenta debe confirmar su
+correo, el error sale en ámbar con el botón "Confirmar mi correo con un código" (el correo viaja en el estado de la
+navegación, nunca en la URL).
+
+Demo: si la API la tiene habilitada, el inicio de sesión muestra al final, separado por una línea, "Probar sin
+registrarme" (botón ghost con rayo) y una nota de que la empresa de ejemplo se borra sola. Dentro, el panel muestra
+un aviso cian arriba del título: "Estás en la demo…", con la fecha en que se borra y el enlace "Crea tu cuenta".
+
+Recuperar contraseña (`/auth/recovery`): correo y "¿Cómo quieres recuperarla?" (enlace o código de 6 dígitos). Con
+código, la misma tarjeta pasa a código + contraseña nueva (con `.ui-reglas`) + repetir, y se confirma antes de
+guardar.
 
 Contraseña temporal (`/auth/change-password`): quien entra con la clave que le dio un administrador solo
 ve esta pantalla hasta crear la suya; luego entra con los permisos de su perfil.
@@ -249,7 +273,9 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 | `.ui-list` | La tabla en celular: una fila por elemento |
 | `.ui-modal` y partes | Ventana modal (`ModalComponent`); en celular sube desde abajo, a lo ancho |
 | `.ui-suggest` | Sugerencias de un campo con búsqueda (distrito) |
-| `.ui-secret` | Valor que se muestra una sola vez (contraseña temporal), con botón copiar |
+| `.ui-secret` | Valor que se muestra una sola vez (contraseña temporal, clave manual de MFA), con botón copiar |
+| `.ui-qr` | Código QR sobre `--qr-fondo` (blanco también en modo oscuro, para que lo lea la cámara) |
+| `.ui-codigos` | Códigos de recuperación: rejilla monoespaciada de 1 columna (2 desde 360 px), borde punteado |
 | `.ui-scroll`, `.ui-spin`, `.tabular` | Barra de desplazamiento discreta, icono girando, cifras alineadas |
 
 ## 10. Accesibilidad
@@ -260,3 +286,41 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 - Respeta "reducir movimiento" del sistema.
 - Contraste AA: por eso el acento es teal en claro y cian en oscuro, y los rellenos con degradado usan la
   variante profunda con texto blanco.
+
+## 11. Centro de seguridad de la cuenta
+
+`<app-seguridad-cuenta>` en Mi perfil (debajo de datos y contraseña) y en la configuración guiada (tras los pasos
+obligatorios, como paso recomendado). Una tarjeta con cabecera (escudo, título, subtítulo y nivel: "Protección
+básica" ámbar, "buena" cian, "alta" verde; en celular el nivel baja bajo el subtítulo) y una fila por protección:
+icono en círculo de estado, título con `.ui-status` ("Activa", "Recomendada", "Próximamente"), una línea de
+explicación y una sola acción a la derecha (abajo en celular).
+
+La ventana de activación (`app-modal`, ancho `lg`) sigue tres pasos numerados: instalar la aplicación, escanear el QR
+(o copiar la clave manual en grupos de cuatro, que se cortan por grupo y no por letra) y escribir el código. Luego
+la misma ventana muestra los códigos de recuperación con aviso ámbar "Solo los verás esta vez", Copiar, Descargar
+.txt y la casilla "Ya guardé mis códigos". Desactivar usa el botón rojo y un aviso ámbar que recomienda no hacerlo.
+
+Verificar el celular y confirmar el correo con código usan la misma ventana chica (`<app-verificar-contacto>`): primero
+"Enviar código" (en el celular se elige el medio con radios), luego el campo de 6 dígitos y "Verificar", con "Enviar
+otro código" como enlace. En la fila del correo sin confirmar, "Confirmar con código" es la acción principal y "Enviar
+enlace" la secundaria.
+
+"Actividad reciente" (`<app-actividad-cuenta>`, solo en Mi perfil, debajo del centro de seguridad): una fila por
+evento con icono en círculo (verde neutro si es normal, ámbar con escudo si conviene revisarlo), la descripción y,
+en texto chico, fecha, hora e IP.
+
+## 12. Confirma que eres tú (reautenticación)
+
+Ventana global chica (`<app-reautenticacion>` en `App`, cargada con `@defer` la primera vez que hace falta): título
+"Confirma que eres tú", subtítulo "Por seguridad, esta acción pide tu contraseña otra vez.", contraseña con ver/ocultar
+y, si la cuenta tiene dos pasos, el código. Botones Cancelar y Confirmar. La abre `authInterceptor` ante un 403
+`reautenticacion-requerida`; al confirmar se repite la acción sola. No se suma otra confirmación: la acción ya se
+confirmó antes con `ConfirmService`.
+
+En Usuarios, "Restablecer acceso" es un botón de icono con llave (solo en las personas que administra la cuenta);
+se confirma en rojo y muestra la contraseña temporal en la misma ventana de "Cuenta creada" con el título "Acceso
+restablecido" y, si se le apagó la verificación en dos pasos, un aviso cian.
+
+Registrar empresa: al consultar el RUC, si SUNAT no responde o no lo encuentra, aviso rojo arriba de los campos
+("…Puedes completar los datos a mano."); si lo reporta con baja o no habido, aviso ámbar que explica que así no
+podrá emitir.

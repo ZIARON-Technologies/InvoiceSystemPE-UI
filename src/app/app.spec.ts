@@ -82,6 +82,10 @@ describe('App', () => {
       }),
     );
     http.match(API.panel.multiempresa).forEach((solicitud) => solicitud.flush([]));
+    // El inicio de sesión pregunta si la demo sin registro está disponible.
+    http
+      .match(API.auth.demo)
+      .forEach((solicitud) => solicitud.flush({ habilitada: false, horasVigencia: 24 }));
   }
 
   async function conSesion(sesion: Sesion = SESION): Promise<void> {

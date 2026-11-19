@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,6 +16,31 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
 
 type Campo = keyof DatosEmpresa;
+
+/**
+ * Aviso cuando SUNAT reporta el RUC con baja o como no habido: con esa ficha no se pueden emitir comprobantes
+ * electrónicos. Solo informa; quien registra decide.
+ */
+function avisoEstadoRuc(
+  estado: string | null,
+  condicion: string | null,
+): { tipo: 'warn'; texto: string } | null {
+  const est = (estado ?? '').trim().toUpperCase();
+  const cond = (condicion ?? '').trim().toUpperCase();
+  const problemas: string[] = [];
+  if (est && est !== 'ACTIVO') {
+    problemas.push(`estado ${est}`);
+  }
+  if (cond && cond !== 'HABIDO') {
+    problemas.push(`condición ${cond}`);
+  }
+  return problemas.length === 0
+    ? null
+    : {
+        tipo: 'warn',
+        texto: `SUNAT reporta este RUC con ${problemas.join(' y ')}. Así no podrá emitir comprobantes electrónicos: revisa su ficha RUC antes de continuar.`,
+      };
+}
 
 /**
  * Registrar una empresa (/empresas/nueva) o editar la empresa activa (/configuracion/empresa).
@@ -45,6 +71,10 @@ export class EmpresaFormComponent implements OnInit {
   protected readonly cargando = signal(false);
   protected readonly guardando = signal(false);
   protected readonly consultandoRuc = signal(false);
+  /** Resultado de consultar el RUC: aviso si SUNAT no lo encontró o si no está activo y habido. */
+  protected readonly avisoRuc = signal<{ tipo: 'warn' | 'err'; texto: string } | null>(null);
+  /** Último RUC consultado, para no repetir la consulta al salir del campo sin cambiarlo. */
+  private rucConsultado = '';
   protected readonly enviado = signal(false);
   protected readonly empresa = signal<EmpresaDetalle | null>(null);
   /** Empresa creada durante el wizard; evita un segundo envío y habilita la continuación explícita. */
@@ -101,8 +131,14 @@ export class EmpresaFormComponent implements OnInit {
     }
     const ruc = this.form.controls.ruc.value.trim();
     if (!rucValido(ruc)) {
+      this.avisoRuc.set(null);
       return;
     }
+    if (ruc === this.rucConsultado && !event) {
+      return;
+    }
+    this.rucConsultado = ruc;
+    this.avisoRuc.set(null);
     this.consultandoRuc.set(true);
     this.api.consultarRuc(ruc).subscribe({
       next: (datos) => {
@@ -120,9 +156,19 @@ export class EmpresaFormComponent implements OnInit {
             departamento: datos.departamento,
           });
         }
+        this.avisoRuc.set(avisoEstadoRuc(datos.estado, datos.condicion));
         this.consultandoRuc.set(false);
       },
-      error: () => this.consultandoRuc.set(false),
+      error: (error: unknown) => {
+        this.consultandoRuc.set(false);
+        this.avisoRuc.set({
+          tipo: 'err',
+          texto:
+            error instanceof HttpErrorResponse && error.status === 404
+              ? 'No encontramos ese RUC en SUNAT. Revisa el número o completa los datos a mano.'
+              : `${mensajeDeError(error, 'No pudimos consultar el RUC en SUNAT.')} Puedes completar los datos a mano.`,
+        });
+      },
     });
   }
 

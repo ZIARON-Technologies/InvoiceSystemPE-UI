@@ -1,8 +1,15 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, firstValueFrom, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, firstValueFrom, map, shareReplay, tap } from 'rxjs';
 
-import { Credenciales, DatosRegistro, Sesion } from '../../models/sesion.model';
+import {
+  Credenciales,
+  DatosRegistro,
+  DesafioSegundoFactor,
+  Sesion,
+  esDesafio,
+} from '../../models/sesion.model';
+import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
 import { CODIGOS_ERROR, codigoDeError } from '../../utils/errores-api';
 import { ToastService } from '../ui/toast.service';
 import { AuthApi } from './auth.api';
@@ -25,6 +32,10 @@ export const RUTAS_AUTH = {
   login: '/auth/login',
   registro: '/auth/register',
   recuperar: '/auth/recovery',
+  confirmarCorreo: '/auth/confirm-email',
+  restablecerClave: '/auth/reset-password',
+  /** Segundo paso del inicio de sesión (verificación en dos pasos). */
+  segundoFactor: '/auth/two-factor',
   /** Cambio obligatorio de la contraseña temporal. */
   cambiarClave: '/auth/change-password',
 } as const;
@@ -55,6 +66,22 @@ export class AuthService {
    * a qué pantalla volver después de entrar. La pantalla de inicio de sesión los lee una vez y los borra.
    */
   private motivoSalida: MotivoSalida | null = null;
+  /**
+   * Desafío del segundo paso (solo en memoria): la contraseña fue correcta pero falta el código. No da acceso a
+   * nada; la API lo invalida al vencer o tras pocos intentos.
+   */
+  private readonly desafio = signal<DesafioSegundoFactor | null>(null);
+  /** Hay un segundo paso pendiente (la pantalla del código lo exige). */
+  readonly segundoFactorPendiente = computed(() => this.desafio() !== null);
+  /** Hasta cuándo vale el desafío pendiente (UTC, ISO). */
+  readonly segundoFactorExpira = computed(() => this.desafio()?.expiraEl ?? null);
+  /** Respaldo del segundo paso: celular verificado (enmascarado) y medios disponibles, si los hay. */
+  readonly segundoFactorCelular = computed(() => {
+    const desafio = this.desafio();
+    return desafio?.telefonoEnmascarado && desafio.canalesTelefono?.length
+      ? { telefono: desafio.telefonoEnmascarado, canales: desafio.canalesTelefono }
+      : null;
+  });
   private urlPendiente: string | null = null;
 
   readonly autenticado = computed(() => this.sesion() !== null);
@@ -64,6 +91,8 @@ export class AuthService {
   /** Permisos del perfil del usuario en la empresa activa (vacío sin empresa). */
   readonly permisos = computed(() => new Set(this.sesion()?.empresa?.permisos ?? []));
   /** Entró con una contraseña temporal: solo puede cambiarla. */
+  /** Sesión de la demo sin registro: cuándo vence (UTC), o null si es una cuenta normal. */
+  readonly demoExpira = computed(() => this.sesion()?.usuario.demoExpira ?? null);
   readonly debeCambiarClave = computed(() => this.sesion()?.usuario.debeCambiarClave ?? false);
   /** Empresas a las que tiene acceso el usuario. */
   readonly totalEmpresas = computed(() => this.sesion()?.totalEmpresas ?? 0);
@@ -115,9 +144,68 @@ export class AuthService {
     return this.api.registrar(datos);
   }
 
-  /** Inicia sesión. La API cierra la sesión que el usuario tuviera abierta en otro navegador. */
-  iniciarSesion(credenciales: Credenciales): Observable<Sesion> {
-    return this.api.iniciarSesion(credenciales).pipe(tap((sesion) => this.abrir(sesion)));
+  /**
+   * Inicia sesión. La API cierra la sesión que el usuario tuviera abierta en otro navegador. Si la cuenta tiene
+   * verificación en dos pasos, aún no hay sesión: devuelve `'segundoFactor'` y la pantalla pide el código.
+   */
+  iniciarSesion(credenciales: Credenciales): Observable<'sesion' | 'segundoFactor'> {
+    return this.api.iniciarSesion(credenciales).pipe(
+      map((respuesta) => {
+        if (esDesafio(respuesta)) {
+          this.desafio.set(respuesta);
+          return 'segundoFactor' as const;
+        }
+        this.desafio.set(null);
+        this.abrir(respuesta);
+        return 'sesion' as const;
+      }),
+    );
+  }
+
+  /** Segundo paso: abre la sesión si el código (de la aplicación o de recuperación) es correcto. */
+  verificarSegundoFactor(codigo: string): Observable<Sesion> {
+    const desafio = this.desafio();
+    if (!desafio) {
+      throw new Error('No hay un inicio de sesión pendiente de verificación.');
+    }
+    return this.api.verificarSegundoFactor(desafio.desafio, codigo).pipe(
+      tap((sesion) => {
+        this.desafio.set(null);
+        this.abrir(sesion);
+      }),
+    );
+  }
+
+  /** Pide un código de respaldo al celular verificado (una sola vez por intento de inicio de sesión). */
+  pedirCodigoAlCelular(canal: CanalVerificacion): Observable<void> {
+    const desafio = this.desafio();
+    if (!desafio) {
+      throw new Error('No hay un inicio de sesión pendiente de verificación.');
+    }
+    return this.api.codigoAlCelular(desafio.desafio, canal);
+  }
+
+  /** Entra a la demo sin registro (empresa ficticia solo para este visitante, que vence sola). */
+  iniciarDemo(): Observable<Sesion> {
+    return this.api.iniciarDemo().pipe(
+      tap((sesion) => {
+        this.desafio.set(null);
+        this.abrir(sesion);
+      }),
+    );
+  }
+
+  /**
+   * Reemplaza el token de acceso por el que devuelve la API al confirmar la identidad para una acción crítica
+   * (lleva la marca de reautenticación por unos minutos). La sesión y la empresa no cambian.
+   */
+  reemplazarToken(accessToken: string, expiraEl: string): void {
+    this.sesion.update((sesion) => (sesion ? { ...sesion, accessToken, expiraEl } : sesion));
+  }
+
+  /** Olvida el segundo paso pendiente (venció, se agotaron los intentos o se volvió al inicio de sesión). */
+  descartarSegundoFactor(): void {
+    this.desafio.set(null);
   }
 
   /** Al arrancar la app: recupera la sesión si la hay. Nunca falla. */

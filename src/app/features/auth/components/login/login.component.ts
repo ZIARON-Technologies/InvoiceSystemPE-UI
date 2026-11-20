@@ -8,7 +8,6 @@ import {
   guardarPreferencia,
   leerPreferencia,
 } from '../../../../core/services/ui/storage';
-import { AuthApi } from '../../../../core/services/auth/auth.api';
 import { CODIGOS_ERROR, codigoDeError, mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
@@ -19,7 +18,7 @@ const CLAVE_CORREO = 'isp-correo';
  * Inicio de sesión (/auth/login). Errores en lenguaje claro: credenciales, bloqueo por intentos (423),
  * demasiadas peticiones (429) o sin conexión con el servidor. Si la cuenta tiene verificación en dos pasos, la
  * contraseña correcta lleva a /auth/two-factor (todavía sin sesión). Si la cuenta debe confirmar su correo, ofrece
- * hacerlo con un código. En ambientes de prueba con la demo habilitada, ofrece "Probar sin registrarme".
+ * hacerlo con un código.
  */
 @Component({
   selector: 'app-login',
@@ -32,7 +31,6 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
-  private readonly authApi = inject(AuthApi);
 
   /** Por qué se llegó aquí (cerró sesión o la sesión venció). Se muestra una sola vez. */
   protected readonly motivo = signal<MotivoSalida | null>(this.auth.tomarMotivoSalida());
@@ -44,17 +42,6 @@ export class LoginComponent {
   protected readonly error = signal<string | null>(null);
   /** La cuenta existe y la contraseña era correcta, pero falta confirmar el correo. */
   protected readonly sinConfirmar = signal(false);
-  /** Horas que dura la demo, o null si no está disponible. */
-  protected readonly horasDemo = signal<number | null>(null);
-  protected readonly entrandoDemo = signal(false);
-
-  constructor() {
-    this.authApi.estadoDemo().subscribe({
-      next: (demo) => this.horasDemo.set(demo.habilitada ? demo.horasVigencia : null),
-      error: () => this.horasDemo.set(null),
-    });
-  }
-
   private readonly correoRecordado = leerPreferencia(CLAVE_CORREO) ?? '';
 
   protected readonly form = this.fb.nonNullable.group({
@@ -104,19 +91,4 @@ export class LoginComponent {
     });
   }
 
-  /** Entra a la demo sin registro (empresa ficticia, solo para este visitante). No se confirma: es como iniciar sesión. */
-  protected probarDemo(): void {
-    if (this.entrandoDemo()) {
-      return;
-    }
-    this.entrandoDemo.set(true);
-    this.error.set(null);
-    this.auth.iniciarDemo().subscribe({
-      next: () => void this.router.navigateByUrl('/inicio'),
-      error: (error: unknown) => {
-        this.entrandoDemo.set(false);
-        this.error.set(mensajeDeError(error, 'No pudimos abrir la demo. Intenta de nuevo.'));
-      },
-    });
-  }
 }

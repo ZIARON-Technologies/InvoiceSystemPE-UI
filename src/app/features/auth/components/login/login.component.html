@@ -109,28 +109,6 @@
   </button>
 </form>
 
-@if (horasDemo(); as horas) {
-  <div class="flex flex-col gap-2 border-t border-line pt-4">
-    <button
-      type="button"
-      class="ui-btn ui-btn-ghost w-full"
-      [disabled]="entrandoDemo()"
-      (click)="probarDemo()"
-    >
-      @if (entrandoDemo()) {
-        <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-      } @else {
-        <app-icon name="zap" [size]="18" />
-      }
-      Probar sin registrarme
-    </button>
-    <p class="m-0 text-center text-xs text-dim">
-      Una empresa de ejemplo solo para ti, en ambiente de pruebas de SUNAT. Se borra a las
-      {{ horas }} horas.
-    </p>
-  </div>
-}
-
 <p class="m-0 text-center text-muted">
   ¿Aún no tienes cuenta?
   <a [routerLink]="rutas.registro" class="ui-link">Crea tu cuenta</a>

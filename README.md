@@ -30,7 +30,8 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Etapa 5 | Panel, reportes, alertas, catálogo de planes y configuración guiada cerrados en código; validación integral diferida |
 | Confirmación de correo y recuperación | Hecho en local: por enlace o por código de 6 dígitos (`/auth/confirm-email`, también desde el inicio de sesión si la cuenta debe confirmar su correo y desde el centro de seguridad). La entrega real llega con el proveedor de correo (Etapa 7) |
 | MFA y centro de seguridad opcional | Hecho en local: activar con QR (Microsoft/Google Authenticator), códigos de recuperación (copiar/descargar), segundo paso al iniciar sesión (`/auth/two-factor`, con código al celular de respaldo si está verificado), regenerar y desactivar; verificar el celular; "Actividad reciente" en Mi perfil. Pendiente: validación con la API y autenticadores reales, y el proveedor de mensajes al celular |
-| Etapa 6 (cierre funcional) | Hecho en local: "Confirma que eres tú" antes de acciones críticas (ventana global que repite la acción), restablecer acceso (contraseña temporal nueva) y quitar acceso conservando el historial, enviar comprobante por correo, demo sin registro ("Probar sin registrarme" y aviso en el panel) y avisos al consultar el RUC (error o baja/no habido) |
+| Etapa 6 (cierre funcional) | Hecho en local: "Confirma que eres tú" antes de acciones críticas (ventana global que repite la acción), restablecer acceso (contraseña temporal nueva) y quitar acceso conservando el historial, enviar comprobante por correo y avisos al consultar el RUC (error o baja/no habido) |
+| Etapa 7 (cierre funcional) | Hecho en local: enlace temporal para compartir comprobantes por WhatsApp, vista pública y PDF sin sesión, landing de producto y orientación inicial. Proveedor real de correo, SMS, Azure y publicación siguen diferidos. |
 
 ## Requisitos
 

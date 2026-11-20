@@ -183,10 +183,6 @@ correo + "Enviarme un código" y luego el campo del código. Desde el inicio de 
 correo, el error sale en ámbar con el botón "Confirmar mi correo con un código" (el correo viaja en el estado de la
 navegación, nunca en la URL).
 
-Demo: si la API la tiene habilitada, el inicio de sesión muestra al final, separado por una línea, "Probar sin
-registrarme" (botón ghost con rayo) y una nota de que la empresa de ejemplo se borra sola. Dentro, el panel muestra
-un aviso cian arriba del título: "Estás en la demo…", con la fecha en que se borra y el enlace "Crea tu cuenta".
-
 Recuperar contraseña (`/auth/recovery`): correo y "¿Cómo quieres recuperarla?" (enlace o código de 6 dígitos). Con
 código, la misma tarjeta pasa a código + contraseña nueva (con `.ui-reglas`) + repetir, y se confirma antes de
 guardar.

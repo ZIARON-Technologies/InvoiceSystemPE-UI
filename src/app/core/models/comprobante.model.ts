@@ -55,6 +55,24 @@ export interface ComprobanteResumen {
   proximoIntento: string | null;
 }
 
+/** Enlace temporal creado para compartir un comprobante aceptado. */
+export interface EnlaceCompartidoComprobante {
+  id: number;
+  urlDocumento: string;
+  urlWhatsApp: string;
+  expiraEl: string;
+}
+
+/** Datos mínimos que se muestran públicamente con un enlace temporal válido. */
+export interface ComprobanteCompartidoPublico {
+  tipoComprobante: string;
+  serieNumero: string;
+  fechaEmision: string;
+  moneda: string;
+  total: number;
+  expiraEl: string;
+}
+
 export interface ItemDetalle {
   orden: number;
   codigo: string | null;

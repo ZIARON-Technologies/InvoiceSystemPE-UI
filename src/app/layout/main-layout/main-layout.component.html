@@ -7,21 +7,6 @@
   <app-header />
 
   <main class="app-main" id="contenido">
-    @if (demoExpira(); as expira) {
-      <!-- Demo sin registro: empresa ficticia, ambiente de pruebas de SUNAT, se borra sola. -->
-      <div class="ui-alert is-info mb-4" role="status">
-        <app-icon name="zap" [size]="17" />
-        <span
-          ><strong>Estás en la demo.</strong> Es una empresa de ejemplo en el ambiente de pruebas de
-          SUNAT: lo que emitas no tiene validez. Se borra el {{ expira | date: 'dd/MM/yyyy' }} a las
-          {{ expira | date: 'HH:mm' }}.
-          <a class="ui-link" [routerLink]="rutaRegistro" (click)="salirDeDemo($event)"
-            >Crea tu cuenta</a
-          >
-          para trabajar con tu empresa.</span
-        >
-      </div>
-    }
     <!-- Título de la página y breadcrumb: salen del menú (core/config/menu.config.ts) -->
     <div class="app-content-header">
       <h1 class="app-page-title">{{ page.pageTitle() }}</h1>

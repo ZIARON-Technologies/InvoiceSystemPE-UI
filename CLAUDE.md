@@ -146,12 +146,10 @@ externo que manipule el DOM).
 - **Acciones críticas (reautenticación):** si la API responde 403 `reautenticacion-requerida`, `authInterceptor` abre
   la ventana global "Confirma que eres tú" (`ReautenticacionService` + `<app-reautenticacion>` en `App`, con
   `@defer`), reemplaza el token (`AuthService.reemplazarToken`) y repite la llamada; si se cancela, la llamada falla
-  con su mensaje. Las pantallas no hacen nada especial. 403 `no-disponible-en-demo`: la acción no aplica en la demo.
+  con su mensaje. Las pantallas no hacen nada especial.
 - **Enlaces de correo:** el token llega como `#token=…`; leerlo siempre con `tokenDelFragmento()` (`core/utils/enlaces.ts`).
 - **Confirmar con código:** `<app-verificar-contacto tipo="correo|celular">` (centro de seguridad). Escribir el código
   no se confirma con otra ventana (es una verificación, como el segundo paso).
-- **Demo:** `AuthService.iniciarDemo()` y `demoExpira()`; el layout muestra el aviso. La demo se ofrece solo si
-  `GET api/auth/demo` dice que está habilitada.
 - **Estado entre pantallas sin URL:** `routerLink` con `[state]` (p. ej. "Nuevo cliente" desde el panel abre
   el formulario) y `history.state` al llegar.
 
@@ -165,8 +163,13 @@ externo que manipule el DOM).
   y con Microsoft/Google Authenticator.
 - **Etapa 6 cerrada en lo funcional (19 nov 2026):** confirmar el correo con código, celular de respaldo (verificar y
   pedir código en el segundo paso), actividad reciente, reautenticación global, restablecer y quitar acceso, enviar
-  comprobante por correo, demo y avisos de la consulta de RUC. Falta la validación contra la API real; el envío real de
+  comprobante por correo y avisos de la consulta de RUC. Falta la validación contra la API real; el envío real de
   correos es la Etapa 7 y los mensajes al celular dependen del proveedor.
+- **Etapa 7 cerrada en lo funcional:** desde el detalle de un comprobante aceptado se crea un enlace temporal,
+  copiable, revocable y listo para WhatsApp. `/comprobantes-compartidos/:token` es público, no usa el layout ni
+  requiere sesión, y solo muestra el mínimo necesario para descargar el PDF. La landing está en
+  `/facturacion-electronica`. El proveedor real de correo/SMS, Azure, publicación y pruebas integrales siguen
+  diferidos.
 - Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): la selección de productos
   está implementada en código (Etapa 4); queda la validación integral.
 - **Etapa 3 cerrada en código e integrada en `develop`** (PR #3): notas, anulación, resúmenes/bajas y PDF. La

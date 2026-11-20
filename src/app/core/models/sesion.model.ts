@@ -22,8 +22,6 @@ export interface Usuario {
   correoConfirmado: boolean;
   /** Entró con una contraseña temporal: debe cambiarla antes de seguir. */
   debeCambiarClave: boolean;
-  /** Solo en la demo sin registro: cuándo vence (UTC). */
-  demoExpira?: string | null;
 }
 
 export interface Credenciales {

@@ -14,6 +14,7 @@ import { TIPO_DOCUMENTO_CORTO } from '../../../../core/models/cliente.model';
 import {
   AFECTACIONES_IGV,
   ComprobanteDetalle,
+  EnlaceCompartidoComprobante,
   NOMBRE_TIPO_COMPROBANTE,
   mensajeResultado,
   vistaEstado,
@@ -59,6 +60,9 @@ export class ComprobanteDetalleComponent {
   protected readonly correoDestino = signal('');
   protected readonly enviandoCorreo = signal(false);
   protected readonly errorCorreo = signal<string | null>(null);
+  protected readonly creandoEnlace = signal(false);
+  protected readonly enlaceCompartido = signal<EnlaceCompartidoComprobante | null>(null);
+  protected readonly modalEnlaceAbierto = signal(false);
   protected readonly nombreTipo = computed(
     () => NOMBRE_TIPO_COMPROBANTE[this.comprobante().tipoDocumento] ?? 'Comprobante',
   );
@@ -240,6 +244,74 @@ export class ComprobanteDetalleComponent {
           errores['correo'] ?? mensajeDeError(error, 'No pudimos enviar el correo.'),
         );
       },
+    });
+  }
+
+  /** Crea un enlace temporal del comprobante aceptado tras confirmarlo con la persona usuaria. */
+  protected async crearEnlaceCompartido(): Promise<void> {
+    if (this.creandoEnlace()) {
+      return;
+    }
+    const c = this.comprobante();
+    if (
+      !(await this.confirm.preguntar({
+        titulo: '¿Crear enlace para compartir?',
+        mensaje: `Cualquier persona con el enlace podrá descargar el PDF de ${this.nombreTipo().toLowerCase()} ${c.serieNumero} hasta su vencimiento.`,
+        aceptar: 'Sí, crear enlace',
+      }))
+    ) {
+      return;
+    }
+    this.creandoEnlace.set(true);
+    this.api.crearEnlaceCompartido(c.idPublico).subscribe({
+      next: (enlace) => {
+        this.creandoEnlace.set(false);
+        this.enlaceCompartido.set(enlace);
+        this.modalEnlaceAbierto.set(true);
+      },
+      error: (error: unknown) => {
+        this.creandoEnlace.set(false);
+        this.toast.mostrar(mensajeDeError(error, 'No pudimos crear el enlace para compartir.'), 'err');
+      },
+    });
+  }
+
+  /** Copia el enlace temporal para compartirlo por el canal que prefiera la persona usuaria. */
+  protected copiarEnlace(): void {
+    const enlace = this.enlaceCompartido();
+    if (!enlace) {
+      return;
+    }
+    navigator.clipboard?.writeText(enlace.urlDocumento).then(
+      () => this.toast.mostrar('Enlace copiado.', 'ok'),
+      () => this.toast.mostrar('No pudimos copiarlo. Selecciónalo y cópialo manualmente.', 'info'),
+    );
+  }
+
+  /** Revoca el enlace mostrado y elimina el acceso público al PDF. */
+  protected async revocarEnlace(): Promise<void> {
+    const enlace = this.enlaceCompartido();
+    if (!enlace) {
+      return;
+    }
+    if (
+      !(await this.confirm.preguntar({
+        titulo: '¿Revocar enlace compartido?',
+        mensaje: 'El enlace dejará de funcionar de inmediato y no podrá recuperarse.',
+        aceptar: 'Sí, revocar enlace',
+        peligro: true,
+      }))
+    ) {
+      return;
+    }
+    this.api.revocarEnlaceCompartido(this.comprobante().idPublico, enlace.id).subscribe({
+      next: () => {
+        this.modalEnlaceAbierto.set(false);
+        this.enlaceCompartido.set(null);
+        this.toast.mostrar('El enlace compartido fue revocado.', 'ok');
+      },
+      error: (error: unknown) =>
+        this.toast.mostrar(mensajeDeError(error, 'No pudimos revocar el enlace.'), 'err'),
     });
   }
 }

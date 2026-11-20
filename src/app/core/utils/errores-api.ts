@@ -29,8 +29,6 @@ export const CODIGOS_ERROR = {
   correoSinConfirmar: 'correo-sin-confirmar',
   /** Acción crítica: hay que volver a escribir la contraseña (y el código si tiene dos pasos). */
   reautenticacionRequerida: 'reautenticacion-requerida',
-  /** La acción no está disponible en la demo sin registro. */
-  noDisponibleEnDemo: 'no-disponible-en-demo',
 } as const;
 
 /** Código del error de la API (extensión `codigo` del ProblemDetails), o null. */

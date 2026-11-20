@@ -163,6 +163,17 @@
         <app-icon name="mail" [size]="16" />Enviar por correo
       </button>
     }
+    @if (c.estado === 'Aceptado' || c.estado === 'AceptadoConObservaciones') {
+      <button
+        type="button"
+        class="ui-btn ui-btn-ghost max-sm:flex-1"
+        [disabled]="creandoEnlace()"
+        (click)="crearEnlaceCompartido()"
+      >
+        <app-icon [name]="creandoEnlace() ? 'loader-circle' : 'send'" [size]="16" [class.ui-spin]="creandoEnlace()" />
+        {{ creandoEnlace() ? 'Creando enlace…' : 'Compartir' }}
+      </button>
+    }
     @if (c.tieneXml) {
       <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="descargar('xml')">
         <app-icon name="download" [size]="16" />XML
@@ -217,6 +228,23 @@
     >
       <app-icon name="ban" [size]="16" />{{ anulando() ? 'Solicitando…' : 'Solicitar anulación' }}
     </button>
+  </div>
+</app-modal>
+
+<app-modal [(abierto)]="modalEnlaceAbierto" titulo="Compartir comprobante" ancho="sm">
+  @if (enlaceCompartido(); as enlace) {
+    <p class="m-0 text-sm text-muted">
+      Este enlace permite descargar el PDF hasta el {{ enlace.expiraEl | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
+    </p>
+    <label class="ui-label mt-4" for="enlace-compartido">Enlace temporal</label>
+    <input id="enlace-compartido" class="ui-input mt-1 w-full font-mono text-xs" [value]="enlace.urlDocumento" readonly />
+  }
+  <div pie class="flex flex-wrap justify-end gap-2">
+    <button type="button" class="ui-btn ui-btn-danger" (click)="revocarEnlace()"><app-icon name="ban" [size]="16" />Revocar</button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="copiarEnlace()"><app-icon name="copy" [size]="16" />Copiar</button>
+    @if (enlaceCompartido(); as enlace) {
+      <a class="ui-btn ui-btn-primary" [href]="enlace.urlWhatsApp" target="_blank" rel="noopener"><app-icon name="send" [size]="16" />WhatsApp</a>
+    }
   </div>
 </app-modal>
 

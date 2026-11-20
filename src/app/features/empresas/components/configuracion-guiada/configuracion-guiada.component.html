@@ -103,6 +103,11 @@
       subtitulo="Recomendado, no obligatorio: activa la verificación en dos pasos para que nadie más pueda emitir con tu cuenta."
     />
 
+    <div class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      <div class="min-w-0 flex-1"><strong class="block">Guía rápida para empezar</strong><span class="text-sm text-muted">Registra tus datos, prepara series y certificado, y emite solo cuando SUNAT acepte el comprobante.</span></div>
+      <a routerLink="/ventas/emitir" class="ui-btn ui-btn-ghost">Ver cómo emitir</a>
+    </div>
+
     @if (listoParaEmitir()) {
       <div class="ui-alert is-ok">
         <app-icon name="circle-check" [size]="18" /><span

@@ -21,7 +21,6 @@ export const API = {
     reenviarConfirmacionCodigo: `${base}auth/reenviar-confirmacion/codigo`,
     confirmarCorreoCodigo: `${base}auth/confirmar-correo/codigo`,
     segundoFactorTelefono: `${base}auth/segundo-factor/telefono`,
-    demo: `${base}auth/demo`,
   },
   perfil: `${base}perfil`,
   perfilSeguridad: {
@@ -50,6 +49,7 @@ export const API = {
   series: `${base}series`,
   seriesTiposDocumento: `${base}series/tipos-documento`,
   comprobantes: `${base}comprobantes`,
+  comprobantesPublicos: `${base}publico/comprobantes`,
   lotes: `${base}lotes`,
   apiKeys: `${base}configuracion/api-keys`,
   plan: `${base}configuracion/plan`,

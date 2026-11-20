@@ -17,6 +17,22 @@ import { MainLayoutComponent } from './layout/main-layout/main-layout.component'
  */
 export const routes: Routes = [
   {
+    path: 'facturacion-electronica',
+    loadComponent: () =>
+      import('./features/publico/components/landing-facturacion/landing-facturacion.component').then(
+        (m) => m.LandingFacturacionComponent,
+      ),
+    data: { title: 'InvoiceSystem · Facturación electrónica' },
+  },
+  {
+    path: 'comprobantes-compartidos/:token',
+    loadComponent: () =>
+      import('./features/ventas/components/comprobante-compartido/comprobante-compartido.component').then(
+        (m) => m.ComprobanteCompartidoComponent,
+      ),
+    data: { title: 'Comprobante electrónico compartido' },
+  },
+  {
     // Pantallas sin sesión: /auth/login, /auth/register, /auth/recovery
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),

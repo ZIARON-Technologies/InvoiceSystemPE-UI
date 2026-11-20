@@ -11,12 +11,6 @@ import {
 } from '../../models/sesion.model';
 import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
 
-/** Disponibilidad de la demo sin registro. */
-export interface EstadoDemo {
-  habilitada: boolean;
-  horasVigencia: number;
-}
-
 /**
  * Llamadas a la API de autenticación. El access token vive solo en memoria (AuthService); el refresh
  * token viaja en una cookie HttpOnly que el navegador envía solo a /api/auth.
@@ -45,16 +39,6 @@ export class AuthApi {
     return this.http
       .post(API.auth.segundoFactorTelefono, { desafio, canal })
       .pipe(map(() => undefined));
-  }
-
-  /** Si la demo sin registro está disponible (solo en ambientes de prueba). */
-  estadoDemo(): Observable<EstadoDemo> {
-    return this.http.get<EstadoDemo>(API.auth.demo);
-  }
-
-  /** Entra a la demo: crea una empresa ficticia solo para este visitante y abre su sesión. */
-  iniciarDemo(): Observable<Sesion> {
-    return this.http.post<Sesion>(API.auth.demo, null);
   }
 
   /** Recupera la sesión con la cookie (al recargar la página o cuando vence el access token). */

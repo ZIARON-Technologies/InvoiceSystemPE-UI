@@ -91,8 +91,6 @@ export class AuthService {
   /** Permisos del perfil del usuario en la empresa activa (vacío sin empresa). */
   readonly permisos = computed(() => new Set(this.sesion()?.empresa?.permisos ?? []));
   /** Entró con una contraseña temporal: solo puede cambiarla. */
-  /** Sesión de la demo sin registro: cuándo vence (UTC), o null si es una cuenta normal. */
-  readonly demoExpira = computed(() => this.sesion()?.usuario.demoExpira ?? null);
   readonly debeCambiarClave = computed(() => this.sesion()?.usuario.debeCambiarClave ?? false);
   /** Empresas a las que tiene acceso el usuario. */
   readonly totalEmpresas = computed(() => this.sesion()?.totalEmpresas ?? 0);
@@ -183,16 +181,6 @@ export class AuthService {
       throw new Error('No hay un inicio de sesión pendiente de verificación.');
     }
     return this.api.codigoAlCelular(desafio.desafio, canal);
-  }
-
-  /** Entra a la demo sin registro (empresa ficticia solo para este visitante, que vence sola). */
-  iniciarDemo(): Observable<Sesion> {
-    return this.api.iniciarDemo().pipe(
-      tap((sesion) => {
-        this.desafio.set(null);
-        this.abrir(sesion);
-      }),
-    );
   }
 
   /**

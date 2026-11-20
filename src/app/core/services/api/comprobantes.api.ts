@@ -6,8 +6,10 @@ import { API } from '../../config/api.config';
 import { Pagina } from '../../models/cliente.model';
 import {
   ComprobanteDetalle,
+  ComprobanteCompartidoPublico,
   ComprobanteResumen,
   DatosEmision,
+  EnlaceCompartidoComprobante,
   FiltroComprobantes,
   SolicitudAnulacion,
 } from '../../models/comprobante.model';
@@ -48,6 +50,32 @@ export class ComprobantesApi {
     return this.http
       .post<{ destino: string }>(`${API.comprobantes}/${idPublico}/enviar-correo`, { correo })
       .pipe(map((r) => r.destino));
+  }
+
+  /** Crea un enlace temporal, revocable y listo para compartir por WhatsApp. */
+  crearEnlaceCompartido(idPublico: string): Observable<EnlaceCompartidoComprobante> {
+    return this.http.post<EnlaceCompartidoComprobante>(
+      `${API.comprobantes}/${idPublico}/enlaces-compartidos`,
+      null,
+    );
+  }
+
+  /** Revoca el enlace temporal para que deje de dar acceso al comprobante. */
+  revocarEnlaceCompartido(idPublico: string, enlaceId: number): Observable<void> {
+    return this.http.delete<void>(`${API.comprobantes}/${idPublico}/enlaces-compartidos/${enlaceId}`);
+  }
+
+  /** Consulta pública: no necesita sesión ni transmite datos del usuario. */
+  obtenerCompartido(token: string): Observable<ComprobanteCompartidoPublico> {
+    return this.http.get<ComprobanteCompartidoPublico>(`${API.comprobantesPublicos}/${token}`);
+  }
+
+  /** PDF público, limitado por un token temporal válido. */
+  descargarPdfCompartido(token: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${API.comprobantesPublicos}/${token}/pdf`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 
   reenviar(idPublico: string): Observable<ComprobanteDetalle> {

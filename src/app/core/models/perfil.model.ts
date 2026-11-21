@@ -2,7 +2,8 @@
 export interface PerfilUsuario {
   idPublico: string;
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   telefono: string | null;
   correoConfirmado: boolean;
@@ -12,7 +13,8 @@ export interface PerfilUsuario {
 
 export interface DatosPerfil {
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   telefono: string | null;
 }
 

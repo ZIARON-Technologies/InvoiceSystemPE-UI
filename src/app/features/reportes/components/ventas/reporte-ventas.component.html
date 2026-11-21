@@ -27,6 +27,28 @@
           exportando() ? 'Descargando…' : 'Descargar Excel (CSV)'
         }}
       </button>
+      <button
+        class="ui-btn ui-btn-ghost"
+        type="button"
+        [disabled]="!reporte() || !!descargando()"
+        (click)="exportarSire()"
+      >
+        <app-icon name="file-spreadsheet" [size]="17" />{{
+          descargando() === 'sire' ? 'Exportando…' : 'Exportar SIRE (mes)'
+        }}
+      </button>
+      <button
+        class="ui-btn ui-btn-ghost"
+        type="button"
+        [disabled]="!reporte() || !!descargando()"
+        (click)="descargarDocumentos()"
+      >
+        <app-icon
+          [name]="descargando() === 'zip' ? 'loader-circle' : 'archive'"
+          [size]="17"
+          [class.ui-spin]="descargando() === 'zip'"
+        />{{ descargando() === 'zip' ? 'Preparando ZIP…' : 'XML, CDR y PDF (ZIP)' }}
+      </button>
     </form>
   </section>
   @if (error(); as mensaje) {

@@ -1,0 +1,758 @@
+@if (resultado(); as r) {
+  <!-- Resultado de la emisión -->
+  <section class="ui-card mx-auto max-w-3xl">
+    <div class="flex items-start gap-3 border-b border-line p-[1.15rem]" role="status">
+      <span
+        class="grid size-10 shrink-0 place-items-center rounded-full"
+        [class]="r.errorEnvio ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok'"
+      >
+        <app-icon [name]="r.errorEnvio ? 'triangle-alert' : 'truck'" [size]="22" />
+      </span>
+      <div class="min-w-0">
+        @if (r.errorEnvio) {
+          <h2 class="m-0 text-lg font-semibold">Guía registrada, falta enviarla</h2>
+          <p class="m-0 text-[0.9rem] text-muted">
+            {{ r.errorEnvio }} Cuando lo resuelvas, envíala desde aquí o desde «Guías emitidas».
+          </p>
+        } @else {
+          <h2 class="m-0 text-lg font-semibold">¡Guía emitida!</h2>
+          <p class="m-0 text-[0.9rem] text-muted">Descarga el PDF para que acompañe al traslado.</p>
+        }
+      </div>
+    </div>
+    <div class="p-[1.15rem]">
+      <app-guia-remision-detalle [guia]="r.guia" (actualizada)="actualizarResultado($event)" />
+    </div>
+    <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
+      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="nueva()">
+        <app-icon name="truck" [size]="17" />Emitir otra guía
+      </button>
+      <a class="ui-btn ui-btn-ghost max-sm:w-full" routerLink="/ventas/guias">Ver guías emitidas</a>
+    </div>
+  </section>
+} @else {
+  <form
+    class="ui-compact grid items-start gap-4 lg:grid-cols-2"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="emitir()"
+    (keydown.control.enter)="emitir()"
+    (keydown.meta.enter)="emitir()"
+  >
+    <!-- Columna izquierda: guía, traslado, partes y recorrido -->
+    <div class="flex flex-col gap-4">
+      <section class="ui-card flex flex-col gap-4 p-[1.15rem]">
+        @if (empresa(); as e) {
+          <p class="m-0 flex items-center gap-1.5 text-xs text-muted">
+            <app-icon name="building-2" [size]="14" />
+            <span class="min-w-0"
+              >Emites como <strong class="text-text">{{ e.razonSocial }}</strong> · RUC
+              {{ e.ruc }}</span
+            >
+          </p>
+        }
+        <div
+          class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="radiogroup"
+          aria-label="Tipo de guía"
+        >
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="esRemitente()"
+            [class.ui-btn-ghost]="!esRemitente()"
+            [attr.aria-checked]="esRemitente()"
+            (click)="cambiarTipo('Remitente')"
+          >
+            Remitente
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!esRemitente()"
+            [class.ui-btn-ghost]="esRemitente()"
+            [attr.aria-checked]="!esRemitente()"
+            (click)="cambiarTipo('Transportista')"
+          >
+            Transportista
+          </button>
+        </div>
+        <p class="m-0 -mt-2 text-xs text-dim">
+          @if (esRemitente()) {
+            La emite quien envía los bienes (venta, compra, traslado entre locales…).
+          } @else {
+            La emite la empresa de transporte que lleva los bienes de otro.
+          }
+        </p>
+
+        @if (!cargandoSeries() && seriesDelTipo().length === 0) {
+          <div class="ui-alert is-warn" role="alert">
+            <app-icon name="triangle-alert" [size]="17" />
+            <span
+              >Aún no tienes una serie para la {{ nombreTipo().toLowerCase() }}. Crea una que
+              empiece con {{ letraSerie() }} (por ejemplo, {{ letraSerie() }}001) en
+              <a class="ui-link" routerLink="/configuracion/series">Series y numeración</a>.</span
+            >
+          </div>
+        }
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="ui-field">
+            <label class="ui-label" for="guia-serie">Serie</label>
+            <select
+              id="guia-serie"
+              class="ui-select"
+              formControlName="serie"
+              [class.is-invalid]="error('serie')"
+            >
+              @for (s of seriesDelTipo(); track s.codigo) {
+                <option [value]="s.codigo">{{ s.codigo }}</option>
+              }
+            </select>
+            @if (error('serie'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="guia-numero">Número</label>
+            <input
+              id="guia-numero"
+              class="ui-input font-mono"
+              readonly
+              tabindex="-1"
+              [value]="siguiente()"
+              placeholder="—"
+            />
+            <span class="text-[0.7rem] text-dim">Lo asigna el sistema al emitir.</span>
+          </div>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="guia-fecha">Inicio del traslado</label>
+          <app-date-picker
+            inputId="guia-fecha"
+            formControlName="fechaInicioTraslado"
+            [minDate]="hoy"
+            [clearable]="false"
+            [invalid]="!!error('fechaInicioTraslado')"
+            [errorMessages]="mensajesFecha"
+          />
+          @if (error('fechaInicioTraslado'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          }
+        </div>
+
+        @if (esRemitente()) {
+          <div class="ui-field">
+            <label class="ui-label" for="guia-motivo">Motivo del traslado</label>
+            <select
+              id="guia-motivo"
+              class="ui-select"
+              formControlName="motivoTraslado"
+              [class.is-invalid]="error('motivoTraslado')"
+            >
+              @for (m of motivos(); track m.codigo) {
+                <option [value]="m.codigo">{{ m.descripcion }}</option>
+              }
+            </select>
+            @if (error('motivoTraslado'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          @if (conDescripcionMotivo()) {
+            <div class="ui-field">
+              <label class="ui-label" for="guia-motivo-desc">Describe el motivo</label>
+              <input
+                id="guia-motivo-desc"
+                class="ui-input"
+                maxlength="100"
+                formControlName="descripcionMotivo"
+                [class.is-invalid]="error('descripcionMotivo')"
+              />
+              @if (error('descripcionMotivo'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          }
+          <div class="flex flex-col gap-1.5">
+            <span class="ui-label" id="guia-modalidad">Transporte</span>
+            <div
+              class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+              role="radiogroup"
+              aria-labelledby="guia-modalidad"
+            >
+              @for (m of modalidades(); track m.codigo) {
+                @let elegido = form.controls.modalidadTransporte.value === m.codigo;
+                <button
+                  type="button"
+                  role="radio"
+                  class="ui-btn ui-btn-sm"
+                  [class.ui-btn-primary]="elegido"
+                  [class.ui-btn-ghost]="!elegido"
+                  [attr.aria-checked]="elegido"
+                  (click)="cambiarModalidad(m.codigo)"
+                >
+                  {{ m.codigo === publico ? 'Público' : 'Privado' }}
+                </button>
+              }
+            </div>
+            <span class="text-[0.7rem] text-dim">
+              @if (form.controls.vehiculoM1L.value) {
+                En auto o moto no se piden vehículo, conductor ni transportista.
+              } @else if (form.controls.modalidadTransporte.value === publico) {
+                Lo lleva una empresa de transporte (se pide su RUC).
+              } @else {
+                Lo llevas con tu propio vehículo y conductor.
+              }
+            </span>
+            @if (error('modalidadTransporte'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+            <label class="ui-check mt-1">
+              <input type="checkbox" formControlName="vehiculoM1L" />
+              Se traslada en auto o moto (vehículo M1 o L)
+            </label>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            <span class="ui-label" id="guia-pagador">¿Quién paga el flete?</span>
+            <div
+              class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+              role="radiogroup"
+              aria-labelledby="guia-pagador"
+            >
+              @for (p of ['Remitente', 'Tercero']; track p) {
+                @let elegido = form.controls.pagadorFlete.value === p;
+                <button
+                  type="button"
+                  role="radio"
+                  class="ui-btn ui-btn-sm"
+                  [class.ui-btn-primary]="elegido"
+                  [class.ui-btn-ghost]="!elegido"
+                  [attr.aria-checked]="elegido"
+                  (click)="cambiarPagador($any(p))"
+                >
+                  {{ p === 'Remitente' ? 'El remitente' : 'Un tercero' }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="guia-mtc">Registro MTC de tu empresa (opcional)</label>
+            <input
+              id="guia-mtc"
+              class="ui-input font-mono uppercase"
+              maxlength="20"
+              formControlName="registroMtc"
+              [class.is-invalid]="error('registroMtc')"
+            />
+            @if (error('registroMtc'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+        }
+      </section>
+
+      @if (destinatarioEsEmpresa()) {
+        <div class="ui-alert is-info" role="status">
+          <app-icon name="info" [size]="17" />
+          <span
+            >Con este motivo el destinatario es tu propia empresa: no hace falta indicarlo.</span
+          >
+        </div>
+      }
+      @for (parte of partes(); track parte) {
+        <ng-container *ngTemplateOutlet="parteTpl; context: { $implicit: parte }" />
+      }
+
+      <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
+        <h2 class="m-0 text-sm font-semibold">Recorrido</h2>
+        @for (punto of ['partida', 'llegada']; track punto) {
+          <div class="ui-field" [formGroupName]="punto">
+            <label class="ui-label" [for]="'guia-' + punto">{{
+              punto === 'partida' ? 'Punto de partida' : 'Punto de llegada'
+            }}</label>
+            <input
+              class="ui-input"
+              formControlName="direccion"
+              [id]="'guia-' + punto"
+              [placeholder]="
+                punto === 'partida'
+                  ? 'Dirección desde donde salen los bienes'
+                  : 'Dirección a donde llegan los bienes'
+              "
+              [class.is-invalid]="error(punto + '.direccion')"
+            />
+            @if (error(punto + '.direccion'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+            <app-ubigeo-select
+              formControlName="ubigeo"
+              [inputId]="'guia-ubigeo-' + punto"
+              [inicial]="punto === 'partida' ? ubigeoPartidaInicial() : null"
+              [invalido]="!!error(punto + '.ubigeo')"
+            />
+            @if (error(punto + '.ubigeo'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+            @if (conEstablecimientos()) {
+              <label class="ui-label mt-1.5" [for]="'guia-establecimiento-' + punto"
+                >Código de establecimiento SUNAT</label
+              >
+              <input
+                class="ui-input font-mono sm:max-w-40"
+                inputmode="numeric"
+                maxlength="4"
+                placeholder="0000"
+                formControlName="codigoEstablecimiento"
+                [id]="'guia-establecimiento-' + punto"
+                [class.is-invalid]="error(punto + '.codigoEstablecimiento')"
+              />
+              @if (error(punto + '.codigoEstablecimiento'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              } @else {
+                <span class="text-[0.7rem] text-dim"
+                  >El de tu ficha RUC: 0000 es el domicilio fiscal.</span
+                >
+              }
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- Columna derecha: transporte, documentos, bienes y peso -->
+    <div class="flex flex-col gap-4">
+      @if (conTransportista()) {
+        <section class="ui-card flex flex-col gap-3 p-[1.15rem]" formGroupName="transportista">
+          <h2 class="m-0 text-sm font-semibold">Transportista</h2>
+          <div class="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <div class="ui-field">
+              <label class="ui-label" for="guia-transp-ruc">RUC</label>
+              <div class="ui-input-wrap">
+                <app-icon
+                  [name]="buscando() === 'transportista' ? 'loader-circle' : 'search'"
+                  [size]="17"
+                  [class.ui-spin]="buscando() === 'transportista'"
+                />
+                <input
+                  id="guia-transp-ruc"
+                  class="ui-input"
+                  inputmode="numeric"
+                  maxlength="11"
+                  formControlName="ruc"
+                  [class.is-invalid]="error('transportista.ruc')"
+                  (keydown.enter)="$event.preventDefault(); buscarTransportista()"
+                  (blur)="buscarTransportista()"
+                />
+              </div>
+              @if (error('transportista.ruc'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="guia-transp-nombre">Razón social</label>
+              <input
+                id="guia-transp-nombre"
+                class="ui-input"
+                formControlName="razonSocial"
+                [class.is-invalid]="error('transportista.razonSocial')"
+              />
+              @if (error('transportista.razonSocial'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="guia-transp-mtc">Registro MTC (opcional)</label>
+            <input
+              id="guia-transp-mtc"
+              class="ui-input font-mono uppercase sm:max-w-60"
+              maxlength="20"
+              formControlName="registroMtc"
+              [class.is-invalid]="error('transportista.registroMtc')"
+            />
+            @if (error('transportista.registroMtc'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (conVehiculo()) {
+        <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
+          <h2 class="m-0 text-sm font-semibold">Vehículo y conductor</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="ui-field">
+              <label class="ui-label" for="guia-placa">Placa</label>
+              <input
+                id="guia-placa"
+                class="ui-input font-mono uppercase"
+                maxlength="10"
+                placeholder="ABC123"
+                formControlName="vehiculoPlaca"
+                [class.is-invalid]="error('vehiculoPlaca')"
+              />
+              @if (error('vehiculoPlaca'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+            <div class="ui-field" formGroupName="conductor">
+              <label class="ui-label" for="guia-licencia">Licencia de conducir</label>
+              <input
+                id="guia-licencia"
+                class="ui-input font-mono uppercase"
+                maxlength="10"
+                placeholder="Q12345678"
+                formControlName="licencia"
+                [class.is-invalid]="error('conductor.licencia')"
+              />
+              @if (error('conductor.licencia'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]" formGroupName="conductor">
+            <div class="ui-field">
+              <label class="ui-label" for="guia-cond-tipo">Documento</label>
+              <select id="guia-cond-tipo" class="ui-select" formControlName="tipoDocumento">
+                @for (t of documentosConductor; track t.codigo) {
+                  <option [value]="t.codigo">{{ t.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="guia-cond-doc">Número</label>
+              <input
+                id="guia-cond-doc"
+                class="ui-input"
+                maxlength="15"
+                formControlName="numeroDocumento"
+                [class.is-invalid]="error('conductor.numeroDocumento')"
+              />
+              @if (error('conductor.numeroDocumento'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2" formGroupName="conductor">
+            <div class="ui-field">
+              <label class="ui-label" for="guia-cond-nombres">Nombres del conductor</label>
+              <input
+                id="guia-cond-nombres"
+                class="ui-input"
+                formControlName="nombres"
+                [class.is-invalid]="error('conductor.nombres')"
+              />
+              @if (error('conductor.nombres'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="guia-cond-apellidos">Apellidos del conductor</label>
+              <input
+                id="guia-cond-apellidos"
+                class="ui-input"
+                formControlName="apellidos"
+                [class.is-invalid]="error('conductor.apellidos')"
+              />
+              @if (error('conductor.apellidos'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="m-0 text-sm font-semibold">Documentos relacionados</h2>
+          <button
+            type="button"
+            class="ui-btn ui-btn-ghost ui-btn-sm"
+            [disabled]="documentos.length >= maximoDocumentos"
+            (click)="agregarDocumento()"
+          >
+            <app-icon name="plus" [size]="15" />Agregar
+          </button>
+        </div>
+        @if (documentos.length === 0) {
+          <p class="m-0 text-xs text-dim">
+            Opcional: la factura o boleta de la venta, la guía del remitente u otro documento que
+            sustente el traslado.
+          </p>
+        }
+        <div formArrayName="documentos" class="flex flex-col gap-3">
+          @for (doc of documentos.controls; track doc; let i = $index) {
+            <div
+              class="grid gap-2 rounded-lg border border-line p-2.5 sm:grid-cols-[minmax(0,1fr)_9rem_auto]"
+              [formGroupName]="i"
+            >
+              <div class="ui-field sm:col-span-3">
+                <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-tipo'">Tipo</label>
+                <select
+                  class="ui-select"
+                  formControlName="tipoDocumento"
+                  [id]="'guia-doc-' + i + '-tipo'"
+                  [class.is-invalid]="error('documentos.' + i + '.tipoDocumento')"
+                >
+                  @for (t of tiposDocumentoRelacionado(); track t.codigo) {
+                    <option [value]="t.codigo">{{ t.descripcion }}</option>
+                  }
+                </select>
+                @if (error('documentos.' + i + '.tipoDocumento'); as e) {
+                  <p class="ui-field-error">{{ e }}</p>
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-numero'"
+                  >Serie y número</label
+                >
+                <input
+                  class="ui-input font-mono uppercase"
+                  maxlength="100"
+                  placeholder="F001-123"
+                  formControlName="numero"
+                  [id]="'guia-doc-' + i + '-numero'"
+                  [class.is-invalid]="error('documentos.' + i + '.numero')"
+                />
+                @if (error('documentos.' + i + '.numero'); as e) {
+                  <p class="ui-field-error">{{ e }}</p>
+                }
+              </div>
+              <div class="ui-field">
+                @if (documentoConRuc(i)) {
+                  <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-ruc'"
+                    >RUC del emisor</label
+                  >
+                  <input
+                    class="ui-input"
+                    inputmode="numeric"
+                    maxlength="11"
+                    placeholder="RUC del emisor"
+                    formControlName="rucEmisor"
+                    [id]="'guia-doc-' + i + '-ruc'"
+                    [class.is-invalid]="error('documentos.' + i + '.rucEmisor')"
+                  />
+                  @if (error('documentos.' + i + '.rucEmisor'); as e) {
+                    <p class="ui-field-error">{{ e }}</p>
+                  }
+                }
+              </div>
+              <button
+                type="button"
+                class="ui-icon-btn self-start"
+                [attr.aria-label]="'Quitar el documento ' + (i + 1)"
+                (click)="quitarDocumento(i)"
+              >
+                <app-icon name="trash-2" [size]="17" />
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="m-0 text-sm font-semibold">Bienes que se trasladan</h2>
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="agregarItem()">
+            <app-icon name="plus" [size]="15" />Agregar
+          </button>
+        </div>
+        @if (error('items'); as e) {
+          <p class="ui-field-error m-0">{{ e }}</p>
+        }
+        <div formArrayName="items" class="flex flex-col gap-3">
+          @for (item of items.controls; track item; let i = $index) {
+            <div
+              class="grid gap-2 rounded-lg border border-line p-2.5 sm:grid-cols-[minmax(0,1fr)_8rem_6rem_auto]"
+              [formGroupName]="i"
+            >
+              <div class="ui-field">
+                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-descripcion'"
+                  >Descripción</label
+                >
+                <input
+                  class="ui-input"
+                  placeholder="Descripción del bien"
+                  [id]="'guia-item-' + i + '-descripcion'"
+                  formControlName="descripcion"
+                  [class.is-invalid]="error('descripcion', i)"
+                />
+                <input
+                  class="ui-input mt-1.5 text-xs"
+                  placeholder="Código (opcional)"
+                  [attr.aria-label]="'Código del bien ' + (i + 1)"
+                  formControlName="codigo"
+                />
+              </div>
+              <div class="ui-field">
+                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-unidad'"
+                  >Unidad</label
+                >
+                <select
+                  class="ui-select"
+                  [id]="'guia-item-' + i + '-unidad'"
+                  formControlName="unidadMedida"
+                >
+                  @for (u of unidadesBien; track u.codigo) {
+                    <option [value]="u.codigo">{{ u.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ui-field">
+                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-cantidad'"
+                  >Cantidad</label
+                >
+                <input
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  [id]="'guia-item-' + i + '-cantidad'"
+                  formControlName="cantidad"
+                  [class.is-invalid]="error('cantidad', i)"
+                  (focus)="$any($event.target).select()"
+                  (blur)="formatear('cantidad', i)"
+                />
+              </div>
+              <button
+                type="button"
+                class="ui-icon-btn self-start"
+                [disabled]="items.length === 1"
+                [attr.aria-label]="'Quitar el bien ' + (i + 1)"
+                (click)="quitarItem(i)"
+              >
+                <app-icon name="trash-2" [size]="17" />
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="grid gap-3 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+          <div class="ui-field">
+            <label class="ui-label" for="guia-peso">Peso bruto total</label>
+            <input
+              id="guia-peso"
+              class="ui-input text-right"
+              inputmode="decimal"
+              placeholder="0.00"
+              formControlName="pesoBruto"
+              [class.is-invalid]="error('pesoBruto')"
+              (focus)="$any($event.target).select()"
+              (blur)="formatear('pesoBruto')"
+            />
+            @if (error('pesoBruto'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            } @else {
+              <span class="text-[0.7rem] text-dim"
+                >El peso de toda la carga, con empaques. No se calcula de las cantidades.</span
+              >
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="guia-unidad-peso">Unidad</label>
+            <select id="guia-unidad-peso" class="ui-select" formControlName="unidadPeso">
+              @for (u of unidadesPeso; track u.codigo) {
+                <option [value]="u.codigo">{{ u.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div class="ui-field">
+        <label class="ui-label" for="guia-observaciones">Observaciones (opcional)</label>
+        <input
+          id="guia-observaciones"
+          class="ui-input"
+          maxlength="250"
+          formControlName="observaciones"
+          [class.is-invalid]="error('observaciones')"
+        />
+        @if (error('observaciones'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+
+      @if (errorGeneral(); as mensaje) {
+        <div class="ui-alert is-err" role="alert">
+          <app-icon name="circle-alert" [size]="17" /><span>{{ mensaje }}</span>
+        </div>
+      }
+
+      <button
+        type="submit"
+        class="ui-btn ui-btn-primary ui-btn-lg w-full"
+        [disabled]="emitiendo() || seriesDelTipo().length === 0"
+      >
+        @if (emitiendo()) {
+          <app-icon name="loader-circle" [size]="18" class="ui-spin" />Emitiendo…
+        } @else {
+          <app-icon name="truck" [size]="18" />Emitir guía
+        }
+      </button>
+      <p class="m-0 -mt-2 text-center text-xs text-dim">Ctrl + Enter también emite.</p>
+    </div>
+  </form>
+}
+
+<!-- Persona o empresa de la guía (destinatario, proveedor, comprador, remitente o quien paga el flete) -->
+<ng-template #parteTpl let-parte>
+  <section class="ui-card flex flex-col gap-3 p-[1.15rem]" [formGroup]="grupo(parte)">
+    <h2 class="m-0 text-sm font-semibold">{{ tituloParte(parte) }}</h2>
+    <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <div class="ui-field">
+        <label class="ui-label" [for]="'guia-' + parte + '-tipo'">Documento</label>
+        <select class="ui-select" formControlName="tipoDocumento" [id]="'guia-' + parte + '-tipo'">
+          @for (t of tiposDocumento; track t.codigo) {
+            <option [value]="t.codigo">{{ t.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" [for]="'guia-' + parte + '-numero'">Número</label>
+        <div class="ui-input-wrap">
+          <app-icon
+            [name]="buscando() === parte ? 'loader-circle' : 'search'"
+            [size]="17"
+            [class.ui-spin]="buscando() === parte"
+          />
+          <input
+            class="ui-input"
+            autocomplete="off"
+            maxlength="15"
+            formControlName="numeroDocumento"
+            [id]="'guia-' + parte + '-numero'"
+            [class.is-invalid]="error(parte + '.numeroDocumento')"
+            (keydown.enter)="$event.preventDefault(); buscarParte(parte)"
+            (blur)="buscarParte(parte)"
+          />
+        </div>
+        @if (error(parte + '.numeroDocumento'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+    @if (avisoParte(parte); as aviso) {
+      <div class="ui-alert is-warn" role="status">
+        <app-icon name="triangle-alert" [size]="17" /><span>{{ aviso }}</span>
+      </div>
+    }
+    <div class="ui-field">
+      <label class="ui-label" [for]="'guia-' + parte + '-nombre'">{{
+        grupo(parte).controls['tipoDocumento'].value === '6' ? 'Razón social' : 'Nombre'
+      }}</label>
+      <input
+        class="ui-input"
+        formControlName="nombre"
+        [id]="'guia-' + parte + '-nombre'"
+        [class.is-invalid]="error(parte + '.nombre')"
+      />
+      @if (error(parte + '.nombre'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+  </section>
+</ng-template>

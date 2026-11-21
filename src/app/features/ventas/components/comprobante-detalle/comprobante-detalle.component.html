@@ -107,14 +107,39 @@
       <dt class="text-dim">Op. inafectas</dt>
       <dd class="text-right">{{ c.totalInafecto | currency: c.moneda : simbolo() }}</dd>
     }
+    @if (c.totalExportacion) {
+      <dt class="text-dim">Exportación</dt>
+      <dd class="text-right">{{ c.totalExportacion | currency: c.moneda : simbolo() }}</dd>
+    }
     <dt class="text-dim">IGV ({{ c.porcentajeIgv | number: '1.0-2' }}%)</dt>
     <dd class="text-right">{{ c.totalIgv | currency: c.moneda : simbolo() }}</dd>
+    @if (c.totalAnticipos) {
+      <dt class="text-dim">Precio de venta</dt>
+      <dd class="text-right">{{ c.totalPrecioVenta | currency: c.moneda : simbolo() }}</dd>
+      <dt class="text-dim">Anticipos</dt>
+      <dd class="text-right">−{{ c.totalAnticipos | currency: c.moneda : simbolo() }}</dd>
+    }
     <dt class="font-semibold">Total</dt>
     <dd class="text-right text-base font-semibold">
       {{ c.total | currency: c.moneda : simbolo() }}
     </dd>
+    @if (c.formaPago === 'Credito' && c.netoPendiente && c.netoPendiente < c.total) {
+      <dt class="text-dim">Neto pendiente</dt>
+      <dd class="text-right">{{ c.netoPendiente | currency: c.moneda : simbolo() }}</dd>
+    }
   </dl>
   <p class="m-0 text-right text-xs text-dim">Son: {{ c.montoEnLetras }}</p>
+
+  <!-- Operaciones de la factura: anticipo, exportación, detracción, percepción y retención -->
+  @if (operaciones().length > 0) {
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[0.84rem] text-muted">
+      @for (linea of operaciones(); track linea) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span>{{ linea }}</span>
+        </li>
+      }
+    </ul>
+  }
 
   @if (c.hash) {
     <p class="m-0 text-xs break-all text-dim">
@@ -170,7 +195,11 @@
         [disabled]="creandoEnlace()"
         (click)="crearEnlaceCompartido()"
       >
-        <app-icon [name]="creandoEnlace() ? 'loader-circle' : 'send'" [size]="16" [class.ui-spin]="creandoEnlace()" />
+        <app-icon
+          [name]="creandoEnlace() ? 'loader-circle' : 'send'"
+          [size]="16"
+          [class.ui-spin]="creandoEnlace()"
+        />
         {{ creandoEnlace() ? 'Creando enlace…' : 'Compartir' }}
       </button>
     }
@@ -234,16 +263,28 @@
 <app-modal [(abierto)]="modalEnlaceAbierto" titulo="Compartir comprobante" ancho="sm">
   @if (enlaceCompartido(); as enlace) {
     <p class="m-0 text-sm text-muted">
-      Este enlace permite descargar el PDF hasta el {{ enlace.expiraEl | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
+      Este enlace permite descargar el PDF hasta el
+      {{ enlace.expiraEl | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
     </p>
     <label class="ui-label mt-4" for="enlace-compartido">Enlace temporal</label>
-    <input id="enlace-compartido" class="ui-input mt-1 w-full font-mono text-xs" [value]="enlace.urlDocumento" readonly />
+    <input
+      id="enlace-compartido"
+      class="ui-input mt-1 w-full font-mono text-xs"
+      [value]="enlace.urlDocumento"
+      readonly
+    />
   }
   <div pie class="flex flex-wrap justify-end gap-2">
-    <button type="button" class="ui-btn ui-btn-danger" (click)="revocarEnlace()"><app-icon name="ban" [size]="16" />Revocar</button>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="copiarEnlace()"><app-icon name="copy" [size]="16" />Copiar</button>
+    <button type="button" class="ui-btn ui-btn-danger" (click)="revocarEnlace()">
+      <app-icon name="ban" [size]="16" />Revocar
+    </button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="copiarEnlace()">
+      <app-icon name="copy" [size]="16" />Copiar
+    </button>
     @if (enlaceCompartido(); as enlace) {
-      <a class="ui-btn ui-btn-primary" [href]="enlace.urlWhatsApp" target="_blank" rel="noopener"><app-icon name="send" [size]="16" />WhatsApp</a>
+      <a class="ui-btn ui-btn-primary" [href]="enlace.urlWhatsApp" target="_blank" rel="noopener"
+        ><app-icon name="send" [size]="16" />WhatsApp</a
+      >
     }
   </div>
 </app-modal>

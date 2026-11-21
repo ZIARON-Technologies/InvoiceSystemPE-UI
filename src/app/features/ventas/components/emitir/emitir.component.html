@@ -301,13 +301,175 @@
                 </button>
                 <span class="ml-auto text-[0.8rem] text-dim">
                   En cuotas: {{ sumaCuotas() | currency: 'PEN' : simbolo() }} de
-                  {{ totales().total | currency: 'PEN' : simbolo() }}
+                  {{ netoPendiente() | currency: 'PEN' : simbolo() }}
                 </span>
               </div>
               @if (errorCuotas(); as mensaje) {
                 <p class="ui-field-error">{{ mensaje }}</p>
               }
             </div>
+          }
+        </div>
+      }
+
+      <!-- Operación de la factura: exportación, detracción, percepción, retención y anticipo -->
+      @if (esFactura()) {
+        <div class="flex flex-col gap-3 border-t border-line pt-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-operacion">Tipo de operación</label>
+              <select
+                id="emitir-operacion"
+                class="ui-select"
+                formControlName="tipoOperacion"
+                (change)="alCambiarOperacion()"
+              >
+                @for (o of tiposOperacion; track o.codigo) {
+                  <option [value]="o.codigo">{{ o.nombre }}</option>
+                }
+              </select>
+            </div>
+            @if (!enSoles()) {
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-tipo-cambio">Tipo de cambio (S/ por US$)</label>
+                <input
+                  id="emitir-tipo-cambio"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="3.750"
+                  formControlName="tipoCambio"
+                  [class.is-invalid]="errorOperacion('tipoCambio')"
+                  (focus)="seleccionar($event)"
+                />
+                @if (errorOperacion('tipoCambio'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                }
+              </div>
+            }
+          </div>
+          @if (exportacion()) {
+            <p class="m-0 text-xs text-dim">
+              Exportación: los ítems van sin IGV y el cliente es del exterior (pasaporte, carné de
+              extranjería o documento de su país).
+            </p>
+          }
+
+          @if (conDetraccion()) {
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-codigo">Bien o servicio</label>
+                <select
+                  id="emitir-det-codigo"
+                  class="ui-select"
+                  formControlName="detraccionCodigo"
+                  [class.is-invalid]="errorOperacion('detraccionCodigo')"
+                >
+                  <option value="">Elige…</option>
+                  @for (b of bienesDetraccion(); track b.codigo) {
+                    <option [value]="b.codigo">{{ b.codigo }} · {{ b.descripcion }}</option>
+                  }
+                </select>
+                @if (errorOperacion('detraccionCodigo'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-porcentaje">%</label>
+                <input
+                  id="emitir-det-porcentaje"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="12"
+                  formControlName="detraccionPorcentaje"
+                  [class.is-invalid]="errorOperacion('detraccionPorcentaje')"
+                  (focus)="seleccionar($event)"
+                />
+              </div>
+            </div>
+            @if (errorOperacion('detraccionPorcentaje'); as mensaje) {
+              <p class="ui-field-error -mt-2">{{ mensaje }}</p>
+            }
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-cuenta">Cuenta de detracciones</label>
+                <input
+                  id="emitir-det-cuenta"
+                  class="ui-input font-mono"
+                  autocomplete="off"
+                  maxlength="30"
+                  placeholder="00-000-000000"
+                  formControlName="detraccionCuenta"
+                  [class.is-invalid]="errorOperacion('detraccionCuenta')"
+                />
+                @if (errorOperacion('detraccionCuenta'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                } @else {
+                  <span class="text-[0.7rem] text-dim"
+                    >Tu cuenta en el Banco de la Nación. Guárdala en «Datos de la empresa».</span
+                  >
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-medio">Medio de pago</label>
+                <select
+                  id="emitir-det-medio"
+                  class="ui-select"
+                  formControlName="detraccionMedioPago"
+                >
+                  @for (m of mediosPago(); track m.codigo) {
+                    <option [value]="m.codigo">{{ m.descripcion }}</option>
+                  } @empty {
+                    <option value="001">Depósito en cuenta</option>
+                  }
+                </select>
+              </div>
+            </div>
+            @if (montoDetraccion() !== null) {
+              <p class="m-0 text-[0.8rem] text-muted">
+                Detracción:
+                <strong class="text-text">{{ montoDetraccion() | currency: 'PEN' : 'S/ ' }}</strong>
+                (el cliente la deposita en tu cuenta del Banco de la Nación).
+              </p>
+            }
+          }
+
+          @if (conPercepcion()) {
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-percepcion">Régimen de percepción</label>
+              <select id="emitir-percepcion" class="ui-select" formControlName="percepcionCodigo">
+                @for (r of regimenesPercepcion; track r.codigo) {
+                  <option [value]="r.codigo">{{ r.nombre }}</option>
+                }
+              </select>
+              @if (montoPercepcion() !== null) {
+                <span class="text-[0.8rem] text-muted"
+                  >Percepción: {{ montoPercepcion() | currency: 'PEN' : 'S/ ' }} · Solo al
+                  contado.</span
+                >
+              }
+            </div>
+          }
+
+          @if (operacion() === '0101') {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="retencionIgv" />
+              El cliente es agente de retención (retiene el {{ tasaRetencion }} % del IGV)
+            </label>
+            @if (errorOperacion('retencionIgv'); as mensaje) {
+              <p class="ui-field-error -mt-2">{{ mensaje }}</p>
+            } @else if (conRetencion()) {
+              <span class="-mt-2 text-[0.8rem] text-muted"
+                >Retención: {{ montoRetencion() | currency: 'PEN' : simbolo() }}</span
+              >
+            }
+          }
+          @if (anticiposElegidos().length === 0) {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="esAnticipo" />
+              Es una factura por un anticipo recibido
+            </label>
           }
         </div>
       }
@@ -330,12 +492,18 @@
             si te pide la boleta a su nombre.
           </p>
         } @else {
-          <div [class]="esFactura() ? 'grid gap-3' : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'">
-            @if (!esFactura()) {
+          <div
+            [class]="
+              esFactura() && !exportacion()
+                ? 'grid gap-3'
+                : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'
+            "
+          >
+            @if (!esFactura() || exportacion()) {
               <div class="ui-field">
                 <label class="ui-label" for="emitir-cli-tipo">Documento</label>
                 <select id="emitir-cli-tipo" class="ui-select" formControlName="clienteTipo">
-                  @for (t of documentosBoleta; track t.codigo) {
+                  @for (t of documentosCliente(); track t.codigo) {
                     <option [value]="t.codigo">
                       {{ t.codigo === '4' ? 'C. ext.' : t.nombre }}
                     </option>
@@ -345,7 +513,7 @@
             }
             <div class="ui-field">
               <label class="ui-label" for="emitir-cli-num">
-                {{ esFactura() ? 'RUC del cliente' : 'Número' }}
+                {{ esFactura() && !exportacion() ? 'RUC del cliente' : 'Número' }}
               </label>
               <div class="ui-input-wrap">
                 <input
@@ -359,7 +527,7 @@
                       : 'text'
                   "
                   [class.is-invalid]="errorNumero()"
-                  [placeholder]="esFactura() ? '20123456789' : ''"
+                  [placeholder]="esFactura() && !exportacion() ? '20123456789' : ''"
                   (blur)="consultarDocumento()"
                 />
                 <span class="absolute top-1/2 right-2.5 -translate-y-1/2 text-dim">
@@ -446,6 +614,51 @@
           </div>
         }
       </div>
+
+      <!-- Anticipos del cliente que se descuentan en esta factura -->
+      @if (esFactura() && !esAnticipo() && !exportacion()) {
+        <div class="flex flex-col gap-2 border-t border-line pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Anticipos</h2>
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              [disabled]="buscandoAnticipos()"
+              (click)="buscarAnticipos()"
+            >
+              <app-icon
+                [name]="buscandoAnticipos() ? 'loader-circle' : 'search'"
+                [size]="15"
+                [class.ui-spin]="buscandoAnticipos()"
+              />Buscar anticipos del cliente
+            </button>
+          </div>
+          @if (anticiposDisponibles(); as lista) {
+            @for (a of lista; track a.idPublico) {
+              <label class="ui-check">
+                <input
+                  type="checkbox"
+                  [checked]="anticipoElegido(a.idPublico)"
+                  (change)="alternarAnticipo(a.idPublico)"
+                />
+                <span
+                  >{{ a.serieNumero }} ·
+                  {{ a.fechaEmision.slice(0, 10).split('-').reverse().join('/') }} ·
+                  {{ a.total | currency: 'PEN' : simbolo() }}</span
+                >
+              </label>
+            } @empty {
+              <p class="m-0 text-[0.84rem] text-dim">
+                Este cliente no tiene facturas de anticipo pendientes de descontar en esta moneda.
+              </p>
+            }
+          } @else {
+            <p class="m-0 text-[0.84rem] text-dim">
+              Si el cliente pagó un adelanto con una factura de anticipo, descuéntalo aquí.
+            </p>
+          }
+        </div>
+      }
     </section>
 
     <!-- Columna derecha: productos, total y emitir -->
@@ -538,7 +751,7 @@
           <div class="ui-field">
             <label class="ui-label md:sr-only" [for]="'item-igv-' + i">IGV</label>
             <select class="ui-select" formControlName="afectacion" [id]="'item-igv-' + i">
-              @for (a of afectaciones; track a.codigo) {
+              @for (a of afectacionesItem(); track a.codigo) {
                 <option [value]="a.codigo">{{ a.nombre }}</option>
               }
             </select>
@@ -580,11 +793,23 @@
           <dt class="text-dim">Subtotal</dt>
           <dd class="m-0 text-right">{{ totales().base | currency: 'PEN' : simbolo() }}</dd>
           <dt class="text-dim">IGV (18%)</dt>
-          <dd class="m-0 text-right">{{ totales().igv | currency: 'PEN' : simbolo() }}</dd>
+          <dd class="m-0 text-right">{{ igvAPagar() | currency: 'PEN' : simbolo() }}</dd>
+          @if (anticiposElegidos().length > 0) {
+            <dt class="text-dim">Precio de venta</dt>
+            <dd class="m-0 text-right">{{ totales().total | currency: 'PEN' : simbolo() }}</dd>
+            <dt class="text-dim">Anticipos</dt>
+            <dd class="m-0 text-right">
+              −{{ totales().total - totalAPagar() | currency: 'PEN' : simbolo() }}
+            </dd>
+          }
           <dt class="text-base font-semibold">Total</dt>
           <dd class="m-0 text-right text-base font-semibold">
-            {{ totales().total | currency: 'PEN' : simbolo() }}
+            {{ totalAPagar() | currency: 'PEN' : simbolo() }}
           </dd>
+          @if (esFactura() && alCredito() && netoPendiente() < totalAPagar()) {
+            <dt class="text-dim">Neto pendiente</dt>
+            <dd class="m-0 text-right">{{ netoPendiente() | currency: 'PEN' : simbolo() }}</dd>
+          }
         </dl>
 
         @if (errores().length > 0) {

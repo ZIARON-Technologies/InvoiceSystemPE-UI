@@ -150,6 +150,32 @@ externo que manipule el DOM).
 - **Enlaces de correo:** el token llega como `#token=…`; leerlo siempre con `tokenDelFragmento()` (`core/utils/enlaces.ts`).
 - **Confirmar con código:** `<app-verificar-contacto tipo="correo|celular">` (centro de seguridad). Escribir el código
   no se confirma con otra ventana (es una verificación, como el segundo paso).
+- **Guías de remisión (GRE):** contrato en `InvoiceSystemPE-API/docs/ETAPA-8-GRE-INTEGRACION.md`; no asumir rutas ni
+  campos fuera de él. Modelo en `core/models/guia-remision.model.ts` (`requiereTransportista`/`requiereVehiculo`
+  replican `ReglasGuiaRemision` de la API), servicio `GuiasRemisionApi`. Emitir = registrar y enviar en el mismo paso;
+  si el envío falla, la guía queda registrada y se envía desde `<app-guia-remision-detalle>`. Motivos y modalidades
+  vienen de los catálogos 20 y 18 de la API; el PDF lo genera la API (la UI solo lo descarga).
+- **Formulario de guía:** grupos anidados (`destinatario`, `partida`, `conductor`…) y reglas que dependen del tipo, el
+  motivo y la modalidad en `errorCondicional()`; las partes se pintan con un `ng-template` (`parteTpl`) y solo se
+  muestran las que pide el motivo (`partes()`). Los grupos que no aplican se envían en `null`.
+- **Operaciones de la factura (Emitir):** constantes en `comprobante.model.ts` (`TIPOS_OPERACION_FACTURA`,
+  `REGIMENES_PERCEPCION`, `esExportacion`). Al cambiar el tipo de operación, `alCambiarOperacion()` ajusta lo que
+  depende de él (ítems de exportación con afectación 40 y cliente del exterior; percepción solo al contado; detracción
+  carga los catálogos 54 y 59 y propone la cuenta de la empresa). Las vistas previas (detracción, percepción,
+  retención, anticipos, neto pendiente) son referenciales: el cálculo final lo hace la API. Las cuotas se proponen
+  por el neto pendiente.
+- **Errores de listas de la API:** llegan como `items[0].cantidad`; `aplicarErroresApi()` los traduce a
+  `items.0.cantidad`.
+- **Claves de idempotencia:** siempre con `nuevaClaveIdempotencia()` (`core/utils/claves.ts`), no con
+  `crypto.randomUUID()` directo: este último no existe en páginas sin HTTPS.
+- **Webhooks:** los eventos se listan desde la API (`GET api/webhooks/eventos`); el secreto se muestra una sola vez
+  (crear o regenerar) y cada webhook tiene su historial de entregas.
+- **Nombres de personas:** apellido paterno y materno en campos separados y obligatorios, como en el DNI;
+  en pantalla siempre con `nombreCompleto()` (`core/utils/texto.ts`), nunca concatenando a mano.
+- **CSP (`docs/SEGURIDAD.md`):** nada de `<script>` en línea, atributos `on*=` en el HTML, `eval`, ni recursos de
+  otros dominios (CDN, fuentes, QR, analítica): todo se empaqueta. El tema inicial va en `public/tema-inicial.js` y la
+  compilación de producción no incrusta el CSS crítico (`inlineCritical: false`). Cambio que lo requiera ⇒ actualizar
+  la CSP del documento y verificar en la compilación de producción que no haya violaciones.
 - **Estado entre pantallas sin URL:** `routerLink` con `[state]` (p. ej. "Nuevo cliente" desde el panel abre
   el formulario) y `history.state` al llegar.
 
@@ -165,6 +191,11 @@ externo que manipule el DOM).
   pedir código en el segundo paso), actividad reciente, reautenticación global, restablecer y quitar acceso, enviar
   comprobante por correo y avisos de la consulta de RUC. Falta la validación contra la API real; el envío real de
   correos es la Etapa 7 y los mensajes al celular dependen del proveedor.
+- **Etapa 8 cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026):** emitir guía (`/ventas/emitir-guia`) con todos
+  los datos de la GRE 2.0 y guías emitidas (`/ventas/guias`), webhooks (`/configuracion/webhooks`), ZIP de
+  XML/CDR/PDF y archivo SIRE (RVIE) en "Ventas por período", salir o desactivar la empresa, y en Emitir (factura):
+  tipo de operación, detracción, percepción, retención, tipo de cambio, factura de anticipo y anticipos a descontar.
+  Revisado contra la API en memoria; la validación con SUNAT y las pruebas integrales son la Etapa 9.
 - **Etapa 7 cerrada en lo funcional:** desde el detalle de un comprobante aceptado se crea un enlace temporal,
   copiable, revocable y listo para WhatsApp. `/comprobantes-compartidos/:token` es público, no usa el layout ni
   requiere sesión, y solo muestra el mínimo necesario para descargar el PDF. La landing está en

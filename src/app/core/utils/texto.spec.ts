@@ -1,10 +1,22 @@
-import { iniciales, resaltar } from './texto';
+import { iniciales, nombreCompleto, resaltar } from './texto';
 
 describe('texto', () => {
   it('saca las iniciales de las dos primeras palabras', () => {
     expect(iniciales('Pollería El Buen Sabor S.A.C.')).toBe('PE');
     expect(iniciales('  maría   quispe huamán')).toBe('MQ');
     expect(iniciales('Andina')).toBe('A');
+  });
+
+  it('arma el nombre completo sin espacios de más', () => {
+    expect(
+      nombreCompleto({ nombres: 'Wilmer', apellidoPaterno: 'Gómez', apellidoMaterno: 'Prado' }),
+    ).toBe('Wilmer Gómez Prado');
+    expect(
+      nombreCompleto({ nombres: 'Ana', apellidoPaterno: 'Torres', apellidoMaterno: null }),
+    ).toBe('Ana Torres');
+    expect(
+      nombreCompleto({ nombres: ' Ana ', apellidoPaterno: 'Torres', apellidoMaterno: '  ' }),
+    ).toBe('Ana Torres');
   });
 
   it('resalta la coincidencia sin distinguir tildes ni mayúsculas', () => {

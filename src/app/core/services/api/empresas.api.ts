@@ -37,6 +37,16 @@ export class EmpresasApi {
     return this.http.get<EmpresaDetalle>(API.empresaActual);
   }
 
+  /** Quita el acceso de quien inició sesión a la empresa activa (baja lógica; la API pide reautenticación). */
+  salirDeActual(): Observable<void> {
+    return this.http.post<void>(API.empresaSalir, null);
+  }
+
+  /** Desactiva la empresa activa para todos, sin borrar su información (solo la persona dueña de la cuenta). */
+  desactivarActual(): Observable<void> {
+    return this.http.post<void>(API.empresaDesactivar, null);
+  }
+
   consultarRuc(ruc: string): Observable<ConsultaRucEmpresa> {
     return this.http.get<ConsultaRucEmpresa>(API.empresaConsultarRuc, { params: { ruc } });
   }

@@ -76,5 +76,4 @@ export class MainLayoutComponent {
       void this.router.navigateByUrl('/inicio');
     }
   }
-
 }

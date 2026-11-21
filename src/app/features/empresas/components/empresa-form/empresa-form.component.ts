@@ -14,6 +14,7 @@ import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/util
 import { rucValido } from '../../../../core/utils/ruc';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
+import { EmpresaAccionesComponent } from '../empresa-acciones/empresa-acciones.component';
 
 type Campo = keyof DatosEmpresa;
 
@@ -49,7 +50,13 @@ function avisoEstadoRuc(
  */
 @Component({
   selector: 'app-empresa-form',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, UbigeoSelectComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    IconComponent,
+    UbigeoSelectComponent,
+    EmpresaAccionesComponent,
+  ],
   templateUrl: './empresa-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -94,6 +101,7 @@ export class EmpresaFormComponent implements OnInit {
     ubigeo: ['', Validators.required],
     correo: ['', [Validators.email, Validators.maxLength(254)]],
     telefono: ['', Validators.pattern(/^\+?[0-9 ()-]{6,20}$/)],
+    cuentaDetracciones: ['', Validators.pattern(/^\d[\d-]{4,29}$/)],
   });
 
   ngOnInit(): void {
@@ -189,6 +197,7 @@ export class EmpresaFormComponent implements OnInit {
       ubigeo: v.ubigeo,
       correo: textoONull(v.correo),
       telefono: textoONull(v.telefono),
+      cuentaDetracciones: textoONull(v.cuentaDetracciones),
     };
 
     const registrar = this.modo() === 'registrar';
@@ -270,6 +279,7 @@ export class EmpresaFormComponent implements OnInit {
       ubigeo: empresa.ubigeo,
       correo: empresa.correo ?? '',
       telefono: empresa.telefono ?? '',
+      cuentaDetracciones: empresa.cuentaDetracciones ?? '',
     });
     this.enviado.set(false);
     this.cargando.set(false);
@@ -297,4 +307,7 @@ const MENSAJES: Record<Campo, Record<string, string>> = {
     maxlength: 'Máximo 254 caracteres.',
   },
   telefono: { pattern: 'Escribe solo números (puede empezar con +).' },
+  cuentaDetracciones: {
+    pattern: 'Escribe la cuenta del Banco de la Nación: solo números y guiones.',
+  },
 };

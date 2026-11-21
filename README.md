@@ -31,6 +31,7 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Confirmación de correo y recuperación | Hecho en local: por enlace o por código de 6 dígitos (`/auth/confirm-email`, también desde el inicio de sesión si la cuenta debe confirmar su correo y desde el centro de seguridad). La entrega real llega con el proveedor de correo (Etapa 7) |
 | MFA y centro de seguridad opcional | Hecho en local: activar con QR (Microsoft/Google Authenticator), códigos de recuperación (copiar/descargar), segundo paso al iniciar sesión (`/auth/two-factor`, con código al celular de respaldo si está verificado), regenerar y desactivar; verificar el celular; "Actividad reciente" en Mi perfil. Pendiente: validación con la API y autenticadores reales, y el proveedor de mensajes al celular |
 | Etapa 6 (cierre funcional) | Hecho en local: "Confirma que eres tú" antes de acciones críticas (ventana global que repite la acción), restablecer acceso (contraseña temporal nueva) y quitar acceso conservando el historial, enviar comprobante por correo y avisos al consultar el RUC (error o baja/no habido) |
+| Etapa 8 (cerrada en lo funcional) | Guías de remisión remitente y transportista con todos los datos de la GRE 2.0 (emitir, lista, detalle, enviar a SUNAT, PDF A4/ticket, XML y CDR), webhooks con historial, descarga ZIP de XML/CDR/PDF, archivo SIRE (RVIE) del mes, salir o desactivar la empresa, y en la factura: exportación, detracción, percepción, retención y anticipos. Las pruebas integrales y la validación con SUNAT son la Etapa 9 |
 | Etapa 7 (cierre funcional) | Hecho en local: enlace temporal para compartir comprobantes por WhatsApp, vista pública y PDF sin sesión, landing de producto y orientación inicial. Proveedor real de correo, SMS, Azure y publicación siguen diferidos. |
 
 ## Requisitos
@@ -95,6 +96,7 @@ src/app/
 src/environments/           → URL de la API (/api/) y versión
 proxy.conf.json             → en desarrollo, /api → https://localhost:7176
 docs/DISENO.md              → paleta, tokens, layout, responsive y clases de estilo
+docs/SEGURIDAD.md           → CSP y cabeceras para publicar, y reglas de seguridad del frontend
 tools/generar-iconos.mjs    → genera el set de iconos usados
 ```
 

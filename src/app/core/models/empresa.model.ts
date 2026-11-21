@@ -8,6 +8,8 @@ export interface DatosEmpresa {
   ubigeo: string;
   correo: string | null;
   telefono: string | null;
+  /** Cuenta de detracciones del Banco de la Nación (opcional; se propone al emitir con detracción). */
+  cuentaDetracciones?: string | null;
 }
 
 export interface EmpresaDetalle {
@@ -25,6 +27,7 @@ export interface EmpresaDetalle {
   telefono: string | null;
   ambiente: 'Beta' | 'Produccion';
   configuracionCompleta: boolean;
+  cuentaDetracciones?: string | null;
 }
 
 export interface ConsultaRucEmpresa {

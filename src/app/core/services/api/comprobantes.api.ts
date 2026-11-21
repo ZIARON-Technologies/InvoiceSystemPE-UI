@@ -5,6 +5,7 @@ import { Observable, map } from 'rxjs';
 import { API } from '../../config/api.config';
 import { Pagina } from '../../models/cliente.model';
 import {
+  AnticipoDisponible,
   ComprobanteDetalle,
   ComprobanteCompartidoPublico,
   ComprobanteResumen,
@@ -22,6 +23,16 @@ export class ComprobantesApi {
   /** Emite y envía a SUNAT. Puede tardar unos segundos: espera la respuesta de SUNAT. */
   emitir(datos: DatosEmision): Observable<ComprobanteDetalle> {
     return this.http.post<ComprobanteDetalle>(API.comprobantes, datos);
+  }
+
+  /** Facturas de anticipo aceptadas del cliente, en la moneda indicada, que todavía no se descontaron. */
+  anticiposDisponibles(
+    clienteNumeroDocumento: string,
+    moneda: string,
+  ): Observable<AnticipoDisponible[]> {
+    return this.http.get<AnticipoDisponible[]>(`${API.comprobantes}/anticipos`, {
+      params: { clienteNumeroDocumento, moneda },
+    });
   }
 
   buscar(filtro: FiltroComprobantes): Observable<Pagina<ComprobanteResumen>> {
@@ -62,7 +73,9 @@ export class ComprobantesApi {
 
   /** Revoca el enlace temporal para que deje de dar acceso al comprobante. */
   revocarEnlaceCompartido(idPublico: string, enlaceId: number): Observable<void> {
-    return this.http.delete<void>(`${API.comprobantes}/${idPublico}/enlaces-compartidos/${enlaceId}`);
+    return this.http.delete<void>(
+      `${API.comprobantes}/${idPublico}/enlaces-compartidos/${enlaceId}`,
+    );
   }
 
   /** Consulta pública: no necesita sesión ni transmite datos del usuario. */
@@ -97,6 +110,15 @@ export class ComprobantesApi {
   descargarPdf(idPublico: string, formato: 'A4' | 'Ticket'): Observable<HttpResponse<Blob>> {
     return this.http.get(`${API.comprobantes}/${idPublico}/pdf`, {
       params: { formato },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  /** ZIP con los XML, CDR y PDF disponibles de un período (hasta 12 meses). */
+  descargaMasiva(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.descargasMasivas, {
+      params: { desde, hasta },
       responseType: 'blob',
       observe: 'response',
     });

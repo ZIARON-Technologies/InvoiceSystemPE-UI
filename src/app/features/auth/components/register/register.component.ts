@@ -14,7 +14,14 @@ import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-
 import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-type Campo = 'nombres' | 'apellidos' | 'correo' | 'clave' | 'confirmacion' | 'acepta';
+type Campo =
+  | 'nombres'
+  | 'apellidoPaterno'
+  | 'apellidoMaterno'
+  | 'correo'
+  | 'clave'
+  | 'confirmacion'
+  | 'acepta';
 
 /** La contraseña cumple las reglas de la API (8 caracteres, una letra y un número). */
 function reglasClave(control: AbstractControl<string>): ValidationErrors | null {
@@ -29,7 +36,7 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './register.component.html',
-  host: { class: 'auth-card' },
+  host: { class: 'auth-card auth-card-ancha' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterComponent {
@@ -53,7 +60,8 @@ export class RegisterComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     nombres: ['', [Validators.required, Validators.maxLength(80)]],
-    apellidos: ['', [Validators.required, Validators.maxLength(80)]],
+    apellidoPaterno: ['', [Validators.required, Validators.maxLength(80)]],
+    apellidoMaterno: ['', [Validators.required, Validators.maxLength(80)]],
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     clave: ['', [Validators.required, reglasClave]],
     confirmacion: ['', Validators.required],
@@ -87,22 +95,22 @@ export class RegisterComponent {
     switch (campo) {
       case 'nombres':
         return control.hasError('required') ? 'Escribe tus nombres.' : 'Máximo 80 caracteres.';
-      case 'apellidos':
-        return control.hasError('required') ? 'Escribe tus apellidos.' : 'Máximo 80 caracteres.';
+      case 'apellidoPaterno':
+        return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
+      case 'apellidoMaterno':
+        return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
       case 'correo':
         return control.hasError('required')
           ? 'Escribe tu correo.'
-          : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe';
+          : 'Revisa el correo. Ejemplo: nombre@empresa.pe';
       case 'clave':
-        return control.hasError('required')
-          ? 'Crea una contraseña.'
-          : 'La contraseña aún no cumple las reglas de abajo.';
+        return control.hasError('required') ? 'Crea una contraseña.' : 'Aún no cumple las reglas.';
       case 'confirmacion':
         return control.hasError('required')
-          ? 'Vuelve a escribir la contraseña.'
+          ? 'Repite la contraseña.'
           : 'Las contraseñas no coinciden.';
       case 'acepta':
-        return 'Para crear la cuenta debes aceptar los términos.';
+        return 'Acepta los términos para continuar.';
     }
   }
 
@@ -123,12 +131,13 @@ export class RegisterComponent {
     if (this.form.invalid || this.noCoincide() || this.enviando()) {
       return;
     }
-    const { nombres, apellidos, correo, clave } = this.form.getRawValue();
+    const { nombres, apellidoPaterno, apellidoMaterno, correo, clave } = this.form.getRawValue();
     this.enviando.set(true);
     this.auth
       .registrar({
         nombres: nombres.trim(),
-        apellidos: apellidos.trim(),
+        apellidoPaterno: apellidoPaterno.trim(),
+        apellidoMaterno: apellidoMaterno.trim(),
         correo: correo.trim(),
         clave,
       })

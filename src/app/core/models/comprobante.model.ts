@@ -23,6 +23,8 @@ export const NOMBRE_TIPO_COMPROBANTE: Record<string, string> = {
   '03': 'Boleta electrónica',
   '07': 'Nota de crédito electrónica',
   '08': 'Nota de débito electrónica',
+  '09': 'Guía de remisión remitente electrónica',
+  '31': 'Guía de remisión transportista electrónica',
 };
 
 /** Tipo de afectación al IGV (catálogo 07) que se ofrece al emitir. */
@@ -125,6 +127,98 @@ export interface ComprobanteDetalle {
   tieneXml: boolean;
   tieneCdr: boolean;
   items: ItemDetalle[];
+  /** Catálogo 51 (0101 venta interna, 0200/0201 exportación, 1001 detracción, 2001 percepción). */
+  tipoOperacion?: string;
+  tipoCambio?: number | null;
+  totalExportacion?: number;
+  /** La factura documenta un anticipo recibido. */
+  esAnticipo?: boolean;
+  /** Precio de venta antes de descontar los anticipos. */
+  totalPrecioVenta?: number;
+  totalAnticipos?: number;
+  anticipos?: AnticipoDetalle[];
+  detraccion?: DetraccionDetalle | null;
+  percepcion?: PercepcionDetalle | null;
+  retencion?: RetencionDetalle | null;
+  /** Lo que el cliente paga al crédito: total menos detracción y retención. */
+  netoPendiente?: number;
+}
+
+/** Anticipo descontado en una factura. */
+export interface AnticipoDetalle {
+  serieNumero: string;
+  fechaPago: string;
+  total: number;
+}
+
+/** Detracción (SPOT): el monto va en soles a la cuenta del Banco de la Nación. */
+export interface DetraccionDetalle {
+  codigo: string;
+  porcentaje: number;
+  monto: number;
+  cuenta: string;
+  medioPago: string;
+}
+
+/** Percepción del IGV (en soles). */
+export interface PercepcionDetalle {
+  codigo: string;
+  porcentaje: number;
+  base: number;
+  monto: number;
+  total: number;
+}
+
+/** Retención del IGV (3 %), en la moneda de la factura. */
+export interface RetencionDetalle {
+  porcentaje: number;
+  base: number;
+  monto: number;
+}
+
+/** Factura de anticipo aceptada que todavía se puede descontar (`GET api/comprobantes/anticipos`). */
+export interface AnticipoDisponible {
+  idPublico: string;
+  serieNumero: string;
+  fechaEmision: string;
+  moneda: string;
+  total: number;
+  /** Valor de venta sin impuestos. */
+  valorVenta: number;
+}
+
+/** Tipos de operación que admite la factura (catálogo 51). */
+export const OPERACION_VENTA_INTERNA = '0101';
+export const OPERACION_EXPORTACION_BIENES = '0200';
+export const OPERACION_EXPORTACION_SERVICIOS = '0201';
+export const OPERACION_DETRACCION = '1001';
+export const OPERACION_PERCEPCION = '2001';
+
+export const TIPOS_OPERACION_FACTURA = [
+  { codigo: OPERACION_VENTA_INTERNA, nombre: 'Venta interna' },
+  { codigo: OPERACION_DETRACCION, nombre: 'Sujeta a detracción' },
+  { codigo: OPERACION_PERCEPCION, nombre: 'Sujeta a percepción' },
+  { codigo: OPERACION_EXPORTACION_BIENES, nombre: 'Exportación de bienes' },
+  { codigo: OPERACION_EXPORTACION_SERVICIOS, nombre: 'Exportación de servicios' },
+];
+
+/** Regímenes de percepción (catálogo 53) y su tasa. */
+export const REGIMENES_PERCEPCION = [
+  { codigo: '51', nombre: 'Venta interna (2 %)', tasa: 2 },
+  { codigo: '52', nombre: 'Adquisición de combustible (1 %)', tasa: 1 },
+  { codigo: '53', nombre: 'Agente de percepción, tasa especial (0,5 %)', tasa: 0.5 },
+];
+
+/** Tasa de la retención del IGV. */
+export const TASA_RETENCION = 3;
+/** La retención solo aplica a operaciones de más de S/ 700. */
+export const MINIMO_RETENCION_SOLES = 700;
+
+export function esExportacion(tipoOperacion: string | null | undefined): boolean {
+  return (
+    tipoOperacion === OPERACION_EXPORTACION_BIENES ||
+    tipoOperacion === OPERACION_EXPORTACION_SERVICIOS
+  );
 }
 
 /** Ítem tal como se envía al emitir. El precio unitario es con IGV. */
@@ -172,6 +266,25 @@ export interface DatosEmision {
   cuotas: Cuota[] | null;
   claveIdempotencia: string;
   nota?: DatosNota | null;
+  /** Catálogo 51; null = venta interna. Solo factura. */
+  tipoOperacion?: string | null;
+  /** Soles por unidad de la moneda (hasta 3 decimales), si la moneda no es PEN. */
+  tipoCambio?: number | null;
+  detraccion?: DatosDetraccion | null;
+  percepcion?: { codigo: string } | null;
+  retencionIgv?: boolean;
+  esAnticipo?: boolean;
+  /** `idPublico` de las facturas de anticipo que se descuentan. */
+  anticipos?: string[] | null;
+}
+
+/** Detracción al emitir: bien o servicio (catálogo 54), porcentaje, cuenta y medio de pago (catálogo 59). */
+export interface DatosDetraccion {
+  codigo: string;
+  porcentaje: number;
+  /** Vacía: la cuenta de detracciones registrada en los datos de la empresa. */
+  cuenta: string | null;
+  medioPago: string | null;
 }
 
 /** Documento de origen y motivo SUNAT de una nota electrónica. */

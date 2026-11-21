@@ -29,7 +29,8 @@ const sesion = (token: string, activa: EmpresaSesion | null = null, totalEmpresa
   usuario: {
     idPublico: 'u1',
     nombres: 'Wilmer',
-    apellidos: 'Gómez',
+    apellidoPaterno: 'Gómez',
+    apellidoMaterno: 'Prado',
     correo: 'w@e.pe',
     correoConfirmado: false,
     debeCambiarClave: false,

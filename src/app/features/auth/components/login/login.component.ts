@@ -90,5 +90,4 @@ export class LoginComponent {
       state: { correo: this.form.controls.correo.value.trim() },
     });
   }
-
 }

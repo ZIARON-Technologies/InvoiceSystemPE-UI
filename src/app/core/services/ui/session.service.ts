@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 
-import { iniciales } from '../../utils/texto';
+import { iniciales, nombreCompleto } from '../../utils/texto';
 import { AuthService } from '../auth/auth.service';
 
 /**
@@ -20,7 +20,7 @@ export class SessionService {
   readonly nombres = computed(() => this.usuario()?.nombres ?? '');
   readonly nombreCompleto = computed(() => {
     const usuario = this.usuario();
-    return usuario ? `${usuario.nombres} ${usuario.apellidos}` : '';
+    return usuario ? nombreCompleto(usuario) : '';
   });
   readonly iniciales = computed(() => iniciales(this.nombreCompleto()));
   readonly inicialesEmpresa = computed(() => iniciales(this.empresaActiva()?.razonSocial ?? ''));

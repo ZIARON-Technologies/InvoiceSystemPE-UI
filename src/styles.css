@@ -2637,6 +2637,49 @@ body {
   max-width: 25rem;
 }
 
+/* Formulario con más campos (crear cuenta): usa el ancho de la mitad derecha y acomoda los campos en
+   columnas para que entre sin scroll en laptops de 768 px de alto, incluso con los mensajes de error. */
+.auth-card-ancha {
+  gap: 1rem;
+  max-width: 37rem;
+}
+
+.auth-form-ancho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .auth-form-ancho {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .auth-form-ancho > * {
+    grid-column: span 6;
+  }
+
+  .auth-form-ancho > .auth-col-apellido,
+  .auth-form-ancho > .auth-col-mitad {
+    grid-column: span 3;
+  }
+}
+
+/* Con espacio suficiente, nombres y apellidos van en una sola fila */
+@media (min-width: 768px) {
+  .auth-form-ancho > .auth-col-nombres,
+  .auth-form-ancho > .auth-col-apellido {
+    grid-column: span 2;
+  }
+}
+
+/* Entre 1024 y 1279 px el formulario ancho toma más de la mitad (el panel de marca se angosta) */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .auth-page:has(.auth-card-ancha) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
 .auth-title {
   margin: 0;
   font-family: var(--font-display);
@@ -2649,6 +2692,19 @@ body {
 .auth-subtitle {
   margin: 0.4rem 0 0;
   color: var(--muted);
+}
+
+/* En pantallas bajas (laptops de 768 px o menos) el formulario necesita el alto */
+@media (max-height: 820px) {
+  .auth-body {
+    padding: 1rem 0;
+  }
+}
+
+@media (max-height: 640px) {
+  .auth-body {
+    padding: 0.25rem 0;
+  }
 }
 
 .auth-foot {

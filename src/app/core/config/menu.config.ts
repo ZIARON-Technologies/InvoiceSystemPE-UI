@@ -57,6 +57,25 @@ export const MENU: MenuItem[] = [
         ],
       },
       {
+        id: 'guias-remision',
+        label: 'Guías de remisión',
+        icon: 'truck',
+        children: [
+          {
+            id: 'guia-nueva',
+            label: 'Emitir guía',
+            route: '/ventas/emitir-guia',
+            permiso: PERMISOS.comprobantesEmitir,
+          },
+          {
+            id: 'guias',
+            label: 'Guías emitidas',
+            route: '/ventas/guias',
+            permiso: PERMISOS.comprobantesVer,
+          },
+        ],
+      },
+      {
         id: 'resumenes',
         label: 'Resúmenes y bajas',
         icon: 'archive',
@@ -140,6 +159,13 @@ export const MENU: MenuItem[] = [
         route: '/configuracion/api-keys',
         permiso: PERMISOS.empresaEditar,
         requiereApi: true,
+      },
+      {
+        id: 'webhooks',
+        label: 'Webhooks',
+        icon: 'webhook',
+        route: '/configuracion/webhooks',
+        permiso: PERMISOS.empresaEditar,
       },
       {
         id: 'plan',

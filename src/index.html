@@ -11,16 +11,8 @@
     />
     <meta name="theme-color" content="#0e7490" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <!-- Aplica el tema guardado antes de que cargue Angular (evita el parpadeo claro → oscuro).
-         Misma lógica que core/services/ui/theme.service.ts. -->
-    <script>
-      try {
-        var t = localStorage.getItem('isp-tema');
-        var oscuro =
-          t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (oscuro) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <!-- Tema guardado antes de que cargue Angular (sin script en línea, por la CSP: docs/SEGURIDAD.md). -->
+    <script src="tema-inicial.js"></script>
   </head>
   <body>
     <app-root></app-root>

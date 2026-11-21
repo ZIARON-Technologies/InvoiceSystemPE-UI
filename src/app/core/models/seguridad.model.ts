@@ -32,7 +32,8 @@ export interface DatosPerfilAcceso {
 export interface UsuarioEmpresa {
   idPublico: string;
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   perfil: { idPublico: string; nombre: string };
   activo: boolean;
@@ -56,7 +57,8 @@ export interface AccesoRestablecido {
 export interface DatosNuevoAcceso {
   correo: string;
   nombres: string | null;
-  apellidos: string | null;
+  apellidoPaterno: string | null;
+  apellidoMaterno: string | null;
   perfilIdPublico: string;
 }
 

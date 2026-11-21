@@ -156,7 +156,15 @@ Inicio de sesión: correo, contraseña (con botón para verla), "Recordar mi cor
 "¿La olvidaste?", estado "Ingresando…" y errores en lenguaje claro. Tras entrar vuelve a la pantalla a la
 que se iba.
 
-Crear cuenta: nombres y apellidos (en dos columnas desde 640 px), correo, contraseña con sus reglas marcadas
+Crear cuenta (`.auth-card-ancha` + `.auth-form-ancho`): **sin scroll en laptops de 768 px de alto, aun con
+los mensajes de error** (pedido de Wilmer). El formulario usa el ancho de la mitad derecha (hasta 37rem) en una
+retícula de 6 columnas: nombres, apellido paterno y materno en una fila desde 768 px (nombres y luego los dos
+apellidos entre 640 y 767 px); correo en una fila; contraseña y repetirla lado a lado, con las reglas debajo.
+Entre 1024 y 1279 px el panel de marca se angosta para darle espacio. En pantallas bajas se reduce el aire
+vertical del contenido. Mensajes de error cortos (una línea) y sin textos de ayuda que no aporten. En celular
+el formulario va en una columna y puede desplazarse.
+
+Campos de crear cuenta: nombres y apellidos, correo, contraseña con sus reglas marcadas
 en verde mientras se escribe (`.ui-reglas`: 8 caracteres, una letra, un número; las mismas que valida la
 API), repetir contraseña y aceptar los términos. Si el correo ya tiene cuenta, ofrece iniciar sesión o
 recuperar la contraseña. Al crearla, confirma el resultado y ofrece un botón para iniciar sesión; no crea una
@@ -320,3 +328,24 @@ restablecido" y, si se le apagó la verificación en dos pasos, un aviso cian.
 Registrar empresa: al consultar el RUC, si SUNAT no responde o no lo encuentra, aviso rojo arriba de los campos
 ("…Puedes completar los datos a mano."); si lo reporta con baja o no habido, aviso ámbar que explica que así no
 podrá emitir.
+
+## 13. Guías de remisión
+
+Emitir guía usa el mismo lenguaje que Emitir comprobante (`.ui-compact`, dos columnas desde `lg`): a la izquierda,
+el selector segmentado Remitente / Transportista (con una línea que explica quién emite cada una), serie y número de
+referencia, inicio del traslado, motivo y el selector segmentado Público / Privado; debajo, Destinatario y Recorrido.
+A la derecha, solo la tarjeta que corresponde a la modalidad (Transportista, o Vehículo y conductor), los bienes en
+filas con su unidad y cantidad, y el peso bruto con una nota de que no se calcula de las cantidades. Si no hay serie
+del tipo, un aviso ámbar lleva a "Series y numeración". El resultado reutiliza el patrón de Emitir: icono, título
+("¡Guía emitida!" o "Guía registrada, falta enviarla") y el detalle con las descargas.
+
+El estado de una guía sin enviar se muestra en ámbar ("Sin enviar"); el resto sigue el semáforo de los comprobantes.
+
+## 14. Webhooks y zona de cierre de la empresa
+
+Webhooks: lista con la URL en monoespaciada, estado (Activo / Pausado), eventos y último aviso; acciones con iconos
+(historial, editar, secreto nuevo, eliminar). El secreto aparece una sola vez en `.ui-secret` con "Copiar" y "Ya lo
+guardé". El historial es una tabla con el estado de cada entrega y la respuesta HTTP.
+
+"Dejar de usar esta empresa" va al final de "Datos de la empresa": dos filas (Salir, botón ghost; Desactivar, botón
+rojo) con su explicación, ambas confirmadas en rojo y con reautenticación.

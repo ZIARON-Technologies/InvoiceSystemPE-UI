@@ -15,7 +15,8 @@ const SESION: Sesion = {
   usuario: {
     idPublico: 'u1',
     nombres: 'Wilmer',
-    apellidos: 'Gómez',
+    apellidoPaterno: 'Gómez',
+    apellidoMaterno: 'Prado',
     correo: 'wilmer@ejemplo.pe',
     correoConfirmado: false,
     debeCambiarClave: false,

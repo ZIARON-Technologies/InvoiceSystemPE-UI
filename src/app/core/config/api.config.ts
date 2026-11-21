@@ -37,6 +37,8 @@ export const API = {
   empresas: `${base}empresas`,
   empresaActual: `${base}empresas/actual`,
   empresaConsultarRuc: `${base}empresas/consultar-ruc`,
+  empresaSalir: `${base}empresas/actual/salir`,
+  empresaDesactivar: `${base}empresas/actual/desactivar`,
   ubigeos: `${base}catalogos/ubigeos`,
   catalogos: `${base}catalogos`,
   seguridad: {
@@ -50,6 +52,9 @@ export const API = {
   seriesTiposDocumento: `${base}series/tipos-documento`,
   comprobantes: `${base}comprobantes`,
   comprobantesPublicos: `${base}publico/comprobantes`,
+  descargasMasivas: `${base}comprobantes/descargas-masivas`,
+  guiasRemision: `${base}guias-remision`,
+  webhooks: `${base}webhooks`,
   lotes: `${base}lotes`,
   apiKeys: `${base}configuracion/api-keys`,
   plan: `${base}configuracion/plan`,
@@ -60,6 +65,7 @@ export const API = {
     multiempresa: `${base}panel/multiempresa`,
     ventas: `${base}panel/ventas`,
     exportarVentas: `${base}panel/ventas/exportar`,
+    exportarSire: `${base}panel/ventas/exportar-sire`,
   },
 } as const;
 

@@ -32,7 +32,8 @@ export function aplicarErroresApi(form: FormGroup, error: unknown): boolean {
   const errores = erroresPorCampo(error);
   let aplicado = false;
   for (const [campo, mensaje] of Object.entries(errores)) {
-    const control = form.get(campo);
+    // La API indica las listas como `items[0].cantidad`; Angular las busca como `items.0.cantidad`.
+    const control = form.get(campo.replace(/\[(\d+)\]/g, '.$1'));
     if (control) {
       control.setErrors({ ...(control.errors ?? {}), api: mensaje });
       control.markAsTouched();

@@ -16,6 +16,9 @@ import {
   ComprobanteDetalle,
   EnlaceCompartidoComprobante,
   NOMBRE_TIPO_COMPROBANTE,
+  REGIMENES_PERCEPCION,
+  TIPOS_OPERACION_FACTURA,
+  esExportacion,
   mensajeResultado,
   vistaEstado,
 } from '../../../../core/models/comprobante.model';
@@ -90,6 +93,46 @@ export class ComprobanteDetalleComponent {
   protected readonly simbolo = computed(() =>
     this.comprobante().moneda === 'USD' ? 'US$ ' : 'S/ ',
   );
+
+  /** Leyendas de las operaciones de la factura (anticipo, exportación, detracción, percepción y retención). */
+  protected readonly operaciones = computed(() => {
+    const c = this.comprobante();
+    const dinero = (monto: number, simbolo: string) =>
+      `${simbolo}${monto.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const lineas: string[] = [];
+    if (c.esAnticipo) {
+      lineas.push('Factura por un anticipo recibido.');
+    }
+    for (const a of c.anticipos ?? []) {
+      lineas.push(`Anticipo descontado: ${a.serieNumero} por ${dinero(a.total, this.simbolo())}.`);
+    }
+    if (esExportacion(c.tipoOperacion)) {
+      const tipo = TIPOS_OPERACION_FACTURA.find((o) => o.codigo === c.tipoOperacion)?.nombre;
+      lineas.push(`${tipo ?? 'Exportación'}: sin IGV.`);
+    }
+    if (c.tipoCambio && c.moneda !== 'PEN') {
+      lineas.push(`Tipo de cambio: S/ ${c.tipoCambio.toFixed(3)}.`);
+    }
+    if (c.detraccion) {
+      const d = c.detraccion;
+      lineas.push(
+        `Detracción ${d.porcentaje} % (bien o servicio ${d.codigo}): ${dinero(d.monto, 'S/ ')} a la cuenta ${d.cuenta} del Banco de la Nación.`,
+      );
+    }
+    if (c.percepcion) {
+      const p = c.percepcion;
+      const regimen = REGIMENES_PERCEPCION.find((r) => r.codigo === p.codigo)?.nombre ?? p.codigo;
+      lineas.push(
+        `Percepción (${regimen}): ${dinero(p.monto, 'S/ ')}. Total a cobrar con percepción: ${dinero(p.total, 'S/ ')}.`,
+      );
+    }
+    if (c.retencion) {
+      lineas.push(
+        `Retención del IGV ${c.retencion.porcentaje} %: ${dinero(c.retencion.monto, this.simbolo())}.`,
+      );
+    }
+    return lineas;
+  });
 
   protected afectacion(codigo: string): string {
     return AFECTACIONES_IGV.find((a) => a.codigo === codigo)?.nombre ?? codigo;
@@ -271,7 +314,10 @@ export class ComprobanteDetalleComponent {
       },
       error: (error: unknown) => {
         this.creandoEnlace.set(false);
-        this.toast.mostrar(mensajeDeError(error, 'No pudimos crear el enlace para compartir.'), 'err');
+        this.toast.mostrar(
+          mensajeDeError(error, 'No pudimos crear el enlace para compartir.'),
+          'err',
+        );
       },
     });
   }

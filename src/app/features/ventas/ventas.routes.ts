@@ -25,6 +25,22 @@ export const ventasRoutes: Routes = [
       import('./components/emitir/emitir.component').then((m) => m.EmitirComponent),
   },
   {
+    path: 'emitir-guia',
+    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir)],
+    loadComponent: () =>
+      import('./components/guia-remision-nueva/guia-remision-nueva.component').then(
+        (m) => m.GuiaRemisionNuevaComponent,
+      ),
+  },
+  {
+    path: 'guias',
+    canActivate: [permisoGuard(PERMISOS.comprobantesVer)],
+    loadComponent: () =>
+      import('./components/guias-remision/guias-remision.component').then(
+        (m) => m.GuiasRemisionComponent,
+      ),
+  },
+  {
     path: 'comprobantes/facturas',
     canActivate: [permisoGuard(PERMISOS.comprobantesVer)],
     loadComponent: lista,

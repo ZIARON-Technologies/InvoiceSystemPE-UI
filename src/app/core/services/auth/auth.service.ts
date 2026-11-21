@@ -7,6 +7,7 @@ import {
   DatosRegistro,
   DesafioSegundoFactor,
   Sesion,
+  Usuario,
   esDesafio,
 } from '../../models/sesion.model';
 import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
@@ -128,7 +129,9 @@ export class AuthService {
   }
 
   /** Actualiza los datos del usuario en la sesión (tras editar "Mi perfil"). */
-  actualizarUsuario(cambios: { nombres: string; apellidos: string }): void {
+  actualizarUsuario(
+    cambios: Pick<Usuario, 'nombres' | 'apellidoPaterno' | 'apellidoMaterno'>,
+  ): void {
     this.sesion.update((s) => (s ? { ...s, usuario: { ...s.usuario, ...cambios } } : s));
   }
 

@@ -11,7 +11,7 @@ import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
-import { iniciales } from '../../../../core/utils/texto';
+import { iniciales, nombreCompleto } from '../../../../core/utils/texto';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -40,7 +40,8 @@ export class UsuariosComponent {
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly activos = computed(() => this.usuarios().filter((u) => u.activo).length);
 
-  protected readonly iniciales = (u: UsuarioEmpresa) => iniciales(`${u.nombres} ${u.apellidos}`);
+  protected readonly nombreCompleto = nombreCompleto;
+  protected readonly iniciales = (u: UsuarioEmpresa) => iniciales(nombreCompleto(u));
 
   // Agregar
   protected readonly agregando = signal(false);
@@ -50,7 +51,8 @@ export class UsuariosComponent {
     correo: ['', [Validators.required, Validators.email]],
     perfilIdPublico: ['', Validators.required],
     nombres: ['', Validators.maxLength(80)],
-    apellidos: ['', Validators.maxLength(80)],
+    apellidoPaterno: ['', Validators.maxLength(80)],
+    apellidoMaterno: ['', Validators.maxLength(80)],
   });
   /** La API avisó que el correo aún no tiene cuenta: se piden nombres y apellidos. */
   protected readonly pideNombres = signal(false);
@@ -97,7 +99,8 @@ export class UsuariosComponent {
       correo: '',
       perfilIdPublico: emisor?.idPublico ?? '',
       nombres: '',
-      apellidos: '',
+      apellidoPaterno: '',
+      apellidoMaterno: '',
     });
     this.enviadoNuevo.set(false);
     this.pideNombres.set(false);
@@ -105,7 +108,7 @@ export class UsuariosComponent {
   }
 
   protected errorNuevo(
-    campo: 'correo' | 'perfilIdPublico' | 'nombres' | 'apellidos',
+    campo: 'correo' | 'perfilIdPublico' | 'nombres' | 'apellidoPaterno' | 'apellidoMaterno',
   ): string | null {
     return errorCampo(this.nuevo.controls[campo], this.enviadoNuevo(), {
       required: campo === 'correo' ? 'Escribe el correo de la persona.' : 'Elige un perfil.',
@@ -134,7 +137,8 @@ export class UsuariosComponent {
         correo: v.correo.trim(),
         perfilIdPublico: v.perfilIdPublico,
         nombres: textoONull(v.nombres),
-        apellidos: textoONull(v.apellidos),
+        apellidoPaterno: textoONull(v.apellidoPaterno),
+        apellidoMaterno: textoONull(v.apellidoMaterno),
       })
       .subscribe({
         next: ({ usuario, claveTemporal }) => {
@@ -186,7 +190,7 @@ export class UsuariosComponent {
     }
     const confirmado = await this.confirm.preguntar({
       titulo: '¿Guardar el acceso?',
-      mensaje: `Se actualizará el acceso de ${usuario.nombres} ${usuario.apellidos} a esta empresa.`,
+      mensaje: `Se actualizará el acceso de ${nombreCompleto(usuario)} a esta empresa.`,
       aceptar: 'Sí, guardar',
     });
     if (!confirmado) {
@@ -200,10 +204,7 @@ export class UsuariosComponent {
         this.usuarios.update((lista) =>
           lista.map((u) => (u.idPublico === actualizado.idPublico ? actualizado : u)),
         );
-        this.toast.mostrar(
-          `Acceso actualizado: ${actualizado.nombres} ${actualizado.apellidos}`,
-          'ok',
-        );
+        this.toast.mostrar(`Acceso actualizado: ${nombreCompleto(actualizado)}`, 'ok');
       },
       error: (error: unknown) => {
         this.guardandoAcceso.set(false);
@@ -219,7 +220,7 @@ export class UsuariosComponent {
     }
     const confirmado = await this.confirm.preguntar({
       titulo: '¿Restablecer el acceso?',
-      mensaje: `${usuario.nombres} ${usuario.apellidos} recibirá una contraseña temporal nueva para crear la suya. Se cerrarán sus sesiones abiertas y, si tenía la verificación en dos pasos, se desactivará. Hazlo solo si confirmaste que es esa persona quien lo pide.`,
+      mensaje: `${nombreCompleto(usuario)} recibirá una contraseña temporal nueva para crear la suya. Se cerrarán sus sesiones abiertas y, si tenía la verificación en dos pasos, se desactivará. Hazlo solo si confirmaste que es esa persona quien lo pide.`,
       aceptar: 'Sí, restablecer',
       peligro: true,
     });
@@ -252,7 +253,7 @@ export class UsuariosComponent {
   protected async quitar(usuario: UsuarioEmpresa): Promise<void> {
     const confirmado = await this.confirm.preguntar({
       titulo: '¿Quitar el acceso?',
-      mensaje: `${usuario.nombres} ${usuario.apellidos} ya no podrá entrar a ${this.session.empresaActiva()?.razonSocial}. Lo que registró (comprobantes, cambios) se conserva en el historial, y su cuenta y sus accesos a otras empresas no cambian. Puedes volver a darle acceso cuando quieras.`,
+      mensaje: `${nombreCompleto(usuario)} ya no podrá entrar a ${this.session.empresaActiva()?.razonSocial}. Lo que registró (comprobantes, cambios) se conserva en el historial, y su cuenta y sus accesos a otras empresas no cambian. Puedes volver a darle acceso cuando quieras.`,
       aceptar: 'Sí, quitar acceso',
       peligro: true,
     });
@@ -262,7 +263,7 @@ export class UsuariosComponent {
     this.api.quitarAcceso(usuario.idPublico).subscribe({
       next: () => {
         this.usuarios.update((lista) => lista.filter((u) => u.idPublico !== usuario.idPublico));
-        this.toast.mostrar(`Acceso quitado: ${usuario.nombres} ${usuario.apellidos}`, 'ok');
+        this.toast.mostrar(`Acceso quitado: ${nombreCompleto(usuario)}`, 'ok');
       },
       error: (error: unknown) => this.toast.mostrar(mensajeDeError(error), 'err'),
     });

@@ -17,7 +17,8 @@ export interface EmpresaSesion extends Empresa {
 export interface Usuario {
   idPublico: string;
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   correoConfirmado: boolean;
   /** Entró con una contraseña temporal: debe cambiarla antes de seguir. */
@@ -31,7 +32,8 @@ export interface Credenciales {
 
 export interface DatosRegistro {
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   clave: string;
 }

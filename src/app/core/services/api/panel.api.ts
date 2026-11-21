@@ -33,4 +33,13 @@ export class PanelApi {
       observe: 'response',
     });
   }
+
+  /** Exportación mensual de ventas para revisar o cargar en SIRE (CSV). `desde`/`hasta`: primer y último día del mes. */
+  exportarSire(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.panel.exportarSire, {
+      params: { desde, hasta },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
 }

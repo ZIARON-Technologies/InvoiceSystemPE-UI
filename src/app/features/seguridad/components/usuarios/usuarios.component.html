@@ -38,7 +38,7 @@
           <span class="app-avatar" aria-hidden="true">{{ iniciales(u) }}</span>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span class="font-semibold">{{ u.nombres }} {{ u.apellidos }}</span>
+              <span class="font-semibold">{{ nombreCompleto(u) }}</span>
               @if (u.esUstedMismo) {
                 <span class="ui-tag is-primary">Tú</span>
               }
@@ -173,30 +173,43 @@
           >
         </div>
       }
+      <div class="ui-field">
+        <label class="ui-label" for="nuevo-nombres">Nombres</label>
+        <input
+          id="nuevo-nombres"
+          class="ui-input"
+          formControlName="nombres"
+          autocomplete="off"
+          [class.is-invalid]="errorNuevo('nombres')"
+        />
+        @if (errorNuevo('nombres'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="ui-field">
-          <label class="ui-label" for="nuevo-nombres">Nombres</label>
+          <label class="ui-label" for="nuevo-apellido-paterno">Apellido paterno</label>
           <input
-            id="nuevo-nombres"
+            id="nuevo-apellido-paterno"
             class="ui-input"
-            formControlName="nombres"
+            formControlName="apellidoPaterno"
             autocomplete="off"
-            [class.is-invalid]="errorNuevo('nombres')"
+            [class.is-invalid]="errorNuevo('apellidoPaterno')"
           />
-          @if (errorNuevo('nombres'); as e) {
+          @if (errorNuevo('apellidoPaterno'); as e) {
             <p class="ui-field-error">{{ e }}</p>
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="nuevo-apellidos">Apellidos</label>
+          <label class="ui-label" for="nuevo-apellido-materno">Apellido materno</label>
           <input
-            id="nuevo-apellidos"
+            id="nuevo-apellido-materno"
             class="ui-input"
-            formControlName="apellidos"
+            formControlName="apellidoMaterno"
             autocomplete="off"
-            [class.is-invalid]="errorNuevo('apellidos')"
+            [class.is-invalid]="errorNuevo('apellidoMaterno')"
           />
-          @if (errorNuevo('apellidos'); as e) {
+          @if (errorNuevo('apellidoMaterno'); as e) {
             <p class="ui-field-error">{{ e }}</p>
           }
         </div>
@@ -275,9 +288,7 @@
   [abierto]="!!editando()"
   (abiertoChange)="!$event && editando.set(null)"
   titulo="Cambiar acceso"
-  [subtitulo]="
-    editando() ? editando()!.nombres + ' ' + editando()!.apellidos + ' · ' + editando()!.correo : ''
-  "
+  [subtitulo]="editando() ? nombreCompleto(editando()!) + ' · ' + editando()!.correo : ''"
   ancho="sm"
 >
   <form

@@ -148,6 +148,14 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'webhooks',
+            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            loadComponent: () =>
+              import('./features/integraciones/components/webhooks/webhooks.component').then(
+                (m) => m.WebhooksComponent,
+              ),
+          },
+          {
             path: 'plan',
             canActivate: [permisoGuard(PERMISOS.empresaEditar)],
             loadComponent: () =>

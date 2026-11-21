@@ -203,6 +203,28 @@
                 <p class="ui-field-error">{{ e }}</p>
               }
             </div>
+            <div class="ui-field">
+              <label class="ui-label" for="cuentaDetracciones"
+                >Cuenta de detracciones <span class="font-normal text-dim">(opcional)</span></label
+              >
+              <input
+                id="cuentaDetracciones"
+                class="ui-input font-mono"
+                formControlName="cuentaDetracciones"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="00-000-000000"
+                [class.is-invalid]="error('cuentaDetracciones')"
+              />
+              @if (error('cuentaDetracciones'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              } @else {
+                <span class="text-[0.7rem] text-dim"
+                  >Tu cuenta en el Banco de la Nación: se propone en las facturas con
+                  detracción.</span
+                >
+              }
+            </div>
           </div>
         </section>
         @if (onboarding()) {
@@ -267,4 +289,10 @@
       </div>
     }
   </form>
+}
+
+@if (modo() === 'editar' && !onboarding()) {
+  <div class="mt-4">
+    <app-empresa-acciones />
+  </div>
 }

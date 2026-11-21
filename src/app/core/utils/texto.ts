@@ -11,6 +11,21 @@ export function iniciales(texto: string): string {
     .toUpperCase();
 }
 
+/** Datos de una persona con los apellidos por separado. */
+export interface NombrePersona {
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string | null;
+}
+
+/** Nombres y apellidos en una línea: "Wilmer Gómez Prado" (sin espacios de más). */
+export function nombreCompleto(persona: NombrePersona): string {
+  return [persona.nombres, persona.apellidoPaterno, persona.apellidoMaterno]
+    .map((parte) => parte?.trim() ?? '')
+    .filter((parte) => parte.length > 0)
+    .join(' ');
+}
+
 /** Trozo de un texto; `coincide` marca la parte que el usuario escribió. */
 export interface TrozoTexto {
   texto: string;

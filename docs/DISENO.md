@@ -244,6 +244,7 @@ cierran. Los días fuera del rango permitido salen tachados. Pie con "Hoy" y "Li
 | Ancho | Comportamiento |
 |---|---|
 | < 360 px | La empresa del header oculta el recuadro de iniciales; "Elige tu empresa" oculta la bajada de la marca |
+| < 640 px (celular compacto) | Las acciones de formularios ocupan el ancho disponible; los rangos de fecha divididos se apilan y muestran «Desde» / «Hasta»; las acciones secundarias de una tabla pueden conservar solo su icono |
 | < 768 px (celular) | Barra inferior; header con ☰, empresa activa y avatar (tema dentro del menú del usuario); tablas pasan a lista; indicadores en 2 columnas |
 | < 992 px (tablet) | Una columna; el sidebar es un panel con fondo oscurecido |
 | < 1024 px | El botón del header dice solo "Emitir"; sin panel de marca en el inicio de sesión |
@@ -270,6 +271,8 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 | `.ui-select` | Lista desplegable nativa con el aspecto de `.ui-input` |
 | `.ui-field-help` | Ayuda bajo un campo |
 | `.ui-toolbar`, `.ui-search` | Barra sobre una tabla: buscador a la izquierda, acciones a la derecha |
+| `.ui-acciones`, `.ui-acciones--card` | Grupo reutilizable de acciones de formulario; en móvil sus botones ocupan todo el ancho y, dentro de una tarjeta, conserva un separador superior |
+| `.ui-btn-icono-movil` | Acción compacta: muestra solo el icono bajo 640 px y el texto desde 640 px |
 | `.ui-icon-btn` (`.is-danger`), `.ui-btn-danger` | Acciones de una fila; botón de acción destructiva |
 | `.ui-tag` (`.is-primary`) | Etiqueta neutra: tipo de documento, perfil, "Tú" |
 | `.ui-empty` | Estado vacío o de carga dentro de una tarjeta |

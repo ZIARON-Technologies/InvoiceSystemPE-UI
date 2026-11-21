@@ -1,4 +1,4 @@
-<section class="ui-card">
+<section class="ui-card overflow-hidden">
   <div class="ui-toolbar">
     <label class="ui-search"
       ><app-icon name="search" [size]="17" /><input
@@ -7,48 +7,67 @@
         [value]="buscar()"
         (input)="filtrar($event)"
     /></label>
-    <span class="flex-1"></span>
+    <span class="flex-1 max-sm:hidden"></span>
     @if (puedeEditar()) {
-      <button type="button" class="ui-btn ui-btn-primary" (click)="abrir(null)">
-        <app-icon name="plus" [size]="17" />Nuevo producto
+      <button
+        type="button"
+        class="ui-btn ui-btn-primary ui-btn-icono-movil"
+        aria-label="Nuevo producto"
+        title="Nuevo producto"
+        (click)="abrir(null)"
+      >
+        <app-icon name="plus" [size]="17" /><span class="ui-btn-texto">Nuevo producto</span>
       </button>
     }
   </div>
   @if (error(); as mensaje) {
     <div class="ui-alert is-err">{{ mensaje }}</div>
   }
-  <div class="ui-table-wrap">
-    <table class="ui-table">
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Descripción</th>
-          <th>Precio</th>
-          <th>Estado</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (p of productos(); track p.idPublico) {
-          <tr [class.opacity-60]="!p.activo">
-            <td class="font-mono">{{ p.codigo }}</td>
-            <td>{{ p.descripcion }}</td>
-            <td>{{ p.moneda }} {{ p.precioUnitario | number: '1.2-2' }}</td>
-            <td>{{ p.activo ? 'Activo' : 'Desactivado' }}</td>
-            <td>
-              @if (puedeEditar()) {
-                <button type="button" class="ui-icon-btn" (click)="abrir(p)">
-                  <app-icon name="pencil" [size]="17" /></button
-                ><button type="button" class="ui-icon-btn" (click)="cambiarEstado(p)">
-                  <app-icon [name]="p.activo ? 'ban' : 'rotate-ccw'" [size]="17" />
-                </button>
-              }
-            </td>
+  @if (productos().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="package" [size]="28" />
+      <strong>Aún no tienes productos</strong>
+      Registra los que vendes con más frecuencia para agregarlos al comprobante en segundos.
+      @if (puedeEditar()) {
+        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="abrir(null)">
+          <app-icon name="plus" [size]="15" />Registrar producto
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Precio</th>
+            <th>Estado</th>
+            <th></th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (p of productos(); track p.idPublico) {
+            <tr [class.opacity-60]="!p.activo">
+              <td class="font-mono">{{ p.codigo }}</td>
+              <td>{{ p.descripcion }}</td>
+              <td>{{ p.moneda }} {{ p.precioUnitario | number: '1.2-2' }}</td>
+              <td>{{ p.activo ? 'Activo' : 'Desactivado' }}</td>
+              <td>
+                @if (puedeEditar()) {
+                  <button type="button" class="ui-icon-btn" (click)="abrir(p)">
+                    <app-icon name="pencil" [size]="17" /></button
+                  ><button type="button" class="ui-icon-btn" (click)="cambiarEstado(p)">
+                    <app-icon [name]="p.activo ? 'ban' : 'rotate-ccw'" [size]="17" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </section>
 <app-modal
   [(abierto)]="abierto"
@@ -94,14 +113,15 @@
     </div>
   </form>
   <ng-container pie
-    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cancelar</button
+    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar</button
     ><button
       type="submit"
       form="form-producto"
       class="ui-btn ui-btn-primary"
       [disabled]="guardando()"
     >
-      Guardar
+      <app-icon name="save" [size]="17" />Guardar
     </button></ng-container
   >
 </app-modal>

@@ -679,18 +679,16 @@ body {
   margin: 0 auto;
 }
 
-/* El wizard ocupa el área entre la barra mínima y el pie; no convierte la primera alta en una página larga. */
+/* El wizard ocupa la pantalla cuando cabe, pero nunca bloquea el desplazamiento en celular. */
 .app-onboarding {
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
 }
 
 .app-onboarding .app-elegir-main {
-  justify-content: center;
+  justify-content: flex-start;
   max-width: 72rem;
-  min-height: 0;
+  min-height: auto;
   padding-block: clamp(0.75rem, 2vh, 1.5rem);
-  overflow: hidden;
 }
 
 .app-onboarding .app-elegir-intro {
@@ -731,6 +729,12 @@ body {
 
 .app-onboarding-accion > div {
   margin-right: auto;
+}
+
+@media (min-width: 768px) and (min-height: 760px) {
+  .app-onboarding .app-elegir-main {
+    justify-content: center;
+  }
 }
 
 /* Selector de archivo consistente con los controles de la aplicación. */
@@ -1620,6 +1624,30 @@ body {
   }
 }
 
+@media (max-width: 639.98px) {
+  .ui-acciones > .ui-btn,
+  .ui-acciones > a.ui-btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .ui-toolbar > .ui-search:first-child {
+    flex-basis: 0;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .ui-btn-icono-movil {
+    width: auto;
+    padding-inline: 1rem;
+  }
+
+  .ui-btn-icono-movil .ui-btn-texto {
+    display: inline;
+  }
+}
+
 /* Celulares muy angostos (320 px): el nombre de la empresa cede espacio */
 @media (max-width: 359.98px) {
   .app-header-empresa > .app-company-avatar,
@@ -1750,6 +1778,31 @@ body {
     height: 2.9rem;
     padding: 0 1.25rem;
     font-size: 0.95rem;
+  }
+
+  /* Pie de acciones reutilizable para formularios y tarjetas. */
+  .ui-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .ui-acciones--card {
+    margin-top: 0.25rem;
+    padding: 0.85rem 1.15rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* En móvil conserva el nombre accesible, pero solo muestra el icono. */
+  .ui-btn-icono-movil {
+    width: 2.5rem;
+    padding-inline: 0;
+  }
+
+  .ui-btn-icono-movil .ui-btn-texto {
+    display: none;
   }
 
   /* Enlace de texto en color de acción */
@@ -2849,7 +2902,19 @@ body {
 @media (max-width: 359.98px) {
   .ui-picker > .ui-input {
     padding-left: 0.55rem;
+  }
+
+  .ui-picker:not(.ui-picker-con-limpiar):not(.ui-picker-con-extra) > .ui-input {
     padding-right: 1.85rem;
+  }
+
+  .ui-picker.ui-picker-con-limpiar:not(.ui-picker-con-extra) > .ui-input,
+  .ui-picker.ui-picker-con-extra:not(.ui-picker-con-limpiar) > .ui-input {
+    padding-right: 4rem;
+  }
+
+  .ui-picker.ui-picker-con-limpiar.ui-picker-con-extra > .ui-input {
+    padding-right: 6rem;
   }
 
   .ui-picker-acciones {

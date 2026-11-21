@@ -150,14 +150,18 @@
     </label>
   </form>
   <ng-container pie>
-    <button class="ui-btn ui-btn-ghost" type="button" (click)="abierto.set(false)">Cancelar</button>
+    <button class="ui-btn ui-btn-ghost" type="button" (click)="abierto.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar
+    </button>
     <button
       class="ui-btn ui-btn-primary"
       type="submit"
       form="webhook-form"
       [disabled]="guardando()"
     >
-      {{ editando() ? 'Guardar' : 'Registrar' }}
+      <app-icon [name]="editando() ? 'save' : 'plus'" [size]="17" />{{
+        editando() ? 'Guardar' : 'Registrar'
+      }}
     </button>
   </ng-container>
 </app-modal>

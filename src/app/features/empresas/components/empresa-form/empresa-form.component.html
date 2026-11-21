@@ -226,6 +226,28 @@
               }
             </div>
           </div>
+          @if (!onboarding()) {
+            <div class="ui-acciones ui-acciones--card">
+              @if (modo() === 'registrar') {
+                <a routerLink="/inicio" class="ui-btn ui-btn-ghost">
+                  <app-icon name="x" [size]="17" />Cancelar
+                </a>
+              }
+              <button
+                type="submit"
+                class="ui-btn ui-btn-primary"
+                [disabled]="guardando() || (modo() === 'editar' && form.pristine)"
+              >
+                @if (guardando()) {
+                  <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+                } @else if (modo() === 'registrar') {
+                  <app-icon name="plus" [size]="17" />Registrar empresa
+                } @else {
+                  <app-icon name="save" [size]="17" />Guardar cambios
+                }
+              </button>
+            </div>
+          }
         </section>
         @if (onboarding()) {
           <div class="app-onboarding-accion">
@@ -263,29 +285,6 @@
     @if (errorGeneral(); as mensaje) {
       <div class="ui-alert is-err" role="alert">
         <app-icon name="circle-alert" [size]="17" />{{ mensaje }}
-      </div>
-    }
-
-    @if (!onboarding()) {
-      <div class="flex flex-wrap justify-end gap-2">
-        @if (modo() === 'registrar' && !onboarding()) {
-          <a routerLink="/inicio" class="ui-btn ui-btn-ghost">Cancelar</a>
-        }
-        <button
-          type="submit"
-          class="ui-btn ui-btn-primary"
-          [disabled]="guardando() || (modo() === 'editar' && form.pristine)"
-        >
-          @if (guardando()) {
-            <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
-          } @else if (modo() === 'registrar') {
-            <app-icon name="plus" [size]="17" />{{
-              onboarding() ? 'Registrar y continuar' : 'Registrar empresa'
-            }}
-          } @else {
-            <app-icon name="save" [size]="17" />Guardar cambios
-          }
-        </button>
       </div>
     }
   </form>

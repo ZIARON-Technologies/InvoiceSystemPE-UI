@@ -104,6 +104,8 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
   readonly endPlaceholder = input<string | null>(null);
   /** Texto entre los dos campos (`split`). */
   readonly separatorText = input('al');
+  /** Muestra etiquetas "Desde" y "Hasta" cuando el rango dividido se apila en celular. */
+  readonly mobileLabels = input(false);
   readonly size = input<PickerSize>('md');
   /** `'string'` (`'yyyy-MM-dd'`, por defecto) o `'date'` (objetos `Date`). */
   readonly valueType = input<PickerValueType>('string');

@@ -157,11 +157,29 @@
                 </li>
               }
             </ul>
+            @if (item.precioMensual > 0 || item.precioAnual > 0) {
+              <button
+                type="button"
+                class="ui-btn mt-4 w-full"
+                [class.ui-btn-primary]="item.recomendado"
+                [class.ui-btn-ghost]="!item.recomendado"
+                (click)="elegir(item.codigo)"
+              >
+                {{ plan.estado === 'Activa' ? 'Cambiar a este plan' : 'Elegir este plan' }}
+              </button>
+            }
           </article>
         }
       </div>
     </section>
+    <app-ordenes />
   </div>
+  <app-contratacion
+    [(abierto)]="contratacionAbierta"
+    [planes]="planes()"
+    [estado]="plan"
+    (ordenCreada)="ordenCreada()"
+  />
 } @else {
   <div class="ui-empty">Cargando estado de tu plan…</div>
 }

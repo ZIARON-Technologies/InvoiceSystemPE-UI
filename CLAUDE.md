@@ -176,8 +176,23 @@ externo que manipule el DOM).
   otros dominios (CDN, fuentes, QR, analítica): todo se empaqueta. El tema inicial va en `public/tema-inicial.js` y la
   compilación de producción no incrusta el CSS crítico (`inlineCritical: false`). Cambio que lo requiera ⇒ actualizar
   la CSP del documento y verificar en la compilación de producción que no haya violaciones.
+- **Errores del navegador:** `ManejadorErroresGlobal` (en `app.config.ts`) deja el error en consola y lo reporta con
+  `ReporteErroresService` a `api/telemetria/errores-cliente`: sin interceptores ni reintentos, máximo 10 por pestaña y sin
+  repetir el mismo mensaje; solo tipo, mensaje, pantalla sin parámetros, pila y versión (nunca datos de formularios).
+  Los errores HTTP no se reportan: la API ya los registra con su código de seguimiento.
+- **Actividad de la empresa:** `/seguridad/actividad` (`ActividadEmpresaComponent`, permiso `seguridad.administrar`),
+  solo lectura, con filtros por tipo, resultado y fechas (días completos en hora de Perú) y paginación por
+  `haySiguiente` (la API no devuelve total). La API pide confirmar la identidad; las acciones se muestran con
+  `TEXTO_ACCION` (`core/models/auditoria.model.ts`), nunca con IDs internos.
 - **Estado entre pantallas sin URL:** `routerLink` con `[state]` (p. ej. "Nuevo cliente" desde el panel abre
   el formulario) y `history.state` al llegar.
+- **Contratación y pagos:** `ContratacionApi` (`core/services/api/contratacion.api.ts`). Una orden se crea con
+  `nuevaClaveIdempotencia()` y la clave se conserva mientras no cambien los datos (repetir no crea otra). Nunca mostrar
+  "plan activado" sin que la API lo diga; nunca reintentar un cargo con resultado desconocido. Tarjeta/Izipay/3DS solo
+  si `medios-pago` los informa habilitados (`autenticacion3DSConfigurada`).
+- **Plataforma:** rutas bajo `/plataforma` con `permisoPlataformaGuard`; los permisos (`PERMISOS_PLATAFORMA`) vienen de
+  `AccesoPlataformaService` (`GET api/plataforma/mis-permisos`), no de la empresa. `PlataformaApi` para las llamadas; la
+  reautenticación con MFA la resuelve el interceptor.
 
 ## Pendientes
 
@@ -195,7 +210,8 @@ externo que manipule el DOM).
   los datos de la GRE 2.0 y guías emitidas (`/ventas/guias`), webhooks (`/configuracion/webhooks`), ZIP de
   XML/CDR/PDF y archivo SIRE (RVIE) en "Ventas por período", salir o desactivar la empresa, y en Emitir (factura):
   tipo de operación, detracción, percepción, retención, tipo de cambio, factura de anticipo y anticipos a descontar.
-  Revisado contra la API en memoria; la validación con SUNAT y las pruebas integrales son la Etapa 9.
+  Revisado contra la API en memoria; SUNAT y las pruebas integrales se difieren a la etapa final posterior. Las mejoras
+  funcionales de seguridad, suscripciones y pagos se trabajan en `feature/etapa-8`: ver `InvoiceSystemPE-API/docs/PLAN-SEGURIDAD-COBROS.md`.
 - **Etapa 7 cerrada en lo funcional:** desde el detalle de un comprobante aceptado se crea un enlace temporal,
   copiable, revocable y listo para WhatsApp. `/comprobantes-compartidos/:token` es público, no usa el layout ni
   requiere sesión, y solo muestra el mínimo necesario para descargar el PDF. La landing está en

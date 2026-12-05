@@ -352,3 +352,15 @@ guardé". El historial es una tabla con el estado de cada entrega y la respuesta
 
 "Dejar de usar esta empresa" va al final de "Datos de la empresa": dos filas (Salir, botón ghost; Desactivar, botón
 rojo) con su explicación, ambas confirmadas en rojo y con reautenticación.
+
+## 15. Contratación y área de plataforma
+
+En "Plan y suscripción", cada plan de pago tiene "Elegir este plan", que abre una ventana: plan, ciclo, cupón o modo de
+cambio, "Calcular importe" y "Crear orden" (confirmada). Las órdenes se listan debajo con su estado en lenguaje claro;
+el estado viene siempre de la API ("Constancia en revisión" no es "Plan activado"). Medios no habilitados se muestran
+como "próximamente", nunca como un botón que falla.
+
+"Plataforma" es un grupo del menú separado de los permisos de empresa: se ve solo con permisos de plataforma vigentes y
+no se cierra al cambiar de empresa. Pagos: dos tarjetas con tabla (intentos y constancias); cada acción abre una ventana
+con motivo obligatorio y luego la confirmación (cerrar y rechazar, en rojo). Auditoría: pestañas Auditoría / Eventos
+técnicos, filtros en una fila desde `lg` y paginación Anterior/Siguiente sin total.

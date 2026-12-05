@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  ErrorHandler,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -11,10 +12,13 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { respuestaApiInterceptor } from './core/interceptors/respuesta-api.interceptor';
 import { AuthService } from './core/services/auth/auth.service';
+import { ManejadorErroresGlobal } from './core/services/ui/reporte-errores.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Errores no controlados: consola y reporte a la API (sin datos de formularios).
+    { provide: ErrorHandler, useClass: ManejadorErroresGlobal },
     // withComponentInputBinding: los `data` y parámetros de la ruta llegan como inputs.
     provideRouter(
       routes,

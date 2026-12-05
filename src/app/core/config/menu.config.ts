@@ -1,4 +1,4 @@
-import { PERMISOS } from '../models/permisos';
+import { PERMISOS, PERMISOS_PLATAFORMA } from '../models/permisos';
 import { MenuItem } from '../models/ui/menu.model';
 
 /**
@@ -194,6 +194,34 @@ export const MENU: MenuItem[] = [
         icon: 'list-checks',
         route: '/seguridad/perfiles',
         permiso: PERMISOS.seguridadAdministrar,
+      },
+      {
+        id: 'actividad-empresa',
+        label: 'Actividad',
+        icon: 'history',
+        route: '/seguridad/actividad',
+        permiso: PERMISOS.seguridadAdministrar,
+      },
+    ],
+  },
+  {
+    id: 'plataforma',
+    label: 'Plataforma',
+    icon: 'shield-check',
+    children: [
+      {
+        id: 'plataforma-pagos',
+        label: 'Pagos y vouchers',
+        icon: 'banknote',
+        route: '/plataforma/pagos',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-auditoria',
+        label: 'Auditoría y eventos',
+        icon: 'history',
+        route: '/plataforma/auditoria',
+        permiso: PERMISOS_PLATAFORMA.auditoriaConsultar,
       },
     ],
   },

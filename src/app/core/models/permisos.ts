@@ -17,3 +17,16 @@ export const PERMISOS = {
 } as const;
 
 export type Permiso = (typeof PERMISOS)[keyof typeof PERMISOS];
+
+/**
+ * Permisos de plataforma (los mismos de la API: Common/Seguridad/PermisosPlataforma.cs). No dependen de la empresa: se
+ * consultan con `AccesoPlataformaService`. Cada endpoint de plataforma vuelve a comprobarlos y exige confirmar la
+ * identidad con verificación en dos pasos.
+ */
+export const PERMISOS_PLATAFORMA = {
+  pagosConsultar: 'plataforma.pagos.consultar',
+  pagosResolver: 'plataforma.pagos.resolver',
+  pagosConfigurar: 'plataforma.pagos.configurar',
+  permisosAdministrar: 'plataforma.permisos.administrar',
+  auditoriaConsultar: 'plataforma.auditoria.consultar',
+} as const;

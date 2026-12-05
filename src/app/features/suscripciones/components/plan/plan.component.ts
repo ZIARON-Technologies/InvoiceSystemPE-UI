@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 
 import {
   EstadoPlan,
@@ -8,11 +8,13 @@ import {
 } from '../../../../core/services/api/suscripcion.api';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { ContratacionComponent } from '../contratacion/contratacion.component';
+import { OrdenesComponent } from '../ordenes/ordenes.component';
 
 /** Estado claro del plan vigente y del consumo de la cuenta. */
 @Component({
   selector: 'app-plan',
-  imports: [DecimalPipe, IconComponent],
+  imports: [DecimalPipe, IconComponent, ContratacionComponent, OrdenesComponent],
   templateUrl: './plan.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -22,6 +24,9 @@ export class PlanComponent {
   protected readonly planes = signal<PlanDisponible[]>([]);
   protected readonly periodoAnual = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly contratacionAbierta = signal(false);
+  private readonly contratacion = viewChild(ContratacionComponent);
+  private readonly ordenes = viewChild(OrdenesComponent);
 
   constructor() {
     this.api.obtener().subscribe({
@@ -37,6 +42,17 @@ export class PlanComponent {
 
   protected porcentaje(usado: number, maximo: number | null): number {
     return maximo === null ? 0 : Math.min(100, Math.round((usado / maximo) * 100));
+  }
+
+  /** Abre la contratación (o el cambio de plan) con el plan de la tarjeta. */
+  protected elegir(codigo: string): void {
+    this.contratacion()?.preparar(codigo);
+    this.contratacionAbierta.set(true);
+  }
+
+  /** Tras crear una orden se actualiza la lista; el plan no cambia hasta que se confirme el pago. */
+  protected ordenCreada(): void {
+    this.ordenes()?.cargar();
   }
 
   protected cambiarPeriodo(anual: boolean): void {

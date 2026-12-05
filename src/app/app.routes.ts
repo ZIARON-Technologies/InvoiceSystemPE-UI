@@ -171,6 +171,11 @@ export const routes: Routes = [
           import('./features/seguridad/seguridad.routes').then((m) => m.seguridadRoutes),
       },
       {
+        path: 'plataforma',
+        loadChildren: () =>
+          import('./features/plataforma/plataforma.routes').then((m) => m.plataformaRoutes),
+      },
+      {
         path: '**',
         loadComponent: () =>
           import('./features/errores/components/no-encontrado/no-encontrado.component').then(

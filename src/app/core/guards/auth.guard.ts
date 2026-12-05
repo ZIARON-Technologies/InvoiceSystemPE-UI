@@ -4,6 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from '../services/auth/auth.service';
 import { ToastService } from '../services/ui/toast.service';
 import { CapacidadesPlanService } from '../services/suscripcion/capacidades-plan.service';
+import { AccesoPlataformaService } from '../services/plataforma/acceso-plataforma.service';
 
 /** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
 export const RUTA_REGISTRAR_EMPRESA = '/elegir-empresa/nueva';
@@ -84,6 +85,20 @@ export const permisoGuard =
       'Tu perfil no tiene acceso a esa opción. Pídeselo al administrador de la empresa.',
       'err',
     );
+    return inject(Router).createUrlTree(['/inicio']);
+  };
+
+/**
+ * Pantallas de plataforma: solo con el permiso de plataforma vigente (consultado a la API). No reemplaza la
+ * comprobación del servidor, que además exige confirmar la identidad con MFA.
+ */
+export const permisoPlataformaGuard =
+  (permiso: string): CanActivateFn =>
+  async () => {
+    if (await inject(AccesoPlataformaService).tiene(permiso)) {
+      return true;
+    }
+    inject(ToastService).mostrar('No tienes acceso a esa opción de plataforma.', 'err');
     return inject(Router).createUrlTree(['/inicio']);
   };
 

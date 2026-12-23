@@ -46,7 +46,6 @@ externo que manipule el DOM).
 - **Preferencias en localStorage** (tema, sidebar): solo con `leerPreferencia` / `guardarPreferencia`
   (toleran el almacenamiento bloqueado). Nunca datos sensibles ni el token de sesión.
 - `window.matchMedia` siempre a través de `consultaMedia()` (las pruebas corren en jsdom).
-- Datos de ejemplo en archivos `*.mock.ts`, marcados como tales en pantalla, hasta que exista la API.
 - **Acceso a la API:** un servicio por entidad (`AuthApi`, `EmpresasApi`, en `core/services/auth` y
   `core/services/api`) con las rutas de `core/config/api.config.ts`; las pantallas nunca usan `HttpClient`
   directo. Errores con `mensajeDeError()` / `erroresPorCampo()` (`core/utils/errores-api.ts`).
@@ -89,7 +88,8 @@ externo que manipule el DOM).
   contraseña, eliminar: antes de llamar a la API, `ConfirmService.preguntar()` con un título en pregunta
   ("¿Emitir la boleta?"), un resumen de lo que se hará y el botón "Sí, …". La ventana abre con el foco en "Sí"
   (Enter confirma), ← → pasan a "Cancelar"/"Revisar" y Escape cancela; al cerrar, el foco vuelve a donde estaba.
-  Iniciar o cerrar sesión no se confirma.
+  Iniciar o cerrar sesión no se confirma, ni descargar un archivo de un solo documento (PDF, XML, CDR): no cambia nada
+  y debe ser inmediato para imprimir tras la venta. Las descargas masivas (ZIP de un período) sí se confirman.
 - **Nombres de los comprobantes:** todo es electrónico: "Factura electrónica", "Boleta electrónica", "Nota de crédito
   electrónica"… siempre desde `NOMBRE_TIPO_COMPROBANTE` (y `ReglasSerie.TiposDocumento` en la API); no escribirlos sueltos.
 - **Comprobantes:** el semáforo de SUNAT sale siempre de `vistaEstado()` (`core/models/comprobante.model.ts`);
@@ -100,7 +100,9 @@ externo que manipule el DOM).
   en celular siguen en 16px por el zoom de iOS), dos columnas desde `lg` para no hacer scroll, y teclado: Enter
   pasa al siguiente campo, Enter en el precio del último ítem agrega otro (cantidad y precio en 0.00), Enter en la
   descripción de esa fila vacía salta a "Emitir" y Ctrl+Enter emite. Las filas sin descripción y con cantidad y
-  precio en cero no se envían. Boleta: abre sin cliente y con el cursor en la descripción; al identificar al cliente, DNI por defecto (también al
+  precio en cero no se envían. La descripción ofrece los productos guardados (lista nativa `datalist`): al elegir uno, o
+  escribir su código o nombre exacto, se completan precio y afectación. Tras emitir, el foco queda en "Emitir otro
+  comprobante" (Enter empieza la siguiente venta). Boleta: abre sin cliente y con el cursor en la descripción; al identificar al cliente, DNI por defecto (también al
   volver desde factura: el cliente con RUC de la factura no pasa a la boleta; si se escribe un RUC, se detecta solo);
   factura: en el RUC.
 - **Montos y cantidades:** campos de texto con `inputmode="decimal"` (no `type="number"`), leídos con `leerNumero()`
@@ -113,8 +115,8 @@ externo que manipule el DOM).
   perfil no tiene el permiso de la pantalla (según `menu.config.ts`), se vuelve al inicio.
 - **Primera empresa:** una cuenta sin empresas se redirige a `/bienvenida/empresa`, fuera de `MainLayout`. Esa
   pantalla reutiliza el formulario compacto completo de empresa; solo muestra marca, tema, usuario y cerrar sesión,
-  más un pie mínimo, nunca el menú ni dashboard. Al crearla pasa a la
-  configuración guiada. `/empresas/nueva` sigue siendo
+  más un pie mínimo, nunca el menú ni dashboard. Al crearla, el formulario se reemplaza por un resumen (RUC, razón
+  social, domicilio) con una sola acción, "Continuar con la configuración", que recibe el foco. `/empresas/nueva` sigue siendo
   la ruta dentro del panel para agregar empresas posteriores.
 - **Elegir empresa:** a pantalla completa en `/elegir-empresa` (`RUTA_ELEGIR_EMPRESA`, fuera del layout). Con varias
   empresas la sesión empieza sin empresa (`AuthService.debeElegirEmpresa`) y `authGuard` lleva ahí antes de cualquier
@@ -150,7 +152,7 @@ externo que manipule el DOM).
 - **Enlaces de correo:** el token llega como `#token=…`; leerlo siempre con `tokenDelFragmento()` (`core/utils/enlaces.ts`).
 - **Confirmar con código:** `<app-verificar-contacto tipo="correo|celular">` (centro de seguridad). Escribir el código
   no se confirma con otra ventana (es una verificación, como el segundo paso).
-- **Guías de remisión (GRE):** contrato en `InvoiceSystemPE-API/docs/ETAPA-8-GRE-INTEGRACION.md`; no asumir rutas ni
+- **Guías de remisión (GRE):** contrato en `InvoiceSystemPE-API/docs/GUIAS-REMISION.md`; no asumir rutas ni
   campos fuera de él. Modelo en `core/models/guia-remision.model.ts` (`requiereTransportista`/`requiereVehiculo`
   replican `ReglasGuiaRemision` de la API), servicio `GuiasRemisionApi`. Emitir = registrar y enviar en el mismo paso;
   si el envío falla, la guía queda registrada y se envía desde `<app-guia-remision-detalle>`. Motivos y modalidades
@@ -190,42 +192,32 @@ externo que manipule el DOM).
   `nuevaClaveIdempotencia()` y la clave se conserva mientras no cambien los datos (repetir no crea otra). Nunca mostrar
   "plan activado" sin que la API lo diga; nunca reintentar un cargo con resultado desconocido. Tarjeta/Izipay/3DS solo
   si `medios-pago` los informa habilitados (`autenticacion3DSConfigurada`).
+- **Pagar una orden:** "Tus órdenes" muestra una sola acción por orden. "Pagar con tarjeta o Yape" (Izipay,
+  `IzipayService`) solo si `izipayPruebaConfigurado`; "Pagar por transferencia" solo si `transferenciaConfigurada`
+  (hoy apagada: más adelante). Sin medios, un aviso único "Muy pronto podrás pagar aquí". La respuesta del formulario
+  no activa nada: se consulta `GET …/izipay` hasta ~30 s; una orden con intento abierto muestra "Consultar el pago",
+  nunca "Pagar" otra vez.
+- **Plan y suscripción:** el plan actual (en prueba o activo) va marcado en verde ("Tu plan actual") y seleccionado
+  de entrada; elegir otro lo marca en acento y muestra la barra "Continuar". Las barras de uso muestran el porcentaje
+  (ámbar desde 80 %, rojo al límite). "Plan a medida" sugiere el plan publicado más barato que cubre lo pedido; si
+  ninguno alcanza, no muestra precio y se envía la solicitud ("ilimitados" viaja en el detalle).
 - **Plataforma:** rutas bajo `/plataforma` con `permisoPlataformaGuard`; los permisos (`PERMISOS_PLATAFORMA`) vienen de
-  `AccesoPlataformaService` (`GET api/plataforma/mis-permisos`), no de la empresa. `PlataformaApi` para las llamadas; la
-  reautenticación con MFA la resuelve el interceptor.
+  `AccesoPlataformaService` (`GET api/plataforma/mis-permisos`), no de la empresa. `PlataformaApi` (cuentas, pagos,
+  auditoría) y `PlataformaComercialApi` (planes, cupones, destinos, bancos, planes a medida); la reautenticación con MFA
+  la resuelve el interceptor. Los botones de cambio se muestran solo con `plataforma.pagos.configurar`. Fechas de
+  cupones y propuestas: días en hora de Perú enviados en UTC (inicio `T05:00:00Z`, fin del día `+1 T04:59:59Z`).
+- **Plan a medida (titular):** `<app-plan-a-medida>` en "Plan y suscripción": solicitar, ver la propuesta, aceptar y
+  crear su orden (una clave de idempotencia por propuesta); la orden se paga desde "Mis órdenes".
 
 ## Pendientes
 
-- **Etapa 6, base local hecha:** confirmación de correo y recuperación por enlace de un solo uso (`/auth/confirm-email`
-  y `/auth/reset-password`). El token se recibe en el fragmento `#token`, nunca como parámetro de URL. La entrega
-  real depende todavía del proveedor de correo de la API; mientras esté deshabilitado, no activar
-  `Correo:RequiereConfirmacion`.
-- **Verificación en dos pasos y centro de seguridad (hecho en local, 19 nov 2026):** falta probarlo contra la API real
-  y con Microsoft/Google Authenticator.
-- **Etapa 6 cerrada en lo funcional (19 nov 2026):** confirmar el correo con código, celular de respaldo (verificar y
-  pedir código en el segundo paso), actividad reciente, reautenticación global, restablecer y quitar acceso, enviar
-  comprobante por correo y avisos de la consulta de RUC. Falta la validación contra la API real; el envío real de
-  correos es la Etapa 7 y los mensajes al celular dependen del proveedor.
-- **Etapa 8 cerrada en lo funcional (`feature/etapa-8`, 20 nov 2026):** emitir guía (`/ventas/emitir-guia`) con todos
-  los datos de la GRE 2.0 y guías emitidas (`/ventas/guias`), webhooks (`/configuracion/webhooks`), ZIP de
-  XML/CDR/PDF y archivo SIRE (RVIE) en "Ventas por período", salir o desactivar la empresa, y en Emitir (factura):
-  tipo de operación, detracción, percepción, retención, tipo de cambio, factura de anticipo y anticipos a descontar.
-  Revisado contra la API en memoria; SUNAT y las pruebas integrales se difieren a la etapa final posterior. Las mejoras
-  funcionales de seguridad, suscripciones y pagos se trabajan en `feature/etapa-8`: ver `InvoiceSystemPE-API/docs/PLAN-SEGURIDAD-COBROS.md`.
-- **Etapa 7 cerrada en lo funcional:** desde el detalle de un comprobante aceptado se crea un enlace temporal,
-  copiable, revocable y listo para WhatsApp. `/comprobantes-compartidos/:token` es público, no usa el layout ni
-  requiere sesión, y solo muestra el mínimo necesario para descargar el PDF. La landing está en
-  `/facturacion-electronica`. El proveedor real de correo/SMS, Azure, publicación y pruebas integrales siguen
-  diferidos.
-- Emitir (Etapa 2 cerrada, con fecha de emisión anterior y factura al crédito con cuotas): la selección de productos
-  está implementada en código (Etapa 4); queda la validación integral.
-- **Etapa 3 cerrada en código e integrada en `develop`** (PR #3): notas, anulación, resúmenes/bajas y PDF. La
-  comprobación manual, visual y beta queda diferida para la validación integral.
-- **Etapa 4 cerrada en código** (`feature/etapa-4`): productos, suscripciones, credenciales de producción y API
-  pública. Las pruebas visuales, responsive e integración con Key Vault se difirieron para la validación integral.
-- Carga masiva de comprobantes desde Excel o desde una foto (pedido de Wilmer, más adelante).
-- **Etapa 5 cerrada en código:** panel con datos reales y multiempresa, exportación/reportes, alertas, catálogo de
-  planes y configuración guiada. Las pruebas integrales quedan diferidas al cierre del producto. La administración
-  comercial interna (promociones, cupones, cotizaciones y pagos) se diseña en
-  `InvoiceSystemPE-API/docs/MODELO-COMERCIAL.md` y no se expone a clientes.
+Las etapas 1 a 8 están cerradas en código. Lista única de pendientes, decisiones y validaciones externas:
+`InvoiceSystemPE-API/docs/PENDIENTES.md`. En el frontend falta:
+
+- Validación contra la API real y con autenticadores reales (MFA), capturas en claro, oscuro y de 320 px a 4K.
+- Checkout con pasarela (Culqi/Izipay) y 3DS, tarjetas guardadas y renovación automática: solo cuando la API los
+  informe habilitados y validados en sandbox.
+- Administración de permisos de plataforma: la API pide el identificador del usuario; falta un endpoint para
+  buscarlo por correo antes de hacer la pantalla.
+- No activar `Correo:RequiereConfirmacion` mientras no haya proveedor de correo.
 - Nombre comercial definitivo del producto (hoy "InvoiceSystem") y, si se decide, un logo propio.

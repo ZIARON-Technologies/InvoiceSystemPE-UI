@@ -101,6 +101,90 @@ export interface ResolucionVoucher {
   importeConfirmado: number | null;
 }
 
+/** Estado de una cuenta cliente según su suscripción. */
+export type EstadoCuentaPlataforma =
+  'SinSuscripcion' | 'Prueba' | 'Activa' | 'Vencida' | 'Cancelada' | 'Suspendida' | 'Desconocida';
+
+/** Indicadores del panel de plataforma (importes de períodos aplicados, no ingresos conciliados). */
+export interface ResumenPlataforma {
+  consultadoEl: string;
+  cuentasActivas: number;
+  enPrueba: number;
+  planesActivos: number;
+  vencidas: number;
+  canceladas: number;
+  suspendidas: number;
+  sinSuscripcion: number;
+  vouchersPendientes: number;
+  intentosSinAplicar: number;
+  intentosAmbiguos: number;
+  periodosAplicadosMes: number;
+  importePeriodosAplicadosMes: number;
+}
+
+/** Cuenta cliente en el listado de plataforma. */
+export interface CuentaPlataforma {
+  idPublico: string;
+  nombre: string;
+  correoContacto: string | null;
+  estado: EstadoCuentaPlataforma;
+  codigoPlan: string | null;
+  nombrePlan: string | null;
+  venceEl: string | null;
+  vouchersPendientes: number;
+}
+
+/** Período contratado de una cuenta. */
+export interface PeriodoCuenta {
+  codigoPlan: string;
+  nombrePlan: string;
+  ciclo: string;
+  importe: number;
+  moneda: string;
+  inicio: string;
+  fin: string;
+  bloqueadoPorPago: boolean;
+  maxEmpresas: number | null;
+  maxUsuarios: number | null;
+  maxComprobantesMes: number | null;
+  permiteApi: boolean;
+}
+
+/** Pago verificado de una cuenta (sin referencias del proveedor). */
+export interface PagoCuenta {
+  pagoId: string;
+  ordenId: string;
+  medio: MedioIntentoPago;
+  importe: number;
+  moneda: string;
+  verificadoEl: string;
+  periodoAplicado: boolean;
+  centimosDevueltos: number;
+  disputaDetectada: boolean;
+  reversionDetectada: boolean;
+  revisionRequerida: boolean;
+}
+
+/** Pago con devolución, disputa o reversión pendiente de revisión. */
+export interface IncidenciaPlataforma {
+  pagoId: string;
+  cuentaId: string;
+  cuenta: string;
+  importe: number;
+  moneda: string;
+  centimosDevueltos: number;
+  disputa: boolean;
+  reversion: boolean;
+  verificadoEl: string;
+}
+
+/** Voucher ya aprobado o rechazado. */
+export interface VoucherResuelto extends VoucherPendiente {
+  aprobado: boolean;
+  resueltoEl: string | null;
+  motivo: string | null;
+}
+
 /**
  * Área de plataforma (personal interno). Cada endpoint exige su permiso de plataforma y una sesión confirmada con
  * verificación en dos pasos; la primera llamada abre la ventana de confirmación si hace falta.
@@ -161,25 +245,69 @@ export class PlataformaApi {
   resolverVoucher(id: string, resolucion: ResolucionVoucher): Observable<unknown> {
     return this.http.post(`${API.plataforma.vouchers}/${id}/resolver`, resolucion);
   }
+
+  resumen(): Observable<ResumenPlataforma> {
+    return this.http.get<ResumenPlataforma>(API.plataforma.panel);
+  }
+
+  cuentas(filtros: {
+    texto: string;
+    estado: EstadoCuentaPlataforma | '';
+    vencenEnDias: number | null;
+    numeroPagina: number;
+    tamano: number;
+  }): Observable<Pagina<CuentaPlataforma>> {
+    return this.http.get<Pagina<CuentaPlataforma>>(`${API.plataforma.panel}/cuentas`, {
+      params: parametros(filtros),
+    });
+  }
+
+  periodosCuenta(
+    cuentaId: string,
+    numeroPagina = 1,
+    tamano = 20,
+  ): Observable<Pagina<PeriodoCuenta>> {
+    return this.http.get<Pagina<PeriodoCuenta>>(
+      `${API.plataforma.panel}/cuentas/${cuentaId}/periodos`,
+      { params: parametros({ numeroPagina, tamano }) },
+    );
+  }
+
+  pagosCuenta(cuentaId: string, numeroPagina = 1, tamano = 20): Observable<Pagina<PagoCuenta>> {
+    return this.http.get<Pagina<PagoCuenta>>(`${API.plataforma.panel}/cuentas/${cuentaId}/pagos`, {
+      params: parametros({ numeroPagina, tamano }),
+    });
+  }
+
+  incidencias(numeroPagina = 1, tamano = 20): Observable<Pagina<IncidenciaPlataforma>> {
+    return this.http.get<Pagina<IncidenciaPlataforma>>(`${API.plataforma.panel}/incidencias-pago`, {
+      params: parametros({ numeroPagina, tamano }),
+    });
+  }
+
+  /** Registra la revisión de una incidencia; no levanta el bloqueo del período. */
+  revisarIncidencia(pagoId: string, motivo: string): Observable<unknown> {
+    return this.http.post(`${API.plataforma.panel}/incidencias-pago/${pagoId}/revisar`, { motivo });
+  }
+
+  vouchersResueltos(
+    aprobado: boolean | null,
+    numeroPagina = 1,
+    tamano = 20,
+  ): Observable<Pagina<VoucherResuelto>> {
+    return this.http.get<Pagina<VoucherResuelto>>(`${API.plataforma.vouchers}/resueltos`, {
+      params: parametros({ aprobado, numeroPagina, tamano }),
+    });
+  }
 }
 
-/** Parámetros de consulta sin valores vacíos. */
-function parametros(filtros: FiltrosPlataforma): HttpParams {
-  let params = new HttpParams()
-    .set('numeroPagina', filtros.numeroPagina)
-    .set('tamano', filtros.tamano);
-  for (const clave of [
-    'accion',
-    'resultado',
-    'origen',
-    'tipo',
-    'correlacion',
-    'desde',
-    'hasta',
-  ] as const) {
-    const valor = filtros[clave]?.trim();
-    if (valor) {
-      params = params.set(clave, valor);
+/** Parámetros de consulta sin valores vacíos (null, undefined o texto en blanco). */
+function parametros(valores: object): HttpParams {
+  let params = new HttpParams();
+  for (const [clave, valor] of Object.entries(valores)) {
+    const texto = valor === null || valor === undefined ? '' : String(valor).trim();
+    if (texto) {
+      params = params.set(clave, texto);
     }
   }
   return params;

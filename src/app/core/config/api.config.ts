@@ -66,6 +66,7 @@ export const API = {
   planCotizacion: `${base}configuracion/plan/cotizacion`,
   planCotizacionCupon: `${base}configuracion/plan/cotizacion-cupon`,
   planCotizacionCambio: `${base}configuracion/plan/cotizacion-cambio`,
+  planPersonalizado: `${base}configuracion/plan/personalizado`,
   planOrdenes: `${base}configuracion/plan/ordenes`,
   plataforma: {
     misPermisos: `${base}plataforma/mis-permisos`,
@@ -74,6 +75,12 @@ export const API = {
     intentosPendientes: `${base}plataforma/panel/intentos-pendientes`,
     ordenes: `${base}plataforma/panel/ordenes`,
     vouchers: `${base}plataforma/vouchers`,
+    panel: `${base}plataforma/panel`,
+    planes: `${base}plataforma/planes`,
+    cupones: `${base}plataforma/cupones`,
+    destinos: `${base}plataforma/destinos-transferencia`,
+    entidades: `${base}plataforma/entidades-financieras`,
+    personalizados: `${base}plataforma/planes-personalizados/solicitudes`,
   },
   certificado: `${base}configuracion/certificado`,
   panel: {

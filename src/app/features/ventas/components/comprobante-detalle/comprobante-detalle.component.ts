@@ -151,20 +151,12 @@ export class ComprobanteDetalleComponent {
     });
   }
 
-  protected async descargarPdf(formato: 'A4' | 'Ticket'): Promise<void> {
+  protected descargarPdf(formato: 'A4' | 'Ticket'): void {
     if (this.descargandoPdf()) {
       return;
     }
+    // Descargar no cambia nada: no se confirma, para imprimir rápido tras la venta.
     const c = this.comprobante();
-    if (
-      !(await this.confirm.preguntar({
-        titulo: 'Descargar representación impresa',
-        mensaje: `Se generará el PDF ${formato === 'A4' ? 'A4' : 'para ticket de 80 mm'} de ${this.nombreTipo().toLowerCase()} ${c.serieNumero}.`,
-        aceptar: 'Sí, descargar',
-      }))
-    ) {
-      return;
-    }
     this.descargandoPdf.set(true);
     this.api.descargarPdf(c.idPublico, formato).subscribe({
       next: (respuesta) => {

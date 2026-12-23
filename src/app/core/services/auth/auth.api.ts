@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { API } from '../../config/api.config';
+import { ApiResponse, PRESERVAR_RESPUESTA_API } from '../../interceptors/respuesta-api.interceptor';
 import {
   Credenciales,
   DatosRegistro,
@@ -20,8 +21,10 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
 
   /** Registra una cuenta sin crear una sesión automática. */
-  registrar(datos: DatosRegistro): Observable<void> {
-    return this.http.post<void>(API.auth.registro, datos);
+  registrar(datos: DatosRegistro): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(API.auth.registro, datos, {
+      context: new HttpContext().set(PRESERVAR_RESPUESTA_API, true),
+    });
   }
 
   /** 200 con la sesión, o 202 con un desafío si la cuenta tiene verificación en dos pasos. */

@@ -355,12 +355,17 @@ rojo) con su explicación, ambas confirmadas en rojo y con reautenticación.
 
 ## 15. Contratación y área de plataforma
 
-En "Plan y suscripción", cada plan de pago tiene "Elegir este plan", que abre una ventana: plan, ciclo, cupón o modo de
-cambio, "Calcular importe" y "Crear orden" (confirmada). Las órdenes se listan debajo con su estado en lenguaje claro;
+En "Plan y suscripción", las tarjetas de los planes de pago son seleccionables (clic, Enter o espacio; `role="radio"`):
+la elegida se marca con borde y fondo de acento y un check, y aparece una barra fija con el plan, el precio y
+"Continuar". El plan activo lleva "Tu plan" y no se elige. "Ver planes"/"Cambiar de plan" en la cabecera baja a la
+lista. La ventana abre con el plan y el ciclo elegidos y calcula el importe sola (también al cambiar plan, ciclo o
+modalidad); el cupón se aplica con su botón. Luego "Crear orden" (confirmada). Las órdenes se listan debajo con su estado en lenguaje claro;
 el estado viene siempre de la API ("Constancia en revisión" no es "Plan activado"). Medios no habilitados se muestran
 como "próximamente", nunca como un botón que falla.
 
 "Plataforma" es un grupo del menú separado de los permisos de empresa: se ve solo con permisos de plataforma vigentes y
 no se cierra al cambiar de empresa. Pagos: dos tarjetas con tabla (intentos y constancias); cada acción abre una ventana
 con motivo obligatorio y luego la confirmación (cerrar y rechazar, en rojo). Auditoría: pestañas Auditoría / Eventos
-técnicos, filtros en una fila desde `lg` y paginación Anterior/Siguiente sin total.
+técnicos, filtros en una fila desde `lg` y paginación Anterior/Siguiente sin total. Cuentas: cuatro indicadores
+arriba, tabla con buscador y detalle en ventana (períodos y pagos). "Planes, cupones y bancos": pestañas con una tabla
+cada una y el alta o edición en ventana. Planes a medida: una tarjeta por solicitud con su propuesta vigente.

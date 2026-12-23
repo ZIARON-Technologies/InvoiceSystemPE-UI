@@ -27,7 +27,12 @@
       />
     </div>
     <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
-      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="nuevo()">
+      <button
+        #emitirOtro
+        type="button"
+        class="ui-btn ui-btn-primary max-sm:w-full"
+        (click)="nuevo()"
+      >
         <app-icon name="file-plus-2" [size]="17" />Emitir otro comprobante
       </button>
       <a
@@ -683,6 +688,15 @@
         ><span></span>
       </div>
 
+      @if (productos().length) {
+        <datalist id="emitir-productos">
+          @for (producto of productos(); track producto.idPublico) {
+            <option [value]="producto.descripcion">
+              {{ producto.codigo }} · {{ producto.precioUnitario | number: '1.2-2' }}
+            </option>
+          }
+        </datalist>
+      }
       @for (item of items.controls; track item; let i = $index) {
         <div
           class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
@@ -690,26 +704,14 @@
         >
           <div class="ui-field col-span-2 md:col-span-1">
             <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
-            @if (productos().length) {
-              <select
-                class="ui-select mb-1 text-xs"
-                aria-label="Elegir producto guardado"
-                (change)="elegirProducto(i, $event)"
-              >
-                <option value="">Elegir producto guardado (opcional)</option>
-                @for (producto of productos(); track producto.idPublico) {
-                  <option [value]="producto.idPublico">
-                    {{ producto.codigo }} · {{ producto.descripcion }}
-                  </option>
-                }
-              </select>
-            }
             <input
               class="ui-input"
               autocomplete="off"
-              placeholder="Qué vendes"
+              placeholder="Qué vendes (o código del producto)"
               formControlName="descripcion"
               [id]="'item-desc-' + i"
+              [attr.list]="productos().length ? 'emitir-productos' : null"
+              (change)="completarProducto(i)"
               [class.is-invalid]="errorItem(i, 'descripcion')"
             />
             @if (errorItem(i, 'descripcion'); as mensaje) {

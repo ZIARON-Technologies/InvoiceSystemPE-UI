@@ -12,6 +12,7 @@ import {
 } from '../../models/sesion.model';
 import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
 import { CODIGOS_ERROR, codigoDeError } from '../../utils/errores-api';
+import { ApiResponse } from '../../interceptors/respuesta-api.interceptor';
 import { ToastService } from '../ui/toast.service';
 import { AuthApi } from './auth.api';
 
@@ -140,7 +141,7 @@ export class AuthService {
     return this.sesion()?.accessToken ?? null;
   }
 
-  registrar(datos: DatosRegistro): Observable<void> {
+  registrar(datos: DatosRegistro): Observable<ApiResponse<null>> {
     // Crear una cuenta no equivale a iniciar sesión: la persona decide cuándo entrar con sus credenciales.
     return this.api.registrar(datos);
   }

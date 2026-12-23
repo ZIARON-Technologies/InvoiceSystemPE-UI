@@ -6,6 +6,30 @@ import { PERMISOS_PLATAFORMA } from '../../core/models/permisos';
 /** Área de plataforma (personal interno): separada de los permisos de empresa. */
 export const plataformaRoutes: Routes = [
   {
+    path: 'cuentas',
+    canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.pagosConsultar)],
+    loadComponent: () =>
+      import('./components/cuentas-plataforma/cuentas-plataforma.component').then(
+        (m) => m.CuentasPlataformaComponent,
+      ),
+  },
+  {
+    path: 'comercial',
+    canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.pagosConsultar)],
+    loadComponent: () =>
+      import('./components/comercial-plataforma/comercial-plataforma.component').then(
+        (m) => m.ComercialPlataformaComponent,
+      ),
+  },
+  {
+    path: 'planes-a-medida',
+    canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.pagosConsultar)],
+    loadComponent: () =>
+      import('./components/personalizados-plataforma/personalizados-plataforma.component').then(
+        (m) => m.PersonalizadosPlataformaComponent,
+      ),
+  },
+  {
     path: 'pagos',
     canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.pagosConsultar)],
     loadComponent: () =>

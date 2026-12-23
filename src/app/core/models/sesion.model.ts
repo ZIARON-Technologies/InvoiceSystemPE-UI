@@ -87,6 +87,12 @@ export interface ProblemaApi {
   errors?: Record<string, string[]>;
   /** Código para casos que el frontend trata aparte (`sesion-reemplazada`, `empresa-cambiada`). */
   codigo?: string;
+  /** Identificador del texto en el catálogo del backend, si está disponible. */
+  codigoMensaje?: string | null;
+  /** Identificadores de mensajes de validación por campo. */
+  codigosMensajeCampo?: Record<string, string[]>;
+  /** Identificador de seguimiento para soporte, cuando el servidor lo proporciona. */
+  traceId?: string;
   /** Con `reautenticacion-requerida`: además de la contraseña se pide el código de la aplicación. */
   requiereCodigo?: boolean;
 }

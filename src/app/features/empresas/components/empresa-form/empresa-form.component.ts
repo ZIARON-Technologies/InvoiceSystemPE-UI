@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -86,6 +95,7 @@ export class EmpresaFormComponent implements OnInit {
   protected readonly empresa = signal<EmpresaDetalle | null>(null);
   /** Empresa creada durante el wizard; evita un segundo envío y habilita la continuación explícita. */
   protected readonly empresaRegistrada = signal<EmpresaDetalle | null>(null);
+  private readonly botonContinuar = viewChild<ElementRef<HTMLButtonElement>>('continuar');
   protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
   protected readonly errorGeneral = signal<string | null>(null);
 
@@ -229,8 +239,10 @@ export class EmpresaFormComponent implements OnInit {
           'ok',
         );
         if (this.onboarding()) {
+          // El formulario se reemplaza por un resumen con una sola acción: continuar.
           this.empresaRegistrada.set(empresa);
-          this.form.disable();
+          window.scrollTo({ top: 0 });
+          setTimeout(() => this.botonContinuar()?.nativeElement.focus());
         } else {
           void this.router.navigateByUrl('/configuracion/inicio-guiado');
         }

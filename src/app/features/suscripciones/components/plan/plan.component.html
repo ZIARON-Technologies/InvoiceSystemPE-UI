@@ -18,47 +18,61 @@
             }
           </p>
         </div>
-        <span class="ui-status is-info">{{ estadoPlan(plan.estado) }}</span>
+        <div class="flex flex-col items-end gap-2">
+          <span class="ui-status is-info">{{ estadoPlan(plan.estado) }}</span>
+          <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="irAPlanes()">
+            <app-icon name="arrow-right" [size]="15" />{{
+              plan.estado === 'Activa' ? 'Cambiar de plan' : 'Ver planes'
+            }}
+          </button>
+        </div>
       </div>
       <div class="grid gap-4 p-5 md:grid-cols-3">
-        <article>
-          <div class="flex justify-between gap-3">
-            <strong>Empresas</strong
-            ><span class="text-muted">{{ limite(plan.empresasUsadas, plan.maxEmpresas) }}</span>
-          </div>
-          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-            <span
-              class="block h-full rounded-full bg-primary"
-              [style.width.%]="porcentaje(plan.empresasUsadas, plan.maxEmpresas)"
-            ></span>
-          </div>
-        </article>
-        <article>
-          <div class="flex justify-between gap-3">
-            <strong>Usuarios</strong
-            ><span class="text-muted">{{ limite(plan.usuariosUsados, plan.maxUsuarios) }}</span>
-          </div>
-          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-            <span
-              class="block h-full rounded-full bg-primary"
-              [style.width.%]="porcentaje(plan.usuariosUsados, plan.maxUsuarios)"
-            ></span>
-          </div>
-        </article>
-        <article>
-          <div class="flex justify-between gap-3">
-            <strong>Comprobantes este mes</strong
-            ><span class="text-muted">{{
-              limite(plan.comprobantesMesUsados, plan.maxComprobantesMes)
-            }}</span>
-          </div>
-          <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-            <span
-              class="block h-full rounded-full bg-primary"
-              [style.width.%]="porcentaje(plan.comprobantesMesUsados, plan.maxComprobantesMes)"
-            ></span>
-          </div>
-        </article>
+        @for (u of uso(); track u.etiqueta) {
+          <article>
+            <div class="flex items-baseline justify-between gap-3">
+              <strong>{{ u.etiqueta }}</strong>
+              @if (u.maximo === null) {
+                <span class="text-sm text-muted">{{ u.usado }} · sin límite</span>
+              } @else {
+                <span
+                  class="text-sm font-semibold"
+                  [class.text-err]="u.tono === 'err'"
+                  [class.text-warn]="u.tono === 'warn'"
+                  [class.text-primary-text]="u.tono === 'primary'"
+                  >{{ u.porcentaje }}%</span
+                >
+              }
+            </div>
+            <div
+              class="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2"
+              role="progressbar"
+              [attr.aria-label]="u.etiqueta"
+              [attr.aria-valuenow]="u.maximo === null ? null : u.porcentaje"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              @if (u.maximo !== null) {
+                <span
+                  class="block h-full rounded-full transition-[width]"
+                  [class.bg-err]="u.tono === 'err'"
+                  [class.bg-warn]="u.tono === 'warn'"
+                  [class.bg-primary]="u.tono === 'primary'"
+                  [style.width.%]="u.porcentaje"
+                ></span>
+              }
+            </div>
+            <p class="m-0 mt-1 text-xs text-muted">
+              @if (u.maximo === null) {
+                Tu plan no tiene límite.
+              } @else if (u.usado >= u.maximo) {
+                Llegaste al límite ({{ u.usado }} de {{ u.maximo }}). Cambia de plan para seguir.
+              } @else {
+                {{ u.usado }} de {{ u.maximo }} · te quedan {{ u.maximo - u.usado }}
+              }
+            </p>
+          </article>
+        }
       </div>
     </section>
     <section class="ui-card p-5">
@@ -95,15 +109,19 @@
         >
       </div>
     }
-    <section class="ui-card p-5">
+    <section class="ui-card scroll-mt-20 p-5" id="planes" aria-labelledby="planes-titulo">
       <header class="flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
-          <h2 class="m-0 text-lg font-semibold">Compara los planes</h2>
+          <h2 class="m-0 text-lg font-semibold" id="planes-titulo">Elige tu plan</h2>
           <p class="m-0 mt-1 text-sm text-muted">
-            Precios en soles. El pago anual equivale a pagar diez meses.
+            Toca un plan para elegirlo. Precios en soles; el pago anual equivale a pagar diez meses.
           </p>
         </div>
-        <div class="flex rounded-lg border border-line bg-surface-2 p-1">
+        <div
+          class="flex gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="group"
+          aria-label="Forma de pago"
+        >
           <button
             type="button"
             class="ui-btn ui-btn-sm"
@@ -111,8 +129,9 @@
             [class.ui-btn-ghost]="periodoAnual()"
             (click)="cambiarPeriodo(false)"
           >
-            Mensual</button
-          ><button
+            Mensual
+          </button>
+          <button
             type="button"
             class="ui-btn ui-btn-sm"
             [class.ui-btn-primary]="periodoAnual()"
@@ -123,19 +142,51 @@
           </button>
         </div>
       </header>
-      <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div
+        class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+        role="radiogroup"
+        aria-labelledby="planes-titulo"
+      >
         @for (item of planes(); track item.codigo) {
+          @let actual = esActual(item);
+          @let elegido = seleccionado() === item.codigo;
           <article
-            class="relative rounded-xl border border-line p-4"
-            [class.border-primary]="item.recomendado"
+            class="relative flex flex-col rounded-xl border-2 p-4 transition-colors"
+            [class.border-line]="!elegido && !actual"
+            [class.border-ok]="actual && !elegido"
+            [class.border-primary]="elegido"
+            [class.bg-primary-soft]="elegido"
+            [class.bg-ok-bg]="actual && !elegido"
+            [class.cursor-pointer]="seleccionable(item)"
+            [attr.role]="seleccionable(item) ? 'radio' : null"
+            [attr.aria-checked]="seleccionable(item) ? elegido : null"
+            [attr.tabindex]="seleccionable(item) ? 0 : null"
+            (click)="seleccionar(item)"
+            (keydown.enter)="seleccionar(item)"
+            (keydown.space)="$event.preventDefault(); seleccionar(item)"
           >
-            @if (item.recomendado) {
+            @if (actual) {
+              <span
+                class="absolute -top-3 left-3 rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold border border-line"
+                >Tu plan</span
+              >
+            } @else if (item.recomendado) {
               <span
                 class="absolute -top-3 right-3 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-on-primary"
                 >Recomendado</span
               >
             }
-            <h3 class="m-0 text-lg font-semibold">{{ nombrePlan(item) }}</h3>
+            <div class="flex items-start gap-2">
+              <h3 class="m-0 flex-1 text-lg font-semibold">{{ nombrePlan(item) }}</h3>
+              @if (seleccionable(item)) {
+                <app-icon
+                  [name]="elegido ? 'circle-check' : 'circle'"
+                  [size]="20"
+                  [class.text-primary]="elegido"
+                  [class.text-dim]="!elegido"
+                />
+              }
+            </div>
             <p class="mt-1 min-h-10 text-sm text-muted">{{ item.descripcion }}</p>
             <p class="my-4 font-display text-2xl font-semibold">
               @if (item.precioMensual === 0) {
@@ -157,22 +208,40 @@
                 </li>
               }
             </ul>
-            @if (item.precioMensual > 0 || item.precioAnual > 0) {
-              <button
-                type="button"
-                class="ui-btn mt-4 w-full"
-                [class.ui-btn-primary]="item.recomendado"
-                [class.ui-btn-ghost]="!item.recomendado"
-                (click)="elegir(item.codigo)"
-              >
-                {{ plan.estado === 'Activa' ? 'Cambiar a este plan' : 'Elegir este plan' }}
-              </button>
-            }
           </article>
         }
       </div>
+      @if (planElegido(); as elegido) {
+        @if (!esActual(elegido)) {
+          <div
+            class="sticky bottom-2 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary bg-surface p-3 shadow-lg"
+            aria-live="polite"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="text-sm text-muted">Elegiste</div>
+              <strong>
+                {{ nombrePlan(elegido) }} ·
+                @if (periodoAnual()) {
+                  S/ {{ elegido.precioAnual | number: '1.2-2' }} al año
+                } @else {
+                  S/ {{ elegido.precioMensual | number: '1.2-2' }} al mes
+                }
+              </strong>
+            </div>
+            <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="continuar()">
+              Continuar<app-icon name="arrow-right" [size]="16" />
+            </button>
+          </div>
+        }
+      }
     </section>
     <app-ordenes />
+    <app-plan-a-medida
+      [planes]="planes()"
+      [planActual]="plan.codigo"
+      (ordenCreada)="ordenCreada()"
+      (elegirPlan)="elegirDesdeMedida($event)"
+    />
   </div>
   <app-contratacion
     [(abierto)]="contratacionAbierta"

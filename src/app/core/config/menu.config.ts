@@ -210,10 +210,31 @@ export const MENU: MenuItem[] = [
     icon: 'shield-check',
     children: [
       {
+        id: 'plataforma-cuentas',
+        label: 'Cuentas',
+        icon: 'building-2',
+        route: '/plataforma/cuentas',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
         id: 'plataforma-pagos',
         label: 'Pagos y vouchers',
         icon: 'banknote',
         route: '/plataforma/pagos',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-comercial',
+        label: 'Planes, cupones y bancos',
+        icon: 'settings',
+        route: '/plataforma/comercial',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-personalizados',
+        label: 'Planes a medida',
+        icon: 'package',
+        route: '/plataforma/planes-a-medida',
         permiso: PERMISOS_PLATAFORMA.pagosConsultar,
       },
       {

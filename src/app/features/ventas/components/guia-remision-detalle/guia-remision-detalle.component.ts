@@ -158,17 +158,8 @@ export class GuiaRemisionDetalleComponent {
     });
   }
 
-  protected async descargarPdf(formato: 'A4' | 'Ticket'): Promise<void> {
+  protected descargarPdf(formato: 'A4' | 'Ticket'): void {
     if (this.descargandoPdf()) {
-      return;
-    }
-    if (
-      !(await this.confirm.preguntar({
-        titulo: 'Descargar representación impresa',
-        mensaje: `Se generará el PDF ${formato === 'A4' ? 'A4' : 'para ticket de 80 mm'} de la guía ${this.numero()}.`,
-        aceptar: 'Sí, descargar',
-      }))
-    ) {
       return;
     }
     this.descargandoPdf.set(true);

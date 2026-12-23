@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../config/api.config';
+import type { PropuestaPersonalizada, SolicitudPersonalizada } from './plataforma-comercial.api';
 
 /** Ciclos de facturación (mismos nombres que la API). */
 export type CicloFacturacion = 'Mensual' | 'Anual';
@@ -150,6 +151,35 @@ export interface OrdenResumen {
   estadoCupon: 'Reservada' | 'Aplicada' | 'Liberada' | null;
   voucher: Voucher | null;
   incidenciaPago: IncidenciaPago | null;
+}
+
+/** Sesión de pago de Izipay: token de un solo uso y datos públicos del formulario. No acredita ningún pago. */
+export interface SesionIzipay {
+  token: string;
+  transaccion: string;
+  numeroOrden: string;
+  expiraEl: string;
+  codigoComercio: string;
+  importe: number;
+  moneda: string;
+  claveRsa: string | null;
+  urlNotificacion: string | null;
+}
+
+/** Estado del pago con Izipay según la API (solo la notificación firmada de Izipay registra el pago). */
+export interface EstadoIzipay {
+  estado:
+    | 'preparando'
+    | 'preparado'
+    | 'resultado-desconocido'
+    | 'cerrado-sin-pago'
+    | 'pago-registrado'
+    | 'en-revision';
+  transaccion: string;
+  numeroOrden: string;
+  sesionExpiraEl: string;
+  pagoRegistrado: boolean;
+  revisionRequerida: boolean;
 }
 
 /** Página con total. */
@@ -341,5 +371,63 @@ export class ContratacionApi {
     datos.append('destinoId', destinoId);
     datos.append('condicionesJson', JSON.stringify(condiciones));
     return this.http.post<Voucher>(`${API.planOrdenes}/${ordenId}/voucher`, datos);
+  }
+
+  /** Solicitudes de plan a medida de la cuenta (la más reciente primero). */
+  solicitudesPersonalizadas(): Observable<SolicitudPersonalizada[]> {
+    return this.http.get<SolicitudPersonalizada[]>(API.planPersonalizado);
+  }
+
+  solicitarPersonalizado(datos: {
+    empresas: number;
+    usuarios: number;
+    comprobantesMensuales: number;
+    requiereApi: boolean;
+    detalle: string | null;
+    claveIdempotencia: string;
+  }): Observable<SolicitudPersonalizada> {
+    return this.http.post<SolicitudPersonalizada>(API.planPersonalizado, datos);
+  }
+
+  retirarPersonalizado(solicitudId: string): Observable<unknown> {
+    return this.http.post(`${API.planPersonalizado}/${solicitudId}/retirar`, {});
+  }
+
+  /** Propuesta vigente de una solicitud; 404 si aún no hay. */
+  propuestaPersonalizada(solicitudId: string): Observable<PropuestaPersonalizada> {
+    return this.http.get<PropuestaPersonalizada>(
+      `${API.planPersonalizado}/${solicitudId}/propuesta`,
+    );
+  }
+
+  aceptarPropuesta(propuestaId: string): Observable<PropuestaPersonalizada> {
+    return this.http.post<PropuestaPersonalizada>(
+      `${API.planPersonalizado}/propuestas/${propuestaId}/aceptar`,
+      { acepta: true },
+    );
+  }
+
+  /** Crea la orden de una propuesta aceptada; se paga como cualquier otra orden. */
+  crearOrdenPropuesta(
+    propuestaId: string,
+    claveIdempotencia: string,
+  ): Observable<OrdenContratacion> {
+    return this.http.post<OrdenContratacion>(
+      `${API.planPersonalizado}/propuestas/${propuestaId}/ordenes`,
+      { claveIdempotencia },
+    );
+  }
+
+  /** Prepara el formulario de Izipay para una orden propia (una sola vez por orden; pide confirmar identidad). */
+  sesionIzipay(ordenId: string, condiciones: CondicionesOrden): Observable<SesionIzipay> {
+    return this.http.post<SesionIzipay>(`${API.planOrdenes}/${ordenId}/izipay/sesion`, {
+      aceptaCondiciones: true,
+      condiciones,
+    });
+  }
+
+  /** Estado del pago con Izipay de una orden propia. */
+  estadoIzipay(ordenId: string): Observable<EstadoIzipay> {
+    return this.http.get<EstadoIzipay>(`${API.planOrdenes}/${ordenId}/izipay`);
   }
 }

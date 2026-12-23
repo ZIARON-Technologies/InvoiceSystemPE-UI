@@ -20,6 +20,12 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 - `style-src 'unsafe-inline'`: Angular, flatpickr y SweetAlert2 aplican estilos en línea. No permite ejecutar código.
 - `img-src data: blob:`: QR de la verificación en dos pasos (data URI) y vistas previas de archivos descargados.
 - `connect-src 'self'`: la API vive en el mismo origen (`/api/`). Si algún día se separa, se agrega su origen aquí.
+- **Pago con Izipay (excepción):** el formulario de pago es el SDK oficial de Izipay, que se carga solo al pagar y
+  solo si la API informa Izipay habilitado (`IzipayService`, URL en `environment.izipaySdkUrl`). Cuando se active, la
+  CSP debe agregar su dominio: `script-src`, `frame-src` y `connect-src` con `https://sandbox-checkout.izipay.pe`
+  (pruebas) o el dominio de producción que indique Izipay, y `Permissions-Policy` debe permitir `payment` a ese
+  origen. Lista exacta por confirmar en el sandbox (el SDK puede abrir otros subdominios de Izipay); verificar en la
+  compilación de producción que no haya violaciones. Los datos de tarjeta nunca pasan por la app.
 
 Para que esto funcione:
 

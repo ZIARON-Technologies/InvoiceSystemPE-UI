@@ -1,7 +1,7 @@
 import { VistaEstado } from './comprobante.model';
 
 /**
- * Guía de Remisión Electrónica (GRE). Contrato: `InvoiceSystemPE-API/docs/ETAPA-8-GRE-INTEGRACION.md`.
+ * Guía de Remisión Electrónica (GRE). Contrato: `InvoiceSystemPE-API/docs/GUIAS-REMISION.md`.
  * La API serializa los enums por nombre.
  */
 export type TipoGuiaRemision = 'Remitente' | 'Transportista';
@@ -294,22 +294,6 @@ export function destinatarioEsLaEmpresa(tipo: TipoGuiaRemision, motivo: string |
 export function requiereEstablecimientos(tipo: TipoGuiaRemision, motivo: string | null): boolean {
   return esRemitente(tipo) && motivo === MOTIVO_ENTRE_ESTABLECIMIENTOS;
 }
-
-/** Nombre del motivo para mostrar (los del catálogo 20 de SUNAT). */
-export const NOMBRE_MOTIVO_TRASLADO: Record<string, string> = {
-  '01': 'Venta',
-  '02': 'Compra',
-  '03': 'Venta con entrega a terceros',
-  '04': 'Traslado entre establecimientos de la misma empresa',
-  '05': 'Consignación',
-  '06': 'Devolución',
-  '07': 'Recojo de bienes transformados',
-  '13': 'Otros',
-  '14': 'Venta sujeta a confirmación del comprador',
-  '17': 'Traslado de bienes para transformación',
-  '18': 'Traslado emisor itinerante',
-};
-
 /** Número para mostrar: `T001-00000012`. */
 export function numeroGuia(g: { serie: string; numero: number }): string {
   return `${g.serie}-${String(g.numero).padStart(8, '0')}`;

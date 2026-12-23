@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { API } from '../../config/api.config';
 import { ContratacionApi } from './contratacion.api';
+import { PlataformaComercialApi } from './plataforma-comercial.api';
 import { PlataformaApi } from './plataforma.api';
 
 describe('APIs de contratación y pagos de plataforma', () => {
@@ -52,5 +53,33 @@ describe('APIs de contratación y pagos de plataforma', () => {
       confirmaSinCobro: true,
     });
     solicitud.flush(true);
+  });
+
+  it('la búsqueda de cuentas no envía filtros vacíos', () => {
+    TestBed.inject(PlataformaApi)
+      .cuentas({ texto: ' ', estado: '', vencenEnDias: null, numeroPagina: 1, tamano: 20 })
+      .subscribe();
+    const solicitud = http.expectOne((r) => r.url === `${API.plataforma.panel}/cuentas`);
+    expect(solicitud.request.params.keys().sort()).toEqual(['numeroPagina', 'tamano']);
+    solicitud.flush({ items: [], total: 0, numeroPagina: 1, tamano: 20 });
+  });
+
+  it('editar beneficios manda la versión esperada para no pisar otro cambio', () => {
+    TestBed.inject(PlataformaComercialApi)
+      .actualizarBeneficios('PYME', ['Soporte'], 'v1')
+      .subscribe();
+    const solicitud = http.expectOne(`${API.plataforma.planes}/PYME/beneficios`);
+    expect(solicitud.request.method).toBe('PUT');
+    expect(solicitud.request.body).toEqual({ versionEsperada: 'v1', beneficios: ['Soporte'] });
+    solicitud.flush({});
+  });
+
+  it('la sesión de Izipay manda las condiciones aceptadas de la orden', () => {
+    const condiciones = { codigoPlan: 'PYME', ciclo: 'Mensual', importe: 49 } as never;
+    TestBed.inject(ContratacionApi).sesionIzipay('o1', condiciones).subscribe();
+    const solicitud = http.expectOne(`${API.planOrdenes}/o1/izipay/sesion`);
+    expect(solicitud.request.method).toBe('POST');
+    expect(solicitud.request.body).toEqual({ aceptaCondiciones: true, condiciones });
+    solicitud.flush({});
   });
 });

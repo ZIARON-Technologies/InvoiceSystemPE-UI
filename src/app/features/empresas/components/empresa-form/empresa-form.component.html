@@ -2,6 +2,35 @@
   <div class="ui-card ui-empty">
     <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando los datos de la empresa…
   </div>
+} @else if (empresaRegistrada(); as e) {
+  <section
+    class="ui-card flex flex-col items-center gap-4 text-center"
+    aria-labelledby="empresa-creada-titulo"
+  >
+    <span class="ui-kpi-icon"><app-icon name="circle-check" [size]="22" /></span>
+    <div>
+      <h2 id="empresa-creada-titulo" class="text-lg font-semibold">Empresa registrada</h2>
+      <p class="text-sm text-muted">
+        Ya trabajas con ella. Ahora puedes preparar lo necesario para emitir.
+      </p>
+    </div>
+    <dl class="grid w-full max-w-md gap-x-4 gap-y-1 text-left text-sm sm:grid-cols-[auto_1fr]">
+      <dt class="text-muted">RUC</dt>
+      <dd class="font-medium">{{ e.ruc }}</dd>
+      <dt class="text-muted">Razón social</dt>
+      <dd class="font-medium break-words">{{ e.razonSocial }}</dd>
+      <dt class="text-muted">Domicilio fiscal</dt>
+      <dd class="break-words">{{ e.direccion }} · {{ e.distrito }}, {{ e.provincia }}</dd>
+    </dl>
+    <button
+      #continuar
+      type="button"
+      class="ui-btn ui-btn-primary w-full sm:w-auto"
+      (click)="continuarConfiguracion()"
+    >
+      Continuar con la configuración<app-icon name="arrow-right" [size]="17" />
+    </button>
+  </section>
 } @else {
   @if (consultandoRuc()) {
     <div
@@ -251,32 +280,18 @@
         </section>
         @if (onboarding()) {
           <div class="app-onboarding-accion">
-            @if (puedeCancelar() && !empresaRegistrada()) {
+            @if (puedeCancelar()) {
               <button type="button" class="ui-btn ui-btn-ghost" (click)="cancelarRegistro()">
                 <app-icon name="x" [size]="17" />Cancelar
               </button>
             }
-            @if (empresaRegistrada()) {
-              <div class="min-w-0 text-sm text-ok">
-                <strong class="block">Empresa creada correctamente</strong>Continúa para configurar
-                las opciones opcionales.
-              </div>
-              <button
-                type="button"
-                class="ui-btn ui-btn-primary"
-                (click)="continuarConfiguracion()"
-              >
-                Continuar con la configuración<app-icon name="arrow-right" [size]="17" />
-              </button>
-            } @else {
-              <button type="submit" class="ui-btn ui-btn-primary" [disabled]="guardando()">
-                <app-icon
-                  [name]="guardando() ? 'loader-circle' : 'building-2'"
-                  [size]="17"
-                  [class.ui-spin]="guardando()"
-                />{{ guardando() ? 'Registrando…' : 'Registrar empresa' }}
-              </button>
-            }
+            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="guardando()">
+              <app-icon
+                [name]="guardando() ? 'loader-circle' : 'building-2'"
+                [size]="17"
+                [class.ui-spin]="guardando()"
+              />{{ guardando() ? 'Registrando…' : 'Registrar empresa' }}
+            </button>
           </div>
         }
       </div>

@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -143,6 +143,7 @@ type EstadoConsulta =
     ReactiveFormsModule,
     RouterLink,
     CurrencyPipe,
+    DecimalPipe,
     DatePickerComponent,
     IconComponent,
     ComprobanteDetalleComponent,
@@ -164,6 +165,7 @@ export class EmitirComponent {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
+  private readonly botonEmitirOtro = viewChild<ElementRef<HTMLButtonElement>>('emitirOtro');
 
   protected readonly afectaciones = AFECTACIONES_IGV;
   protected readonly monedas = MONEDAS;
@@ -777,14 +779,21 @@ export class EmitirComponent {
     }
   }
 
-  /** Copia los datos comerciales del catálogo; el usuario aún puede ajustarlos para esta venta. */
-  protected elegirProducto(indice: number, event: Event): void {
-    const codigo = (event.target as HTMLSelectElement).value;
-    const producto = this.productos().find((p) => p.idPublico === codigo);
-    if (!producto) return;
+  /**
+   * Si la descripción escrita (o elegida de la lista) coincide con un producto guardado, por nombre o por código, copia
+   * sus datos comerciales; el usuario aún puede ajustarlos para esta venta. Sin coincidencia queda como línea libre.
+   */
+  protected completarProducto(indice: number): void {
     const item = this.items.at(indice);
+    const texto = String(item.get('descripcion')?.value ?? '')
+      .trim()
+      .toLowerCase();
+    if (!texto) return;
+    const producto = this.productos().find(
+      (p) => p.descripcion.toLowerCase() === texto || p.codigo.toLowerCase() === texto,
+    );
+    if (!producto) return;
     item.patchValue({
-      codigo: producto.codigo,
       descripcion: producto.descripcion,
       precio: formatearNumero(producto.precioUnitario),
       afectacion: producto.tipoAfectacionIgv,
@@ -1083,6 +1092,8 @@ export class EmitirComponent {
         const mensaje = mensajeResultado(comprobante);
         this.toast.mostrar(mensaje.texto, mensaje.aviso);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        // Enter empieza la siguiente venta sin tocar el mouse.
+        setTimeout(() => this.botonEmitirOtro()?.nativeElement.focus({ preventScroll: true }));
       },
       error: (error: unknown) => {
         this.emitiendo.set(false);
@@ -1331,7 +1342,7 @@ export class EmitirComponent {
   private controlDeCampo(campo: string): AbstractControl | null {
     const item = /^items\[(\d+)\]\.(\w+)$/.exec(campo);
     if (item) {
-      const grupo = this.items.at(Number(item[1]) - 1);
+      const grupo = this.items.at(Number(item[1]));
       const nombre = (
         { descripcion: 'descripcion', cantidad: 'cantidad', precioUnitario: 'precio' } as Record<
           string,

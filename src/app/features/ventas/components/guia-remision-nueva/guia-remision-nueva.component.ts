@@ -110,7 +110,7 @@ interface ResultadoGuia {
  * Emitir una guía de remisión electrónica (remitente o transportista) con todos los datos de la GRE 2.0: motivo,
  * partes según el motivo, establecimientos, transporte público o privado (o vehículo M1/L), conductor, documentos
  * relacionados y bienes. Se registra en la API y se envía a SUNAT en el mismo paso; si el envío falla, la guía queda
- * registrada y se puede enviar desde la lista. Contrato en `InvoiceSystemPE-API/docs/ETAPA-8-GRE-INTEGRACION.md`.
+ * registrada y se puede enviar desde la lista. Contrato en `InvoiceSystemPE-API/docs/GUIAS-REMISION.md`.
  */
 @Component({
   selector: 'app-guia-remision-nueva',

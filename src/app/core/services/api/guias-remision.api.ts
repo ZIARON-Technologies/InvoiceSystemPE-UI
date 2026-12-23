@@ -13,7 +13,7 @@ import {
 
 /**
  * Guías de Remisión Electrónicas de la empresa activa (`api/guias-remision`). Contrato en
- * `InvoiceSystemPE-API/docs/ETAPA-8-GRE-INTEGRACION.md`.
+ * `InvoiceSystemPE-API/docs/GUIAS-REMISION.md`.
  */
 @Injectable({ providedIn: 'root' })
 export class GuiasRemisionApi {

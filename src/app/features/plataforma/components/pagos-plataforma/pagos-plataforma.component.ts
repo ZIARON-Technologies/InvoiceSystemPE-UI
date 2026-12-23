@@ -4,9 +4,11 @@ import { FormsModule } from '@angular/forms';
 
 import { EstadoIntentoPago } from '../../../../core/services/api/contratacion.api';
 import {
+  IncidenciaPlataforma,
   IntentoPendiente,
   PlataformaApi,
   VoucherPendiente,
+  VoucherResuelto,
 } from '../../../../core/services/api/plataforma.api';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
@@ -167,7 +169,147 @@ const ESTADOS: Record<EstadoIntentoPago, string> = {
           </div>
         }
       </section>
+
+      <section class="ui-card" aria-labelledby="incidencias-titulo">
+        <div class="ui-card-header">
+          <span class="ui-kpi-icon" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)"
+            ><app-icon name="shield-alert" [size]="17"
+          /></span>
+          <div class="min-w-0 flex-1">
+            <h2 class="ui-card-title" id="incidencias-titulo">Devoluciones y disputas</h2>
+            <div class="ui-card-subtitle">
+              El período afectado queda bloqueado. Registrar la revisión no lo desbloquea ni
+              devuelve dinero.
+            </div>
+          </div>
+        </div>
+        @if (errorIncidencias(); as e) {
+          <div class="p-[1.15rem]">
+            <div class="ui-alert is-err" role="alert">{{ e }}</div>
+          </div>
+        } @else if (incidencias().length === 0) {
+          <div class="ui-empty">No hay incidencias pendientes.</div>
+        } @else {
+          <div class="ui-table-wrap">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>Cuenta</th>
+                  <th class="is-num">Importe</th>
+                  <th>Incidencia</th>
+                  <th>Pagado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of incidencias(); track i.pagoId) {
+                  <tr>
+                    <td>{{ i.cuenta }}</td>
+                    <td class="is-num">{{ i.moneda }} {{ i.importe | number: '1.2-2' }}</td>
+                    <td>{{ textoIncidencia(i) }}</td>
+                    <td>{{ i.verificadoEl | date: 'dd/MM/yyyy' }}</td>
+                    <td>
+                      <button
+                        class="ui-btn ui-btn-ghost ui-btn-sm"
+                        type="button"
+                        (click)="abrirIncidencia(i)"
+                      >
+                        Registrar revisión
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="ui-card" aria-labelledby="resueltos-titulo">
+        <div class="ui-card-header">
+          <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
+          <h2 class="ui-card-title min-w-0 flex-1" id="resueltos-titulo">Constancias resueltas</h2>
+          <select
+            class="ui-select w-auto"
+            aria-label="Filtrar constancias resueltas"
+            (change)="filtrarResueltos($event)"
+          >
+            <option value="">Todas</option>
+            <option value="true">Aprobadas</option>
+            <option value="false">Rechazadas</option>
+          </select>
+        </div>
+        @if (resueltos().length === 0) {
+          <div class="ui-empty">Sin constancias resueltas.</div>
+        } @else {
+          <div class="ui-table-wrap">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th>Cuenta</th>
+                  <th>Plan</th>
+                  <th class="is-num">Importe</th>
+                  <th>Resultado</th>
+                  <th>Resuelto</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of resueltos(); track v.idPublico) {
+                  <tr>
+                    <td>{{ v.cuentaNombre }}</td>
+                    <td>{{ v.plan }} · {{ v.ciclo }}</td>
+                    <td class="is-num">S/ {{ v.importe | number: '1.2-2' }}</td>
+                    <td>
+                      <span
+                        class="ui-status"
+                        [class.is-ok]="v.aprobado"
+                        [class.is-err]="!v.aprobado"
+                        >{{ v.aprobado ? 'Aprobada' : 'Rechazada' }}</span
+                      >
+                    </td>
+                    <td>{{ v.resueltoEl ? (v.resueltoEl | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    <td class="break-words">{{ v.motivo ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
     </div>
+
+    <app-modal
+      [(abierto)]="modalIncidencia"
+      titulo="Registrar la revisión"
+      subtitulo="Queda en la auditoría. El bloqueo del período se mantiene hasta definir la política de reembolsos."
+    >
+      <div class="ui-field">
+        <label class="ui-label" for="incidencia-motivo">Qué revisaste y qué se hará</label>
+        <textarea
+          id="incidencia-motivo"
+          class="ui-input min-h-20"
+          maxlength="500"
+          [(ngModel)]="motivo"
+        ></textarea>
+      </div>
+      @if (errorModal(); as e) {
+        <div class="ui-alert is-err mt-3" role="alert">{{ e }}</div>
+      }
+      <ng-container pie>
+        <button class="ui-btn ui-btn-ghost" type="button" (click)="modalIncidencia.set(false)">
+          Cancelar
+        </button>
+        <button
+          class="ui-btn ui-btn-primary"
+          type="button"
+          [disabled]="ocupado() || !motivo.trim()"
+          (click)="confirmarIncidencia()"
+        >
+          Continuar
+        </button>
+      </ng-container>
+    </app-modal>
 
     <app-modal
       [(abierto)]="modalIntento"
@@ -329,9 +471,78 @@ export class PagosPlataformaComponent {
   protected operacion = '';
   protected importe = '';
 
+  protected readonly incidencias = signal<IncidenciaPlataforma[]>([]);
+  protected readonly errorIncidencias = signal<string | null>(null);
+  protected readonly resueltos = signal<VoucherResuelto[]>([]);
+  protected readonly modalIncidencia = signal(false);
+  private incidencia: IncidenciaPlataforma | null = null;
+
   constructor() {
     this.cargarIntentos();
     this.cargarVouchers();
+    this.cargarIncidencias();
+    this.cargarResueltos(null);
+  }
+
+  private cargarIncidencias(): void {
+    this.errorIncidencias.set(null);
+    this.api.incidencias().subscribe({
+      next: (p) => this.incidencias.set(p.items),
+      error: (e) =>
+        this.errorIncidencias.set(mensajeDeError(e, 'No pudimos cargar las incidencias.')),
+    });
+  }
+
+  private cargarResueltos(aprobado: boolean | null): void {
+    this.api.vouchersResueltos(aprobado).subscribe({
+      next: (p) => this.resueltos.set(p.items),
+      error: () => this.resueltos.set([]),
+    });
+  }
+
+  protected filtrarResueltos(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    this.cargarResueltos(valor === '' ? null : valor === 'true');
+  }
+
+  protected textoIncidencia(i: IncidenciaPlataforma): string {
+    const partes: string[] = [];
+    if (i.disputa) partes.push('Disputa');
+    if (i.reversion) partes.push('Reversión');
+    if (i.centimosDevueltos > 0)
+      partes.push(`Devolución de ${(i.centimosDevueltos / 100).toFixed(2)}`);
+    return partes.join(' · ') || 'Por revisar';
+  }
+
+  protected abrirIncidencia(i: IncidenciaPlataforma): void {
+    this.incidencia = i;
+    this.motivo = '';
+    this.errorModal.set(null);
+    this.modalIncidencia.set(true);
+  }
+
+  protected async confirmarIncidencia(): Promise<void> {
+    const i = this.incidencia;
+    if (!i) return;
+    const ok = await this.confirmar.preguntar({
+      titulo: '¿Registrar la revisión?',
+      mensaje: `Se registrará tu revisión del pago de ${i.cuenta}. El período sigue bloqueado y no se mueve dinero.`,
+      aceptar: 'Sí, registrar',
+    });
+    if (!ok) return;
+    this.ocupado.set(true);
+    this.api.revisarIncidencia(i.pagoId, this.motivo.trim()).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.modalIncidencia.set(false);
+        this.toast.mostrar('Revisión registrada.', 'ok');
+        this.cargarIncidencias();
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.errorModal.set(mensajeDeError(e, 'No se pudo registrar la revisión.'));
+      },
+    });
   }
 
   cargarIntentos(): void {
@@ -456,6 +667,7 @@ export class PagosPlataformaComponent {
           this.modalVoucher.set(false);
           this.toast.mostrar(aprobar ? 'Constancia aprobada.' : 'Constancia rechazada.', 'ok');
           this.cargarVouchers();
+          this.cargarResueltos(null);
         },
         error: (e) => {
           this.ocupado.set(false);

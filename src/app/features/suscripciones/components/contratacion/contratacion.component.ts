@@ -54,7 +54,7 @@ type Cotizacion =
             id="contratacion-plan"
             class="ui-select"
             [ngModel]="codigo()"
-            (ngModelChange)="cambiar(() => codigo.set($event))"
+            (ngModelChange)="cambiar(() => codigo.set($event), true)"
           >
             @for (p of planesContratables(); track p.codigo) {
               <option [value]="p.codigo">{{ p.nombre }}</option>
@@ -69,7 +69,7 @@ type Cotizacion =
                 type="radio"
                 name="contratacion-ciclo"
                 [checked]="ciclo() === 'Mensual'"
-                (change)="cambiar(() => ciclo.set('Mensual'))"
+                (change)="cambiar(() => ciclo.set('Mensual'), true)"
               />Mensual</label
             >
             <label class="ui-check"
@@ -77,7 +77,7 @@ type Cotizacion =
                 type="radio"
                 name="contratacion-ciclo"
                 [checked]="ciclo() === 'Anual'"
-                (change)="cambiar(() => ciclo.set('Anual'))"
+                (change)="cambiar(() => ciclo.set('Anual'), true)"
               />Anual</label
             >
           </div>
@@ -91,7 +91,7 @@ type Cotizacion =
                   type="radio"
                   name="contratacion-momento"
                   [checked]="!alFinalizar()"
-                  (change)="cambiar(() => alFinalizar.set(false))"
+                  (change)="cambiar(() => alFinalizar.set(false), true)"
                 />Ahora (se descuenta lo no usado de tu plan actual)</label
               >
               <label class="ui-check"
@@ -99,7 +99,7 @@ type Cotizacion =
                   type="radio"
                   name="contratacion-momento"
                   [checked]="alFinalizar()"
-                  (change)="cambiar(() => alFinalizar.set(true))"
+                  (change)="cambiar(() => alFinalizar.set(true), true)"
                 />Cuando termine tu período actual</label
               >
             </div>
@@ -196,7 +196,9 @@ type Cotizacion =
             [disabled]="ocupado() || !codigo()"
             (click)="cotizar()"
           >
-            <app-icon name="banknote" [size]="16" />Calcular importe
+            <app-icon name="banknote" [size]="16" />{{
+              cupon().trim() ? 'Aplicar cupón' : 'Calcular importe'
+            }}
           </button>
         }
       </ng-container>
@@ -232,19 +234,26 @@ export class ContratacionComponent {
     this.planes().filter((p) => p.precioMensual > 0 || p.precioAnual > 0),
   );
 
-  /** Se llama al abrir para tomar el plan de la tarjeta (o el primero). */
-  preparar(codigo: string | null): void {
+  /** Se llama al abrir con el plan y el ciclo elegidos en la página; el importe se calcula solo. */
+  preparar(codigo: string | null, ciclo: CicloFacturacion = 'Mensual'): void {
     this.codigo.set(codigo ?? this.planesContratables()[0]?.codigo ?? '');
-    this.ciclo.set('Mensual');
+    this.ciclo.set(ciclo);
     this.alFinalizar.set(false);
     this.cupon.set('');
     this.reiniciar();
+    if (this.codigo()) {
+      this.cotizar();
+    }
   }
 
   /** Cualquier cambio en los datos invalida la cotización y la clave de la orden. */
-  protected cambiar(accion: () => void): void {
+  protected cambiar(accion: () => void, recalcular = false): void {
     accion();
     this.reiniciar();
+    // Plan, ciclo y modalidad se cotizan solos; el cupón espera a "Aplicar cupón".
+    if (recalcular && this.codigo()) {
+      this.cotizar();
+    }
   }
 
   protected cotizar(): void {

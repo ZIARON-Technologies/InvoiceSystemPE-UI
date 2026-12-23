@@ -30,6 +30,8 @@ export interface AlertaPanel {
   titulo: string;
   mensaje: string;
   ruta: string;
+  titleCode?: string | null;
+  messageCode?: string | null;
 }
 export interface ResumenEmpresaPanel {
   idPublico: string;

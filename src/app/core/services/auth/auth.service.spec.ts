@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import { authInterceptor } from '../../interceptors/auth.interceptor';
+import { respuestaApiInterceptor } from '../../interceptors/respuesta-api.interceptor';
 import { EmpresaSesion, Sesion } from '../../models/sesion.model';
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from './auth.service';
 import { ReautenticacionService } from './reautenticacion.service';
@@ -48,7 +49,7 @@ describe('AuthService e interceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, respuestaApiInterceptor])),
         provideHttpClientTesting(),
       ],
     });
@@ -164,7 +165,14 @@ describe('AuthService e interceptor', () => {
     http
       .expectOne(API.seguridad.perfiles)
       .flush(
-        { status: 403, codigo: 'reautenticacion-requerida', requiereCodigo: true },
+        {
+          status: false,
+          value: null,
+          message: 'Confirma tu identidad.',
+          errorCode: 'reautenticacion-requerida',
+          messageCode: 'HttpErrors.Message008',
+          metadata: { requiereCodigo: true },
+        },
         { status: 403, statusText: 'Forbidden' },
       );
     expect(reauth.pedido()).toEqual({ requiereCodigo: true });

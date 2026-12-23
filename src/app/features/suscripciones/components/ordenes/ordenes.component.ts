@@ -1,6 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
+import { APP_NOMBRE } from '../../../../core/config/app.constants';
+import { AuthService } from '../../../../core/services/auth/auth.service';
+import { EmpresasApi } from '../../../../core/services/api/empresas.api';
+import { IzipayService } from '../../../../core/services/pagos/izipay.service';
 import {
   CondicionesOrden,
   ContratacionApi,
@@ -26,10 +31,10 @@ interface EstadoVisible {
 const TIPOS_VOUCHER = ['image/png', 'image/jpeg'];
 
 /**
- * Órdenes del titular con su estado real (pago, voucher, período e incidencias) y las acciones que permite la API:
- * pagar por transferencia, aplicar sin cobro (importe cero), aceptar un cambio o liberar un cupón. Solo se muestra un
- * plan como activado cuando la API informa el período aplicado. Tarjeta e Izipay se muestran como no disponibles hasta
- * validarlos con el proveedor.
+ * Órdenes del titular con su estado real y una sola acción principal: pagar con Izipay (tarjeta o Yape) o por
+ * transferencia, cada medio solo si la API lo informa habilitado; activar sin costo (importe cero) o quitar un cupón.
+ * Una orden con un intento de pago en curso no se vuelve a pagar: se consulta. El plan figura activo solo cuando la API
+ * informa el período aplicado (la respuesta del formulario de pago no activa nada).
  */
 @Component({
   selector: 'app-ordenes',
@@ -40,24 +45,12 @@ const TIPOS_VOUCHER = ['image/png', 'image/jpeg'];
         <span class="ui-kpi-icon"><app-icon name="receipt-text" [size]="17" /></span>
         <div class="min-w-0 flex-1">
           <h2 class="ui-card-title" id="ordenes-titulo">Tus órdenes</h2>
-          <div class="ui-card-subtitle">
-            El plan se activa cuando confirmamos el pago, no al enviar el voucher.
-          </div>
+          <div class="ui-card-subtitle">El plan se activa en cuanto se confirma el pago.</div>
         </div>
         <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="cargar()">
           <app-icon name="rotate-ccw" [size]="15" />Actualizar
         </button>
       </div>
-
-      @if (medios(); as m) {
-        <div class="flex flex-wrap gap-2 border-b border-line px-[1.15rem] py-3 text-sm">
-          <span class="ui-status" [class.is-ok]="m.transferenciaConfigurada"
-            >Transferencia: {{ m.transferenciaConfigurada ? 'disponible' : 'no disponible' }}</span
-          >
-          <span class="ui-status">Tarjeta: próximamente</span>
-          <span class="ui-status">Izipay: próximamente</span>
-        </div>
-      }
 
       @if (error(); as mensaje) {
         <div class="p-[1.15rem]">
@@ -70,64 +63,124 @@ const TIPOS_VOUCHER = ['image/png', 'image/jpeg'];
       } @else if (ordenes()!.length === 0) {
         <div class="ui-empty">Todavía no tienes órdenes. Elige un plan para crear una.</div>
       } @else {
+        @if (!hayMedioPago() && hayPendientes()) {
+          <div class="border-b border-line px-[1.15rem] py-3">
+            <div class="ui-alert is-info">
+              <app-icon name="info" [size]="17" /><span
+                >Muy pronto podrás pagar aquí con tarjeta o Yape. Tus órdenes quedan
+                guardadas.</span
+              >
+            </div>
+          </div>
+        }
         <ul class="m-0 flex list-none flex-col p-0">
           @for (r of ordenes()!; track r.orden.idPublico) {
-            <li
-              class="flex flex-wrap items-start gap-3 border-b border-line px-[1.15rem] py-3 last:border-b-0"
-            >
-              <div class="min-w-0 flex-1">
-                <strong class="block">
-                  {{ r.orden.nombrePlan }} · {{ r.orden.ciclo === 'Anual' ? 'anual' : 'mensual' }}
-                  @if (r.orden.cambioAlFinalizar !== null) {
-                    · cambio {{ r.orden.cambioAlFinalizar ? 'al finalizar' : 'inmediato' }}
-                  }
-                </strong>
-                <span class="text-sm text-muted">
-                  S/ {{ r.orden.importe | number: '1.2-2' }}
-                  @if (r.cupon; as c) {
-                    · cupón {{ c.codigo }} (−S/ {{ c.descuento | number: '1.2-2' }})
-                  }
-                  · creada el {{ r.orden.creadoEl | date: 'dd/MM/yyyy HH:mm' }}
-                  @if (r.inicio && r.fin) {
-                    · vigencia {{ r.inicio | date: 'dd/MM/yyyy' }} –
-                    {{ r.fin | date: 'dd/MM/yyyy' }}
-                  }
-                </span>
-                @if (r.voucher?.aprobado === false && r.voucher?.motivoResolucion) {
-                  <span class="block text-sm text-err"
-                    >Motivo: {{ r.voucher!.motivoResolucion }}</span
-                  >
-                }
+            @let e = estado(r);
+            @let p = paso(r);
+            <li class="flex flex-col gap-3 border-b border-line px-[1.15rem] py-4 last:border-b-0">
+              <div class="flex flex-wrap items-start gap-3">
+                <div class="min-w-0 flex-1">
+                  <strong class="block">
+                    {{ r.orden.nombrePlan }} · {{ r.orden.ciclo === 'Anual' ? 'anual' : 'mensual' }}
+                    @if (r.orden.cambioAlFinalizar !== null) {
+                      · cambio
+                      {{ r.orden.cambioAlFinalizar ? 'al finalizar tu plan' : 'inmediato' }}
+                    }
+                  </strong>
+                  <span class="text-sm text-muted">
+                    Creada el {{ r.orden.creadoEl | date: 'dd/MM/yyyy HH:mm' }}
+                    @if (r.cupon; as c) {
+                      · cupón {{ c.codigo }} (−S/ {{ c.descuento | number: '1.2-2' }})
+                    }
+                    @if (r.inicio && r.fin) {
+                      · vigente del {{ r.inicio | date: 'dd/MM/yyyy' }} al
+                      {{ r.fin | date: 'dd/MM/yyyy' }}
+                    }
+                  </span>
+                </div>
+                <div class="text-right">
+                  <div class="font-display text-xl font-semibold">
+                    S/ {{ r.orden.importe | number: '1.2-2' }}
+                  </div>
+                  <span class="ui-status" [class]="'ui-status is-' + e.tono">{{ e.texto }}</span>
+                </div>
               </div>
-              <span class="ui-status" [class]="'is-' + estado(r).tono">{{ estado(r).texto }}</span>
-              <div class="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+
+              @if (p > 0) {
+                <ol
+                  class="m-0 grid list-none grid-cols-3 gap-2 p-0 text-xs"
+                  aria-label="Avance de la orden"
+                >
+                  @for (t of pasos; track t; let i = $index) {
+                    <li class="flex flex-col gap-1">
+                      <span
+                        class="h-1.5 rounded-full"
+                        [class.bg-primary]="i < p"
+                        [class.bg-surface-2]="i >= p"
+                      ></span>
+                      <span [class.text-muted]="i >= p" [class.font-semibold]="i === p - 1">{{
+                        t
+                      }}</span>
+                    </li>
+                  }
+                </ol>
+              }
+
+              @if (r.voucher?.aprobado === false && r.voucher?.motivoResolucion) {
+                <span class="text-sm text-err">Motivo: {{ r.voucher!.motivoResolucion }}</span>
+              }
+
+              <div class="flex flex-wrap justify-end gap-2">
                 @if (puedeAplicarSinCobro(r)) {
                   <button
-                    class="ui-btn ui-btn-primary ui-btn-sm"
+                    class="ui-btn ui-btn-primary max-sm:w-full"
                     type="button"
                     [disabled]="ocupado()"
                     (click)="aplicarSinCobro(r)"
                   >
-                    Aplicar sin cobro
+                    <app-icon name="circle-check" [size]="16" />Activar sin costo
                   </button>
-                } @else if (puedePagar(r) && medios()?.transferenciaConfigurada) {
+                } @else if (puedePagar(r)) {
+                  @if (medios()?.izipayPruebaConfigurado) {
+                    <button
+                      class="ui-btn ui-btn-primary max-sm:w-full"
+                      type="button"
+                      [disabled]="ocupado()"
+                      (click)="pagarIzipay(r)"
+                    >
+                      <app-icon name="credit-card" [size]="16" />Pagar con tarjeta o Yape
+                    </button>
+                  }
+                  @if (medios()?.transferenciaConfigurada) {
+                    <button
+                      class="ui-btn max-sm:w-full"
+                      [class.ui-btn-primary]="!medios()?.izipayPruebaConfigurado"
+                      [class.ui-btn-ghost]="medios()?.izipayPruebaConfigurado"
+                      type="button"
+                      [disabled]="ocupado()"
+                      (click)="abrirTransferencia(r)"
+                    >
+                      <app-icon name="banknote" [size]="16" />Pagar por transferencia
+                    </button>
+                  }
+                } @else if (pagoEnCurso(r)) {
                   <button
-                    class="ui-btn ui-btn-primary ui-btn-sm"
+                    class="ui-btn ui-btn-ghost max-sm:w-full"
                     type="button"
                     [disabled]="ocupado()"
-                    (click)="abrirTransferencia(r)"
+                    (click)="consultarPago(r)"
                   >
-                    <app-icon name="banknote" [size]="15" />Pagar por transferencia
+                    <app-icon name="rotate-ccw" [size]="15" />Consultar el pago
                   </button>
                 }
                 @if (r.estadoCupon === 'Reservada' && !r.pagoVerificado && !r.voucher) {
                   <button
-                    class="ui-btn ui-btn-ghost ui-btn-sm"
+                    class="ui-btn ui-btn-ghost max-sm:w-full"
                     type="button"
                     [disabled]="ocupado()"
                     (click)="liberarCupon(r)"
                   >
-                    Liberar cupón
+                    Quitar el cupón
                   </button>
                 }
               </div>
@@ -221,6 +274,17 @@ export class OrdenesComponent {
   private readonly api = inject(ContratacionApi);
   private readonly confirmar = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly izipay = inject(IzipayService);
+  private readonly auth = inject(AuthService);
+  private readonly empresas = inject(EmpresasApi);
+
+  protected readonly pasos = ['Orden creada', 'Pago', 'Plan activo'];
+  protected readonly hayMedioPago = computed(
+    () => !!this.medios()?.izipayPruebaConfigurado || !!this.medios()?.transferenciaConfigurada,
+  );
+  protected readonly hayPendientes = computed(() =>
+    (this.ordenes() ?? []).some((r) => this.puedePagar(r)),
+  );
 
   protected readonly ordenes = signal<OrdenResumen[] | null>(null);
   protected readonly medios = signal<DisponibilidadPagos | null>(null);
@@ -245,7 +309,11 @@ export class OrdenesComponent {
       .mediosPago()
       .subscribe({ next: (m) => this.medios.set(m), error: () => this.medios.set(null) });
     this.api.listarOrdenes(1, 20).subscribe({
-      next: (pagina) => this.ordenes.set(pagina.items),
+      // Primero lo que espera una acción del cliente; luego el resto por fecha.
+      next: (pagina) =>
+        this.ordenes.set(
+          [...pagina.items].sort((a, b) => Number(this.puedePagar(b)) - Number(this.puedePagar(a))),
+        ),
       error: (error) => this.error.set(mensajeDeError(error, 'No pudimos cargar tus órdenes.')),
     });
   }
@@ -286,6 +354,27 @@ export class OrdenesComponent {
           ? { texto: 'Cupón liberado', tono: 'err' }
           : { texto: 'Pendiente de pago', tono: 'warn' };
     }
+  }
+
+  /** Avance para la barra de pasos (0 = no se muestra: orden cerrada o sin pago posible). */
+  protected paso(r: OrdenResumen): number {
+    if ((r.pagoVerificado && r.inicio) || (r.estadoCupon === 'Aplicada' && r.orden.importe === 0)) {
+      return 3;
+    }
+    if (r.estadoCheckout === 'CerradoSinPago' || r.estadoCupon === 'Liberada') {
+      return 0;
+    }
+    return r.pagoVerificado || r.voucher?.pendienteRevision || this.pagoEnCurso(r) ? 2 : 1;
+  }
+
+  /** Hay un intento de pago abierto: se consulta, nunca se repite. */
+  protected pagoEnCurso(r: OrdenResumen): boolean {
+    return (
+      !r.pagoVerificado &&
+      (r.estadoCheckout === 'Preparando' ||
+        r.estadoCheckout === 'Preparado' ||
+        r.estadoCheckout === 'ResultadoDesconocido')
+    );
   }
 
   /** Solo órdenes sin intento, sin voucher y sin pago; una con cualquier intento se consulta, nunca se repite. */
@@ -428,6 +517,103 @@ export class OrdenesComponent {
       });
     } else {
       enviar();
+    }
+  }
+
+  /** Abre el formulario de Izipay: prepara la sesión en la API (una sola por orden) y espera su confirmación. */
+  protected async pagarIzipay(r: OrdenResumen): Promise<void> {
+    const ok = await this.confirmar.preguntar({
+      titulo: `¿Pagar S/ ${r.orden.importe.toFixed(2)}?`,
+      mensaje: `${r.orden.nombrePlan} ${r.orden.ciclo === 'Anual' ? 'anual' : 'mensual'}. Se abrirá el formulario seguro de Izipay para pagar con tarjeta o Yape; tus datos de pago no pasan por ${APP_NOMBRE}.`,
+      aceptar: 'Sí, pagar',
+    });
+    if (!ok) {
+      return;
+    }
+    this.ocupado.set(true);
+    try {
+      // Un cambio de plan se acepta antes de pagarlo, con las condiciones calculadas por la API.
+      if (r.orden.cambioAlFinalizar !== null) {
+        await firstValueFrom(this.api.aceptarCambio(r.orden));
+      }
+      const [sesion, empresa] = await Promise.all([
+        firstValueFrom(this.api.sesionIzipay(r.orden.idPublico, condicionesDe(r.orden, r.cupon))),
+        firstValueFrom(this.empresas.obtenerActual()),
+      ]);
+      const usuario = this.auth.usuario();
+      const respuesta = await this.izipay.pagar(sesion, {
+        nombres: usuario?.nombres ?? empresa.razonSocial,
+        apellidos: [usuario?.apellidoPaterno, usuario?.apellidoMaterno].filter(Boolean).join(' '),
+        correo: usuario?.correo ?? empresa.correo ?? '',
+        telefono: empresa.telefono ?? '',
+        direccion: empresa.direccion,
+        distrito: empresa.distrito,
+        departamento: empresa.departamento,
+        ruc: empresa.ruc,
+      });
+      if (respuesta.code === '00') {
+        this.toast.mostrar('Pago enviado. Lo estamos confirmando…', 'info');
+        await this.esperarConfirmacion(r.orden.idPublico);
+      } else {
+        // Lo que diga el formulario no es definitivo: la orden queda para consultar, nunca para repetir.
+        this.toast.mostrar(
+          respuesta.messageUser || 'El pago no se completó. Consulta el estado de la orden.',
+          'err',
+        );
+      }
+    } catch (error) {
+      this.toast.mostrar(
+        error instanceof Error && !('status' in error)
+          ? error.message
+          : mensajeDeError(error, 'No pudimos abrir el pago.'),
+        'err',
+      );
+    } finally {
+      this.ocupado.set(false);
+      this.cargar();
+    }
+  }
+
+  /** Consulta el estado del pago en la API (no reintenta ningún cobro). */
+  protected consultarPago(r: OrdenResumen): void {
+    if (r.medio !== 'Izipay') {
+      this.cargar();
+      return;
+    }
+    this.ocupado.set(true);
+    this.api.estadoIzipay(r.orden.idPublico).subscribe({
+      next: (e) => {
+        this.ocupado.set(false);
+        this.toast.mostrar(this.textoEstadoIzipay(e.estado), e.pagoRegistrado ? 'ok' : 'info');
+        this.cargar();
+      },
+      error: (error: unknown) => this.fin('').error(error),
+    });
+  }
+
+  /** Espera la notificación de Izipay hasta ~30 s; si no llega, la orden queda "en proceso" para consultarla luego. */
+  private async esperarConfirmacion(ordenId: string): Promise<void> {
+    for (let intento = 0; intento < 10; intento++) {
+      await new Promise((listo) => setTimeout(listo, 3000));
+      const e = await firstValueFrom(this.api.estadoIzipay(ordenId)).catch(() => null);
+      if (e?.pagoRegistrado || e?.estado === 'en-revision' || e?.estado === 'cerrado-sin-pago') {
+        this.toast.mostrar(this.textoEstadoIzipay(e.estado), e.pagoRegistrado ? 'ok' : 'info');
+        return;
+      }
+    }
+    this.toast.mostrar('Tu pago se está confirmando. Te avisaremos; no vuelvas a pagar.', 'info');
+  }
+
+  private textoEstadoIzipay(estado: string): string {
+    switch (estado) {
+      case 'pago-registrado':
+        return 'Pago confirmado. Tu plan se activa en unos segundos.';
+      case 'en-revision':
+        return 'Recibimos tu pago y lo estamos revisando.';
+      case 'cerrado-sin-pago':
+        return 'El pago no se realizó.';
+      default:
+        return 'Tu pago aún se está confirmando. No vuelvas a pagar.';
     }
   }
 

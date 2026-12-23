@@ -8,7 +8,7 @@
     <div class="flex items-start gap-2">
       <app-icon name="circle-check" [size]="19" />
       <div>
-        <strong>Tu cuenta se creó correctamente.</strong>
+        <strong>{{ mensajeRegistro() }}</strong>
         <p class="m-0 mt-1">
           Ya puedes ingresar al sistema con <strong>{{ correoCuentaCreada() }}</strong> cuando lo
           necesites.

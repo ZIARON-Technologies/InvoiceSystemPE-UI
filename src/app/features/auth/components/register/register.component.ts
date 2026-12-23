@@ -50,6 +50,8 @@ export class RegisterComponent {
   protected readonly enviado = signal(false);
   /** La cuenta se creó; la persona puede decidir si inicia sesión ahora o después. */
   protected readonly cuentaCreada = signal(false);
+  /** Mensaje de confirmación proporcionado por la API. */
+  protected readonly mensajeRegistro = signal('');
   /** Correo de la cuenta recién creada, solo para mostrar la confirmación. */
   protected readonly correoCuentaCreada = signal('');
   protected readonly error = signal<string | null>(null);
@@ -142,8 +144,9 @@ export class RegisterComponent {
         clave,
       })
       .subscribe({
-        next: () => {
+        next: (respuesta) => {
           this.enviando.set(false);
+          this.mensajeRegistro.set(respuesta?.message || 'Tu cuenta se creó correctamente.');
           this.correoCuentaCreada.set(correo.trim());
           this.cuentaCreada.set(true);
         },

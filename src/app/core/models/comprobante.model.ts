@@ -187,6 +187,31 @@ export interface AnticipoDisponible {
   valorVenta: number;
 }
 
+/** Ítem de la última venta a un cliente. */
+export interface ItemUltimaVenta {
+  descripcion: string;
+  cantidad: number;
+  precioUnitario: number;
+  tipoAfectacionIgv: string;
+}
+
+/** Última factura o boleta emitida a un cliente, para repetir sus ítems. */
+export interface UltimaVentaCliente {
+  serieNumero: string;
+  /** Fecha y hora de emisión en Perú. */
+  fechaEmision: string;
+  moneda: string;
+  items: ItemUltimaVenta[];
+}
+
+/** Ítem que la empresa vende con frecuencia, con el precio de su última venta. */
+export interface ItemFrecuente {
+  descripcion: string;
+  precioUnitario: number;
+  tipoAfectacionIgv: string;
+  veces: number;
+}
+
 /** Tipos de operación que admite la factura (catálogo 51). */
 export const OPERACION_VENTA_INTERNA = '0101';
 export const OPERACION_EXPORTACION_BIENES = '0200';

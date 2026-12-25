@@ -565,6 +565,25 @@
                   }
                 </p>
               }
+              @if (ultimaVenta(); as v) {
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs"
+                >
+                  <app-icon name="history" [size]="15" class="text-dim" />
+                  <span class="min-w-0 flex-1">
+                    Última compra: <strong>{{ v.serieNumero }}</strong> del
+                    {{ fechaCorta(v.fechaEmision.slice(0, 10)) }} · {{ v.items.length }}
+                    {{ v.items.length === 1 ? 'ítem' : 'ítems' }}
+                  </span>
+                  <button
+                    type="button"
+                    class="ui-btn ui-btn-ghost ui-btn-sm"
+                    (click)="repetirUltimaVenta()"
+                  >
+                    <app-icon name="copy" [size]="14" />Repetir ítems
+                  </button>
+                </div>
+              }
             }
             @case ('no-encontrado') {
               @let c = consulta();
@@ -677,6 +696,29 @@
           >Precio con IGV · Enter en el precio agrega otro · Ctrl+Enter emite</span
         >
       </div>
+
+      @if (frecuentes().length > 0) {
+        <div
+          class="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Lo que más vendes"
+        >
+          <span class="mr-1 text-xs text-dim">Lo que más vendes:</span>
+          @for (f of frecuentes(); track f.descripcion) {
+            <button
+              type="button"
+              class="ui-chip"
+              [attr.aria-label]="
+                'Agregar ' + f.descripcion + ' a ' + (f.precioUnitario | number: '1.2-2')
+              "
+              (click)="agregarFrecuente(f)"
+            >
+              <app-icon name="plus" [size]="12" />{{ f.descripcion }}
+              <span class="text-dim">{{ f.precioUnitario | number: '1.2-2' }}</span>
+            </button>
+          }
+        </div>
+      }
 
       <!-- Encabezado de columnas (tablet y escritorio) -->
       <div

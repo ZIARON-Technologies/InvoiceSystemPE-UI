@@ -238,8 +238,12 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
 
   private lastKey = valueKey(null);
   private lastErrorKey = valueKey(null);
-  private onChange: (value: DateRangeValue<string | Date> | null) => void = () => {};
-  private onTouched: () => void = () => {};
+  private onChange: (value: DateRangeValue<string | Date> | null) => void = () => {
+    // Se reemplaza en registerOnChange.
+  };
+  private onTouched: () => void = () => {
+    // Se reemplaza en registerOnTouched.
+  };
   private validatorChange: (() => void) | null = null;
 
   // ─── ControlValueAccessor / Validator ─────────────────────────────────────

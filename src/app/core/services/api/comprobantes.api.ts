@@ -12,7 +12,9 @@ import {
   DatosEmision,
   EnlaceCompartidoComprobante,
   FiltroComprobantes,
+  ItemFrecuente,
   SolicitudAnulacion,
+  UltimaVentaCliente,
 } from '../../models/comprobante.model';
 
 /** Facturas y boletas de la empresa activa: emitir, listar, ver, reenviar y descargar. */
@@ -32,6 +34,20 @@ export class ComprobantesApi {
   ): Observable<AnticipoDisponible[]> {
     return this.http.get<AnticipoDisponible[]>(`${API.comprobantes}/anticipos`, {
       params: { clienteNumeroDocumento, moneda },
+    });
+  }
+
+  /** Última factura o boleta emitida al cliente (null si nunca se le vendió). */
+  ultimaVenta(clienteNumeroDocumento: string): Observable<UltimaVentaCliente | null> {
+    return this.http.get<UltimaVentaCliente | null>(`${API.comprobantes}/ultima-venta`, {
+      params: { clienteNumeroDocumento },
+    });
+  }
+
+  /** Lo que más se vendió en los últimos 90 días en la moneda indicada, con su último precio. */
+  itemsFrecuentes(moneda: string): Observable<ItemFrecuente[]> {
+    return this.http.get<ItemFrecuente[]>(`${API.comprobantes}/items-frecuentes`, {
+      params: { moneda },
     });
   }
 

@@ -150,7 +150,7 @@ describe('Selectores de fecha', () => {
     el = await type('time', '0015');
     expect(el.value).toBe('12:15 AM');
     expect(host.time.value).toBe('00:15');
-    el = await type('time', '1230p');
+    await type('time', '1230p');
     expect(host.time.value).toBe('12:30');
     await type('time', '1330a');
     expect(host.time.hasError('dateInvalid')).toBe(true);

@@ -14,7 +14,7 @@
     <app-icon name="zap" [size]="16" />
   </button>
   @if (menuAbierto()) {
-    <div class="ui-picker-menu" role="menu" (keydown)="moverEnMenu($event)">
+    <div class="ui-picker-menu" role="menu" tabindex="-1" (keydown)="moverEnMenu($event)">
       @for (item of presetItems(); track item.label) {
         <button
           type="button"

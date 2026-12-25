@@ -119,7 +119,11 @@ export class RegisterComponent {
   /** Al corregir un campo, se quita el error que había devuelto la API. */
   protected limpiarErrorApi(campo: Campo): void {
     if (this.erroresApi()[campo]) {
-      this.erroresApi.update(({ [campo]: _, ...resto }) => resto);
+      this.erroresApi.update((errores) => {
+        const resto = { ...errores };
+        delete resto[campo];
+        return resto;
+      });
     }
     if (campo === 'correo') {
       this.correoRegistrado.set(false);

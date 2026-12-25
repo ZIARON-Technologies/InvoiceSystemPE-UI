@@ -89,7 +89,7 @@ const SIN_VENTANA = { isConfirmed: false, isDenied: false, isDismissed: true } a
  * para verse encima y recibir el teclado.
  */
 function destino(): HTMLElement {
-  let modal: HTMLElement | null = null;
+  let modal: HTMLElement | null;
   try {
     modal = document.querySelector<HTMLElement>('dialog:modal');
   } catch {

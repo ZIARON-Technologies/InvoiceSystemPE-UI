@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
@@ -24,6 +25,8 @@ import { PERMISOS } from '../../../../core/models/permisos';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { hoyPeru } from '../../../../core/utils/fechas';
+import { DateRangePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ComprobanteDetalleComponent } from '../comprobante-detalle/comprobante-detalle.component';
@@ -41,6 +44,8 @@ const TAMANO = 15;
     RouterLink,
     CurrencyPipe,
     DatePipe,
+    FormsModule,
+    DateRangePickerComponent,
     IconComponent,
     ModalComponent,
     ComprobanteDetalleComponent,
@@ -72,6 +77,12 @@ export class ComprobantesComponent implements OnInit {
   protected readonly estado = signal('');
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
+  protected readonly hoy = hoyPeru();
+  /** Período del filtro para el selector de rango (vacío: sin filtro de fechas). */
+  protected readonly periodo = computed(() => ({
+    start: this.desde() || null,
+    end: this.hasta() || null,
+  }));
   protected readonly numeroPagina = signal(1);
   protected readonly pagina = signal<Pagina<ComprobanteResumen> | null>(null);
   protected readonly cargando = signal(true);
@@ -149,10 +160,23 @@ export class ComprobantesComponent implements OnInit {
     this.consulta$.next(espera);
   }
 
-  protected filtrar(campo: 'buscar' | 'estado' | 'desde' | 'hasta', event: Event): void {
+  protected filtrar(campo: 'buscar' | 'estado', event: Event): void {
     this[campo].set((event.target as HTMLInputElement | HTMLSelectElement).value);
     this.numeroPagina.set(1);
     this.recargar(campo === 'buscar' ? 300 : 0);
+  }
+
+  /** Rango elegido en el selector: filtra cuando tiene ambas fechas o queda vacío. */
+  protected filtrarRango(valor: { start: string | null; end: string | null } | null): void {
+    const desde = valor?.start ?? '';
+    const hasta = valor?.end ?? '';
+    if ((desde && !hasta) || (desde === this.desde() && hasta === this.hasta())) {
+      return;
+    }
+    this.desde.set(desde);
+    this.hasta.set(hasta);
+    this.numeroPagina.set(1);
+    this.recargar();
   }
 
   protected limpiar(): void {

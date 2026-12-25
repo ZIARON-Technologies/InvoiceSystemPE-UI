@@ -2,8 +2,9 @@
   <section class="ui-card p-[1.15rem]">
     <form class="flex flex-wrap items-end gap-3" [formGroup]="form" (ngSubmit)="consultar()">
       <div class="min-w-0 flex-1 max-sm:basis-full">
-        <label class="ui-label">Período</label
+        <label class="ui-label" for="reporte-rango">Período</label
         ><app-date-range-picker
+          inputId="reporte-rango"
           formControlName="rango"
           layout="split"
           [mobileLabels]="true"

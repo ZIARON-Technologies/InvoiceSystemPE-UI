@@ -51,12 +51,17 @@
   subtitulo="Guarda el secreto al crearlo; no se podrá volver a mostrar."
   ><form id="api-key-form" [formGroup]="form" (ngSubmit)="crear()" class="flex flex-col gap-4">
     <div class="ui-field">
-      <label class="ui-label">Nombre</label
-      ><input class="ui-input" formControlName="nombre" placeholder="Mi punto de venta" />
+      <label class="ui-label" for="api-key-nombre">Nombre</label
+      ><input
+        id="api-key-nombre"
+        class="ui-input"
+        formControlName="nombre"
+        placeholder="Mi punto de venta"
+      />
     </div>
     <div class="ui-field">
-      <label class="ui-label">Tipo de acceso</label
-      ><select class="ui-select" formControlName="ambiente">
+      <label class="ui-label" for="api-key-ambiente">Tipo de acceso</label
+      ><select id="api-key-ambiente" class="ui-select" formControlName="ambiente">
         <option value="Prueba">Integración</option>
         <option value="Produccion">Producción</option>
       </select>

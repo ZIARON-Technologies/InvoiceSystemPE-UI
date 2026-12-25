@@ -275,6 +275,7 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 | `.ui-btn-icono-movil` | Acción compacta: muestra solo el icono bajo 640 px y el texto desde 640 px |
 | `.ui-icon-btn` (`.is-danger`), `.ui-btn-danger` | Acciones de una fila; botón de acción destructiva |
 | `.ui-tag` (`.is-primary`) | Etiqueta neutra: tipo de documento, perfil, "Tú" |
+| `.ui-chip` | Botón compacto de atajo (ítems frecuentes en Emitir); mínimo 1.9 rem de alto para el dedo |
 | `.ui-empty` | Estado vacío o de carga dentro de una tarjeta |
 | `.ui-pager` | Paginación bajo una tabla |
 | `.ui-list` | La tabla en celular: una fila por elemento |

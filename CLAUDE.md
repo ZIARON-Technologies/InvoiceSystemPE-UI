@@ -27,7 +27,9 @@ externo que manipule el DOM).
 - **Probar siempre modo claro y oscuro, y responsive:** 320 px, celular, tablet, laptop, monitores
   antiguos (800×600, 1024×768), Full HD, 2K y 4K. Sin scroll horizontal.
 - Textos de la interfaz y comentarios en español. No mostrar IDs internos (la API expone `idPublico`).
-- Comandos Angular/npm sin `npx`: `ng serve`, `ng build`, `ng test`, `npm install`.
+- Comandos Angular/npm sin `npx`: `ng serve`, `ng build`, `ng test`, `ng lint`, `npm install`.
+- `ng lint` (ESLint con las reglas de Angular y de accesibilidad de plantillas) debe quedar sin errores antes de
+  entregar; una excepción lleva comentario con el motivo.
 - Documentar aquí o en `docs/DISENO.md` cada decisión de diseño o patrón nuevo.
 
 ## Convenciones de código
@@ -101,7 +103,10 @@ externo que manipule el DOM).
   pasa al siguiente campo, Enter en el precio del último ítem agrega otro (cantidad y precio en 0.00), Enter en la
   descripción de esa fila vacía salta a "Emitir" y Ctrl+Enter emite. Las filas sin descripción y con cantidad y
   precio en cero no se envían. La descripción ofrece los productos guardados (lista nativa `datalist`): al elegir uno, o
-  escribir su código o nombre exacto, se completan precio y afectación. Tras emitir, el foco queda en "Emitir otro
+  escribir su código o nombre exacto, se completan precio y afectación. **Atajos:** "Lo que más vendes" (`.ui-chip`, de
+  `GET comprobantes/items-frecuentes` por moneda) agrega el ítem con cantidad 1 en la fila vacía; al identificar a un
+  cliente con ventas previas aparece "Última compra … Repetir ítems" (`GET comprobantes/ultima-venta`), que reemplaza
+  los ítems y la moneda (confirmando si ya había ítems escritos). Todo se puede ajustar antes de emitir. Tras emitir, el foco queda en "Emitir otro
   comprobante" (Enter empieza la siguiente venta). Boleta: abre sin cliente y con el cursor en la descripción; al identificar al cliente, DNI por defecto (también al
   volver desde factura: el cliente con RUC de la factura no pasa a la boleta; si se escribe un RUC, se detecta solo);
   factura: en el RUC.
@@ -207,7 +212,21 @@ externo que manipule el DOM).
   la resuelve el interceptor. Los botones de cambio se muestran solo con `plataforma.pagos.configurar`. Fechas de
   cupones y propuestas: días en hora de Perú enviados en UTC (inicio `T05:00:00Z`, fin del día `+1 T04:59:59Z`).
 - **Plan a medida (titular):** `<app-plan-a-medida>` en "Plan y suscripción": solicitar, ver la propuesta, aceptar y
-  crear su orden (una clave de idempotencia por propuesta); la orden se paga desde "Mis órdenes".
+  crear su orden (una clave de idempotencia por propuesta); la orden se paga desde "Mis órdenes". Con un plan pagado
+  vigente, la propuesta aceptada se aplica "Al terminar mi período" o "Aplicar ahora" (cotización inmediata con su
+  desglose, paga la diferencia). Una orden de propuesta de importe cero se activa sin cobro desde "Mis órdenes".
+- **Renovación:** renovar es contratar el mismo plan al terminar el período (`esRenovacion` en contratación). Desde 7
+  días antes del fin del período pagado, "Plan y suscripción" e Inicio muestran el aviso (`core/utils/renovacion.ts`,
+  en hora de Perú); el Worker de la API envía los correos. Un plan a medida se renueva con una nueva propuesta.
+- **Fechas UTC sin zona:** algunas fechas de la API llegan sin `Z` aunque están en UTC. Para vencimientos usar
+  `fechaVencimiento()` / `diasParaVencer()` (`renovacion.ts`), que las leen como UTC y muestran el día de Perú.
+- **Panel de plataforma:** indicadores del mes y "Cómo va el negocio" (`<app-tendencias-plataforma>`): cuatro gráficos
+  pequeños de columnas con su propia escala (12 meses de Perú), valor al pasar el puntero o enfocar la columna y una
+  tabla "Ver como tabla". Permisos de plataforma en `/plataforma/permisos` (búsqueda por correo en el cuerpo, nunca en
+  la URL; nadie cambia los suyos). Rehabilitar períodos bloqueados, en el detalle de la cuenta.
+- **Instalable (PWA):** `public/manifest.webmanifest` con íconos 192/512, uno `maskable` y `apple-touch-icon.png`
+  (generados desde `favicon.svg`), accesos directos a Emitir y Boletas. Sin service worker: emitir necesita la API.
+  `index.html` trae una pantalla de carga (`.app-arranque`, con tokens) que Angular reemplaza al arrancar.
 
 ## Pendientes
 
@@ -217,7 +236,5 @@ Las etapas 1 a 8 están cerradas en código. Lista única de pendientes, decisio
 - Validación contra la API real y con autenticadores reales (MFA), capturas en claro, oscuro y de 320 px a 4K.
 - Checkout con pasarela (Culqi/Izipay) y 3DS, tarjetas guardadas y renovación automática: solo cuando la API los
   informe habilitados y validados en sandbox.
-- Administración de permisos de plataforma: la API pide el identificador del usuario; falta un endpoint para
-  buscarlo por correo antes de hacer la pantalla.
 - No activar `Correo:RequiereConfirmacion` mientras no haya proveedor de correo.
 - Nombre comercial definitivo del producto (hoy "InvoiceSystem") y, si se decide, un logo propio.

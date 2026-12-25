@@ -47,6 +47,7 @@ npm install
 ng serve          # http://localhost:4200
 ng build          # producción, en dist/
 ng test           # pruebas (Vitest)
+ng lint           # ESLint: reglas de Angular y accesibilidad de plantillas
 ```
 
 **Para iniciar sesión hace falta la API corriendo** (`InvoiceSystemPE-API`, perfil `https`, en
@@ -93,7 +94,7 @@ src/app/
     ventas/                 → emitir, lista de facturas y boletas, detalle del comprobante
     <modulo>/<modulo>.routes.ts
     <modulo>/components/<pantalla>/
-  shared/components/        → icon, brand, toasts, modal, confirm, ubigeo-select, page-placeholder
+  shared/components/        → icon, brand, modal, date-picker, reautenticacion, ubigeo-select
 src/environments/           → URL de la API (/api/) y versión
 proxy.conf.json             → en desarrollo, /api → https://localhost:7176
 docs/DISENO.md              → paleta, tokens, layout, responsive y clases de estilo

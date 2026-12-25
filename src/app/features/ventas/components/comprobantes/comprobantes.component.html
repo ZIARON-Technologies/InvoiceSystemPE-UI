@@ -21,24 +21,17 @@
         <option [value]="e.codigo">{{ e.nombre }}</option>
       }
     </select>
-    <label class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
-      Desde
-      <input
-        type="date"
-        class="ui-input w-auto max-sm:flex-1"
-        [value]="desde()"
-        (change)="filtrar('desde', $event)"
+    <div class="min-w-64 max-sm:w-full">
+      <label class="sr-only" for="comprobantes-rango">Período de emisión</label>
+      <app-date-range-picker
+        inputId="comprobantes-rango"
+        size="sm"
+        placeholder="Período de emisión"
+        [maxDate]="hoy"
+        [ngModel]="periodo()"
+        (ngModelChange)="filtrarRango($event)"
       />
-    </label>
-    <label class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
-      Hasta
-      <input
-        type="date"
-        class="ui-input w-auto max-sm:flex-1"
-        [value]="hasta()"
-        (change)="filtrar('hasta', $event)"
-      />
-    </label>
+    </div>
   </div>
 
   @if (errorCarga(); as mensaje) {
@@ -112,7 +105,7 @@
       <ul class="ui-list md:hidden" [class.opacity-60]="cargando()">
         @for (c of p.items; track c.idPublico) {
           @let vista = vistaEstado(c.estado, c.proximoIntento);
-          <li class="cursor-pointer" (click)="ver(c)">
+          <li class="cursor-pointer" tabindex="0" (click)="ver(c)" (keydown.enter)="ver(c)">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <span class="font-mono font-medium">{{ c.serieNumero }}</span>

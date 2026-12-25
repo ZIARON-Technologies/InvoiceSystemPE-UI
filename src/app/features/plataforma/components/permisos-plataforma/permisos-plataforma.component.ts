@@ -11,7 +11,8 @@ import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
-import { hoyPeru, sumarDias } from '../../../../core/utils/fechas';
+import { fechaCorta, hoyPeru, sumarDias } from '../../../../core/utils/fechas';
+import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -59,7 +60,14 @@ interface Cambio {
  */
 @Component({
   selector: 'app-permisos-plataforma',
-  imports: [DatePipe, NgTemplateOutlet, FormsModule, IconComponent, ModalComponent],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    FormsModule,
+    DatePickerComponent,
+    IconComponent,
+    ModalComponent,
+  ],
   template: `
     <div class="flex flex-col gap-4">
       <section class="ui-card" aria-labelledby="pp-buscar-titulo">
@@ -214,7 +222,7 @@ interface Cambio {
         @if (cambio()?.activo) {
           <div class="ui-field">
             <label class="ui-label" for="pp-vence">Vence (opcional)</label>
-            <input id="pp-vence" class="ui-input" type="date" [min]="manana" [(ngModel)]="vence" />
+            <app-date-picker inputId="pp-vence" [minDate]="manana" [(ngModel)]="vence" />
             <p class="m-0 text-xs text-muted">Sin fecha, el permiso queda hasta que se retire.</p>
           </div>
         }
@@ -260,7 +268,7 @@ export class PermisosPlataformaComponent {
   private readonly yo = computed(() => this.auth.usuario()?.idPublico ?? null);
   protected correo = '';
   protected motivo = '';
-  protected vence = '';
+  protected vence: string | null = null;
 
   constructor() {
     this.cargar();
@@ -300,7 +308,7 @@ export class PermisosPlataformaComponent {
   ): void {
     this.cambio.set({ persona, codigo, nombre, activo });
     this.motivo = '';
-    this.vence = '';
+    this.vence = null;
     this.errorModal.set(null);
     this.modal.set(true);
   }
@@ -311,7 +319,7 @@ export class PermisosPlataformaComponent {
     if (!c || !motivo) return;
     const ok = await this.confirm.preguntar({
       titulo: c.activo ? '¿Asignar el permiso?' : '¿Retirar el permiso?',
-      mensaje: `${c.nombre} ${c.activo ? 'para' : 'de'} ${c.persona.nombre}${c.activo && this.vence ? `, hasta el ${this.vence.split('-').reverse().join('/')}` : ''}. Queda registrado con tu motivo.`,
+      mensaje: `${c.nombre} ${c.activo ? 'para' : 'de'} ${c.persona.nombre}${c.activo && this.vence ? `, hasta el ${fechaCorta(this.vence)}` : ''}. Queda registrado con tu motivo.`,
       aceptar: c.activo ? 'Sí, asignar' : 'Sí, retirar',
       peligro: !c.activo,
     });

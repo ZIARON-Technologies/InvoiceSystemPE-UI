@@ -18,6 +18,7 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+import { TendenciasPlataformaComponent } from '../tendencias-plataforma/tendencias-plataforma.component';
 
 const TAMANO = 20;
 
@@ -39,7 +40,15 @@ const ESTADOS: Record<EstadoCuentaPlataforma, { texto: string; clase: string }> 
  */
 @Component({
   selector: 'app-cuentas-plataforma',
-  imports: [DatePipe, DecimalPipe, FormsModule, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    ReactiveFormsModule,
+    IconComponent,
+    ModalComponent,
+    TendenciasPlataformaComponent,
+  ],
   template: `
     <div class="flex flex-col gap-4">
       @if (resumen(); as r) {
@@ -68,6 +77,8 @@ const ESTADOS: Record<EstadoCuentaPlataforma, { texto: string; clase: string }> 
           </article>
         </div>
       }
+
+      <app-tendencias-plataforma />
 
       <section class="ui-card" aria-labelledby="cuentas-titulo">
         <div class="ui-card-header">

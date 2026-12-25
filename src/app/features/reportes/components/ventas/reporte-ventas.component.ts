@@ -13,7 +13,10 @@ import { fechaCorta } from '../../../../core/utils/fechas';
 import { DateRangePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-type Rango = { start: string | null; end: string | null };
+interface Rango {
+  start: string | null;
+  end: string | null;
+}
 
 /**
  * Reporte real de ventas y descargas del período: Excel (CSV), archivo SIRE (RVIE) del mes y un ZIP con los XML, CDR y

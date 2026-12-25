@@ -106,6 +106,20 @@ export type EstadoCuentaPlataforma =
   'SinSuscripcion' | 'Prueba' | 'Activa' | 'Vencida' | 'Cancelada' | 'Suspendida' | 'Desconocida';
 
 /** Indicadores del panel de plataforma (importes de períodos aplicados, no ingresos conciliados). */
+/** Indicadores de un mes calendario de Perú. */
+export interface TendenciaMensualPlataforma {
+  anio: number;
+  mes: number;
+  cuentasNuevas: number;
+  primerasContrataciones: number;
+  vencidasSinRenovar: number;
+  periodosAplicados: number;
+  /** Importe de los períodos que empezaron en el mes (no conciliado). */
+  importePeriodos: number;
+  /** Pagos verificados con la pasarela, menos lo devuelto. */
+  cobradoPasarela: number;
+}
+
 export interface ResumenPlataforma {
   consultadoEl: string;
   cuentasActivas: number;
@@ -273,6 +287,13 @@ export class PlataformaApi {
 
   resumen(): Observable<ResumenPlataforma> {
     return this.http.get<ResumenPlataforma>(API.plataforma.panel);
+  }
+
+  /** Indicadores de los últimos meses (incluido el actual), del más antiguo al más reciente. */
+  tendencias(meses = 12): Observable<TendenciaMensualPlataforma[]> {
+    return this.http.get<TendenciaMensualPlataforma[]>(`${API.plataforma.panel}/tendencias`, {
+      params: { meses },
+    });
   }
 
   cuentas(filtros: {

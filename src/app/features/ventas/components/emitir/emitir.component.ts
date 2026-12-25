@@ -34,6 +34,7 @@ import {
   DIAS_ATRASO_MAXIMO,
   DatosEmision,
   FormaPago,
+  ItemFrecuente,
   MINIMO_RETENCION_SOLES,
   MONEDAS,
   OPERACION_DETRACCION,
@@ -43,6 +44,7 @@ import {
   TASA_RETENCION,
   TIPOS_OPERACION_FACTURA,
   TipoComprobante,
+  UltimaVentaCliente,
   esExportacion,
   mensajeResultado,
 } from '../../../../core/models/comprobante.model';
@@ -177,6 +179,13 @@ export class EmitirComponent {
 
   protected readonly tipo = signal<TipoComprobante>('03');
   protected readonly series = signal<Serie[]>([]);
+  /** Última venta al cliente identificado, para repetir sus ítems (null si no hay o aún no se buscó). */
+  protected readonly ultimaVenta = signal<UltimaVentaCliente | null>(null);
+  /** Lo que más se vende en la moneda elegida, para agregarlo con un clic. */
+  protected readonly frecuentes = signal<ItemFrecuente[]>([]);
+  private documentoUltimaVenta = '';
+  protected readonly fechaCorta = fechaCorta;
+
   /** Productos activos para completar rápidamente una línea; siempre se puede escribir una línea libre. */
   protected readonly productos = signal<Producto[]>([]);
   /** Serie elegida en el formulario (como signal, para calcular el número de referencia). */
@@ -381,7 +390,15 @@ export class EmitirComponent {
       if (this.consulta().tipo !== 'buscando') {
         this.consulta.set({ tipo: 'nada' });
       }
+      this.ultimaVenta.set(null);
+      this.documentoUltimaVenta = '';
     });
+
+    // Los ítems frecuentes dependen de la moneda (sus precios están en ella).
+    this.cargarFrecuentes(this.form.controls.moneda.value);
+    this.form.controls.moneda.valueChanges
+      .pipe(distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((moneda) => this.cargarFrecuentes(moneda));
 
     // Los anticipos son del cliente y la moneda: si cambian, hay que volver a buscarlos.
     for (const control of [this.form.controls.clienteNumero, this.form.controls.moneda]) {
@@ -954,6 +971,7 @@ export class EmitirComponent {
           { emitEvent: true },
         );
         this.consulta.set({ tipo: 'encontrado', origen: ORIGEN[datos.origen], aviso: datos.aviso });
+        this.buscarUltimaVenta(numero);
       },
       error: (error: unknown) => {
         if (this.ultimaConsulta !== clave) {
@@ -988,6 +1006,80 @@ export class EmitirComponent {
       clienteDireccion: cliente.direccion ?? '',
     });
     this.consulta.set({ tipo: 'encontrado', origen: ORIGEN.Cliente, aviso: null });
+    this.buscarUltimaVenta(cliente.numeroDocumento);
+  }
+
+  // ---- Atajos: repetir la última venta e ítems frecuentes -------------------------------------
+
+  /** Busca la última venta al cliente; si falla, simplemente no se ofrece repetirla. */
+  private buscarUltimaVenta(numero: string): void {
+    if (!numero || numero === this.documentoUltimaVenta) return;
+    this.documentoUltimaVenta = numero;
+    this.api.ultimaVenta(numero).subscribe({
+      next: (venta) => {
+        if (this.documentoUltimaVenta === numero) {
+          this.ultimaVenta.set(venta && venta.items.length > 0 ? venta : null);
+        }
+      },
+      error: () => this.ultimaVenta.set(null),
+    });
+  }
+
+  private cargarFrecuentes(moneda: string): void {
+    this.api.itemsFrecuentes(moneda).subscribe({
+      next: (items) => this.frecuentes.set(items),
+      error: () => this.frecuentes.set([]),
+    });
+  }
+
+  /** Reemplaza los ítems por los de la última venta al cliente (y su moneda); se pueden ajustar antes de emitir. */
+  protected async repetirUltimaVenta(): Promise<void> {
+    const venta = this.ultimaVenta();
+    if (!venta) return;
+    const hayItems = this.items.controls.some((_, i) => this.itemConDatos(i));
+    if (hayItems) {
+      const ok = await this.confirm.preguntar({
+        titulo: '¿Repetir la última venta?',
+        mensaje: `Los ítems que escribiste se reemplazarán por los ${venta.items.length} de ${venta.serieNumero}. Podrás cambiarlos antes de emitir.`,
+        aceptar: 'Sí, repetir',
+      });
+      if (!ok) return;
+    }
+    if (venta.moneda !== this.form.controls.moneda.value) {
+      this.form.controls.moneda.setValue(venta.moneda);
+    }
+    const exporta = this.exportacion();
+    this.items.clear();
+    for (const item of venta.items) {
+      const fila = this.nuevoItem(exporta ? '40' : item.tipoAfectacionIgv);
+      fila.patchValue({
+        descripcion: item.descripcion,
+        cantidad: formatearNumero(item.cantidad),
+        precio: formatearNumero(item.precioUnitario),
+      });
+      this.items.push(fila);
+    }
+    this.toast.mostrar(
+      `Ítems de ${venta.serieNumero} copiados. Revisa cantidades y precios.`,
+      'ok',
+    );
+    this.enfocar('item-cant-0');
+  }
+
+  /** Agrega un ítem frecuente en la fila vacía del final (o en una nueva) con cantidad 1. */
+  protected agregarFrecuente(frecuente: ItemFrecuente): void {
+    let indice = this.items.length - 1;
+    if (this.itemConDatos(indice)) {
+      this.agregarItem();
+      indice = this.items.length - 1;
+    }
+    this.items.at(indice).patchValue({
+      descripcion: frecuente.descripcion,
+      cantidad: formatearNumero(1),
+      precio: formatearNumero(frecuente.precioUnitario),
+      afectacion: this.exportacion() ? '40' : frecuente.tipoAfectacionIgv,
+    });
+    this.enfocar(`item-cant-${indice}`);
   }
 
   protected cerrarSugerencias(): void {
@@ -1172,6 +1264,8 @@ export class EmitirComponent {
     this.items.clear();
     this.items.push(this.nuevoItem());
     this.consulta.set({ tipo: 'nada' });
+    this.ultimaVenta.set(null);
+    this.documentoUltimaVenta = '';
     this.ultimaConsulta = '';
     this.enviado.set(false);
     this.errores.set([]);

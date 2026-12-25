@@ -121,7 +121,7 @@
       <ul class="ui-list md:hidden" [class.opacity-60]="cargando()">
         @for (g of p.items; track g.idPublico) {
           @let vista = vistaEstado(g.estado);
-          <li class="cursor-pointer" (click)="ver(g)">
+          <li class="cursor-pointer" tabindex="0" (click)="ver(g)" (keydown.enter)="ver(g)">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono font-medium">{{ numero(g) }}</span>

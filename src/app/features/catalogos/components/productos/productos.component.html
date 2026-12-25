@@ -77,11 +77,13 @@
   <form id="form-producto" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="guardar()">
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label">Código</label><input class="ui-input" formControlName="codigo" />
+        <label class="ui-label" for="producto-codigo">Código</label
+        ><input id="producto-codigo" class="ui-input" formControlName="codigo" />
       </div>
       <div class="ui-field">
-        <label class="ui-label">Precio unitario</label
+        <label class="ui-label" for="producto-precioUnitario">Precio unitario</label
         ><input
+          id="producto-precioUnitario"
           class="ui-input"
           type="number"
           min="0"
@@ -91,25 +93,34 @@
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label">Descripción</label
-      ><input class="ui-input" formControlName="descripcion" />
+      <label class="ui-label" for="producto-descripcion">Descripción</label
+      ><input id="producto-descripcion" class="ui-input" formControlName="descripcion" />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="ui-field">
-        <label class="ui-label">Unidad SUNAT</label
-        ><input class="ui-input" formControlName="unidadMedida" />
+        <label class="ui-label" for="producto-unidadMedida">Unidad SUNAT</label
+        ><input id="producto-unidadMedida" class="ui-input" formControlName="unidadMedida" />
       </div>
       <div class="ui-field">
-        <label class="ui-label">Moneda</label><input class="ui-input" formControlName="moneda" />
+        <label class="ui-label" for="producto-moneda">Moneda</label
+        ><input id="producto-moneda" class="ui-input" formControlName="moneda" />
       </div>
       <div class="ui-field">
-        <label class="ui-label">Afectación IGV</label
-        ><input class="ui-input" formControlName="tipoAfectacionIgv" />
+        <label class="ui-label" for="producto-tipoAfectacionIgv">Afectación IGV</label
+        ><input
+          id="producto-tipoAfectacionIgv"
+          class="ui-input"
+          formControlName="tipoAfectacionIgv"
+        />
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label">Código SUNAT (opcional)</label
-      ><input class="ui-input" formControlName="codigoProductoSunat" />
+      <label class="ui-label" for="producto-codigoProductoSunat">Código SUNAT (opcional)</label
+      ><input
+        id="producto-codigoProductoSunat"
+        class="ui-input"
+        formControlName="codigoProductoSunat"
+      />
     </div>
   </form>
   <ng-container pie

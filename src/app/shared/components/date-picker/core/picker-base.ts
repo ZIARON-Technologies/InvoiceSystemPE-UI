@@ -230,8 +230,12 @@ export abstract class PickerBase<T>
     null;
   private lastKey = valueKey(null);
   private lastErrorKey = valueKey(null);
-  private onChange: (value: T | null) => void = () => {};
-  private onTouched: () => void = () => {};
+  private onChange: (value: T | null) => void = () => {
+    // Se reemplaza en registerOnChange.
+  };
+  private onTouched: () => void = () => {
+    // Se reemplaza en registerOnTouched.
+  };
   private validatorChange: (() => void) | null = null;
 
   // ─── Ciclo de vida ────────────────────────────────────────────────────────

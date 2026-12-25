@@ -31,6 +31,15 @@
     </div>
   </section>
 
+  @if (renovacion(); as aviso) {
+    <a routerLink="/configuracion/plan" class="ui-alert is-warn"
+      ><app-icon name="calendar-clock" [size]="17" /><span
+        ><strong class="block">Tu plan {{ aviso.texto }} ({{ aviso.fecha }})</strong>Renuévalo desde
+        Plan y facturación para seguir emitiendo sin interrupciones.</span
+      ></a
+    >
+  }
+
   @if (session.empresaActiva()) {
     @if (cargando()) {
       <div class="ui-empty">Actualizando los datos de tu empresa…</div>

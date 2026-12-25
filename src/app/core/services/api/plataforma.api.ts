@@ -185,6 +185,31 @@ export interface VoucherResuelto extends VoucherPendiente {
   motivo: string | null;
 }
 
+/** Permiso de plataforma vigente de una persona. */
+export interface PermisoPlataformaAsignado {
+  codigo: string;
+  expiraEl: string | null;
+}
+
+/** Persona con sus permisos de plataforma vigentes. */
+export interface UsuarioPermisosPlataforma {
+  usuarioId: string;
+  nombre: string;
+  correo: string;
+  activo: boolean;
+  mfaHabilitado: boolean;
+  permisos: PermisoPlataformaAsignado[];
+}
+
+/** Asignación o retiro de un permiso de plataforma. */
+export interface CambioPermisoPlataforma {
+  codigo: string;
+  activo: boolean;
+  /** Vencimiento UTC; null si no vence. */
+  expiraEl: string | null;
+  motivo: string;
+}
+
 /**
  * Área de plataforma (personal interno). Cada endpoint exige su permiso de plataforma y una sesión confirmada con
  * verificación en dos pasos; la primera llamada abre la ventana de confirmación si hace falta.
@@ -283,6 +308,33 @@ export class PlataformaApi {
     return this.http.get<Pagina<IncidenciaPlataforma>>(`${API.plataforma.panel}/incidencias-pago`, {
       params: parametros({ numeroPagina, tamano }),
     });
+  }
+
+  /** Levanta el bloqueo de los períodos vigentes de una cuenta cuyas incidencias ya se revisaron. */
+  rehabilitarPeriodos(cuentaId: string, motivo: string): Observable<number> {
+    return this.http.post<number>(`${API.plataforma.panel}/cuentas/${cuentaId}/rehabilitar`, {
+      motivo,
+    });
+  }
+
+  /** Personas con permisos de plataforma vigentes. */
+  asignacionesPlataforma(): Observable<UsuarioPermisosPlataforma[]> {
+    return this.http.get<UsuarioPermisosPlataforma[]>(`${API.plataforma.permisos}/asignaciones`);
+  }
+
+  /** Busca a una persona por su correo exacto (va en el cuerpo, no en la URL). */
+  buscarUsuarioPlataforma(correo: string): Observable<UsuarioPermisosPlataforma> {
+    return this.http.post<UsuarioPermisosPlataforma>(`${API.plataforma.permisos}/usuarios/buscar`, {
+      correo,
+    });
+  }
+
+  /** Asigna o retira un permiso de plataforma a otra persona; queda auditado con su motivo. */
+  cambiarPermisoPlataforma(
+    usuarioId: string,
+    cambio: CambioPermisoPlataforma,
+  ): Observable<unknown> {
+    return this.http.post(`${API.plataforma.permisos}/usuarios/${usuarioId}`, cambio);
   }
 
   /** Registra la revisión de una incidencia; no levanta el bloqueo del período. */

@@ -92,6 +92,19 @@ export interface OrdenContratacion {
   cotizacionVenceEl: string | null;
   precioPeriodoPropuesto: number | null;
   descuentoPromocional: number | null;
+  /** La orden proviene de una propuesta de plan a medida. */
+  dePropuesta: boolean;
+}
+
+/** Cálculo informativo de la mejora inmediata a una propuesta aceptada (no reserva ni cobra). */
+export interface CotizacionPropuestaInmediata {
+  propuestaId: string;
+  consultadoEl: string;
+  finPeriodo: string;
+  precioCiclo: number;
+  creditoNoConsumido: number;
+  costoProporcional: number;
+  importeReferencial: number;
 }
 
 /** Condiciones del cupón reservado para una orden. */
@@ -416,6 +429,31 @@ export class ContratacionApi {
       `${API.planPersonalizado}/propuestas/${propuestaId}/ordenes`,
       { claveIdempotencia },
     );
+  }
+
+  /** Calcula cuánto costaría pasar ahora a una propuesta aceptada, descontando lo no usado del plan actual. */
+  cotizarPropuestaInmediata(solicitudId: string): Observable<CotizacionPropuestaInmediata> {
+    return this.http.get<CotizacionPropuestaInmediata>(
+      `${API.planPersonalizado}/${solicitudId}/cotizacion-inmediata`,
+    );
+  }
+
+  /** Crea la orden de mejora inmediata con el cálculo que el titular confirmó; la API lo vuelve a validar. */
+  crearOrdenPropuestaInmediata(
+    cotizacion: CotizacionPropuestaInmediata,
+    claveIdempotencia: string,
+  ): Observable<OrdenContratacion> {
+    return this.http.post<OrdenContratacion>(
+      `${API.planPersonalizado}/propuestas/ordenes-inmediatas`,
+      { claveIdempotencia, acepta: true, cotizacion },
+    );
+  }
+
+  /** Aplica sin cobro la orden de una propuesta de importe cero. */
+  aplicarPropuestaSinCobro(ordenId: string): Observable<unknown> {
+    return this.http.post(`${API.planPersonalizado}/ordenes/${ordenId}/aplicar-gratis`, {
+      acepta: true,
+    });
   }
 
   /** Prepara el formulario de Izipay para una orden propia (una sola vez por orden; pide confirmar identidad). */

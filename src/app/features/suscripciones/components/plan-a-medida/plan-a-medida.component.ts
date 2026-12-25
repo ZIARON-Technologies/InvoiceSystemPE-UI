@@ -11,7 +11,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { ContratacionApi } from '../../../../core/services/api/contratacion.api';
+import {
+  ContratacionApi,
+  CotizacionPropuestaInmediata,
+} from '../../../../core/services/api/contratacion.api';
 import { PlanDisponible } from '../../../../core/services/api/suscripcion.api';
 import {
   PropuestaPersonalizada,
@@ -23,6 +26,7 @@ import { nuevaClaveIdempotencia } from '../../../../core/utils/claves';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
 import { leerNumero } from '../../../../core/utils/numeros';
+import { fechaVencimiento } from '../../../../core/utils/renovacion';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -35,12 +39,16 @@ interface Fila {
 /**
  * "Plan a tu medida": el titular pide límites distintos a los del catálogo, ve la propuesta que le envían y, si la
  * acepta, se crea una orden que paga como cualquier otra (aparece en "Mis órdenes"). Aceptar no cobra ni activa nada.
+ *
+ * Con un plan pagado vigente, la propuesta aceptada se puede aplicar de dos formas: al terminar el período actual
+ * (paga el precio completo del nuevo período) o ahora mismo (paga la diferencia: el precio proporcional de lo que
+ * queda del período menos lo no usado del plan actual).
  */
 @Component({
   selector: 'app-plan-a-medida',
   imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
-    <section class="ui-card" aria-labelledby="medida-titulo">
+    <section class="ui-card scroll-mt-20" id="plan-a-medida" aria-labelledby="medida-titulo">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="package" [size]="17" /></span>
         <div class="min-w-0 flex-1">
@@ -94,14 +102,33 @@ interface Fila {
           @if (!f.solicitud.cerradaEl && !f.solicitud.retiradaEl) {
             <div class="flex shrink-0 flex-wrap gap-2">
               @if (f.propuesta; as p) {
-                <button
-                  class="ui-btn ui-btn-primary ui-btn-sm"
-                  type="button"
-                  [disabled]="ocupado()"
-                  (click)="aceptar(p)"
-                >
-                  {{ p.aceptadoEl ? 'Crear la orden' : 'Aceptar propuesta' }}
-                </button>
+                @if (p.aceptadoEl && planActivo()) {
+                  <button
+                    class="ui-btn ui-btn-primary ui-btn-sm"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="cotizarInmediata(f)"
+                  >
+                    <app-icon name="zap" [size]="15" />Aplicar ahora
+                  </button>
+                  <button
+                    class="ui-btn ui-btn-ghost ui-btn-sm"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="aceptar(p)"
+                  >
+                    <app-icon name="calendar-clock" [size]="15" />Al terminar mi período
+                  </button>
+                } @else {
+                  <button
+                    class="ui-btn ui-btn-primary ui-btn-sm"
+                    type="button"
+                    [disabled]="ocupado()"
+                    (click)="aceptar(p)"
+                  >
+                    {{ p.aceptadoEl ? 'Crear la orden' : 'Aceptar propuesta' }}
+                  </button>
+                }
               }
               <button
                 class="ui-btn ui-btn-ghost ui-btn-sm"
@@ -116,6 +143,50 @@ interface Fila {
         </article>
       }
     </section>
+
+    <app-modal
+      [(abierto)]="modalInmediata"
+      titulo="Aplicar la propuesta ahora"
+      subtitulo="Pagas solo la diferencia por lo que queda de tu período. Todavía no se cobra nada."
+      ancho="md"
+    >
+      @if (inmediata(); as c) {
+        <dl class="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm" aria-live="polite">
+          <dt class="text-muted">Precio del plan a medida (ciclo completo)</dt>
+          <dd class="m-0 text-right">S/ {{ c.precioCiclo | number: '1.2-2' }}</dd>
+          <dt class="text-muted">
+            Costo por lo que queda de tu período (hasta el {{ fechaFin(c.finPeriodo) }})
+          </dt>
+          <dd class="m-0 text-right">S/ {{ c.costoProporcional | number: '1.2-2' }}</dd>
+          <dt class="text-muted">Lo no usado de tu plan actual</dt>
+          <dd class="m-0 text-right">− S/ {{ c.creditoNoConsumido | number: '1.2-2' }}</dd>
+          <dt class="border-t border-line pt-2 font-semibold">A pagar ahora</dt>
+          <dd class="m-0 border-t border-line pt-2 text-right font-display text-xl font-semibold">
+            S/ {{ c.importeReferencial | number: '1.2-2' }}
+          </dd>
+        </dl>
+        <p class="m-0 mt-3 text-xs text-dim">
+          Al terminar el período, el plan a medida se renueva a su precio completo. El cálculo vale
+          por unos minutos; si vence, lo calculamos de nuevo.
+        </p>
+      }
+      @if (errorInmediata(); as e) {
+        <div class="ui-alert is-err mt-3" role="alert">{{ e }}</div>
+      }
+      <ng-container pie>
+        <button class="ui-btn ui-btn-ghost" type="button" (click)="modalInmediata.set(false)">
+          Cancelar
+        </button>
+        <button
+          class="ui-btn ui-btn-primary"
+          type="button"
+          [disabled]="ocupado() || !inmediata()"
+          (click)="crearOrdenInmediata()"
+        >
+          <app-icon name="file-check-2" [size]="16" />Crear orden
+        </button>
+      </ng-container>
+    </app-modal>
 
     <app-modal
       [(abierto)]="modal"
@@ -229,6 +300,8 @@ export class PlanAMedidaComponent {
   readonly planes = input<PlanDisponible[]>([]);
   /** Código del plan actual: no se sugiere. */
   readonly planActual = input<string | null>(null);
+  /** Hay un plan pagado vigente: la propuesta aceptada puede aplicarse ahora o al terminar el período. */
+  readonly planActivo = input(false);
   /** Se creó una orden: la lista de órdenes debe recargarse. */
   readonly ordenCreada = output<void>();
   /** El cliente prefiere un plan publicado: la página abre su contratación. */
@@ -239,6 +312,11 @@ export class PlanAMedidaComponent {
   protected readonly errorModal = signal<string | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly modal = signal(false);
+  protected readonly modalInmediata = signal(false);
+  protected readonly inmediata = signal<CotizacionPropuestaInmediata | null>(null);
+  protected readonly errorInmediata = signal<string | null>(null);
+  private claveInmediata = nuevaClaveIdempotencia();
+  protected readonly fechaFin = fechaVencimiento;
   private readonly enviado = signal(false);
   private clave = nuevaClaveIdempotencia();
   /** Una clave por propuesta: repetir tras un corte no crea otra orden. */
@@ -401,9 +479,15 @@ export class PlanAMedidaComponent {
 
   /** Acepta la propuesta (si falta) y crea su orden; el pago se hace desde "Mis órdenes". */
   protected async aceptar(p: PropuestaPersonalizada): Promise<void> {
+    const alTerminar = this.planActivo()
+      ? ' Empezará cuando termine tu período actual, sin perder días.'
+      : ' El plan se activa cuando confirmemos el pago.';
     const ok = await this.confirm.preguntar({
       titulo: p.aceptadoEl ? '¿Crear la orden?' : '¿Aceptar la propuesta?',
-      mensaje: `Se creará una orden por S/ ${p.precio.toFixed(2)} ${p.ciclo === 'Anual' ? 'al año' : 'al mes'} con estas condiciones. El plan se activa cuando confirmemos el pago.`,
+      mensaje:
+        p.aceptadoEl || !this.planActivo()
+          ? `Se creará una orden por S/ ${p.precio.toFixed(2)} ${p.ciclo === 'Anual' ? 'al año' : 'al mes'} con estas condiciones.${alTerminar}`
+          : `Aceptas la propuesta de S/ ${p.precio.toFixed(2)} ${p.ciclo === 'Anual' ? 'al año' : 'al mes'}. Luego eliges si la aplicas ahora o al terminar tu período; aceptar no cobra nada.`,
       aceptar: p.aceptadoEl ? 'Sí, crear orden' : 'Sí, aceptar',
     });
     if (!ok) return;
@@ -427,10 +511,66 @@ export class PlanAMedidaComponent {
       return;
     }
     this.api.aceptarPropuesta(p.id).subscribe({
-      next: () => crearOrden(),
+      next: () => {
+        if (!this.planActivo()) {
+          crearOrden();
+          return;
+        }
+        // Con un plan vigente, el titular elige después si la aplica ahora o al terminar su período.
+        this.ocupado.set(false);
+        this.toast.mostrar('Propuesta aceptada. Elige cuándo aplicarla.', 'ok');
+        this.cargar();
+      },
       error: (e) => {
         this.ocupado.set(false);
         this.toast.mostrar(mensajeDeError(e, 'No se pudo aceptar la propuesta.'), 'err');
+      },
+    });
+  }
+
+  /** Calcula cuánto costaría aplicar ahora la propuesta aceptada y muestra el desglose. */
+  protected cotizarInmediata(f: Fila): void {
+    this.ocupado.set(true);
+    this.errorInmediata.set(null);
+    this.inmediata.set(null);
+    this.claveInmediata = nuevaClaveIdempotencia();
+    this.api.cotizarPropuestaInmediata(f.solicitud.id).subscribe({
+      next: (cotizacion) => {
+        this.ocupado.set(false);
+        this.inmediata.set(cotizacion);
+        this.modalInmediata.set(true);
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.toast.mostrar(mensajeDeError(e, 'No pudimos calcular el importe.'), 'err');
+      },
+    });
+  }
+
+  /** Crea la orden de mejora inmediata con el cálculo mostrado; se paga desde "Mis órdenes". */
+  protected async crearOrdenInmediata(): Promise<void> {
+    const c = this.inmediata();
+    if (!c) return;
+    const ok = await this.confirm.preguntar({
+      titulo: '¿Crear la orden?',
+      mensaje: `Aplicarás el plan a medida desde ahora por S/ ${c.importeReferencial.toFixed(2)}. El cambio se hace cuando confirmemos el pago; crear la orden no cobra nada.`,
+      aceptar: 'Sí, crear la orden',
+    });
+    if (!ok) return;
+    this.ocupado.set(true);
+    this.errorInmediata.set(null);
+    // La clave se conserva mientras no cambie el cálculo: reintentar devuelve la misma orden.
+    this.api.crearOrdenPropuestaInmediata(c, this.claveInmediata).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.modalInmediata.set(false);
+        this.toast.mostrar('Orden creada. Págala desde "Mis órdenes".', 'ok');
+        this.ordenCreada.emit();
+        this.cargar();
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.errorInmediata.set(mensajeDeError(e, 'No se pudo crear la orden.'));
       },
     });
   }

@@ -238,6 +238,13 @@ export const MENU: MenuItem[] = [
         permiso: PERMISOS_PLATAFORMA.pagosConsultar,
       },
       {
+        id: 'plataforma-permisos',
+        label: 'Permisos de plataforma',
+        icon: 'key-round',
+        route: '/plataforma/permisos',
+        permiso: PERMISOS_PLATAFORMA.permisosAdministrar,
+      },
+      {
         id: 'plataforma-auditoria',
         label: 'Auditoría y eventos',
         icon: 'history',

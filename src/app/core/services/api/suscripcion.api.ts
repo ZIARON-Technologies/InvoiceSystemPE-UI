@@ -8,7 +8,7 @@ import { API } from '../../config/api.config';
 export interface EstadoPlan {
   codigo: string;
   nombre: string;
-  estado: 'Prueba' | 'Activa' | 'Vencida' | 'Cancelada';
+  estado: 'Prueba' | 'Activa' | 'Vencida' | 'Cancelada' | 'Suspendida';
   finPrueba: string | null;
   fechaFin: string | null;
   maxEmpresas: number | null;
@@ -18,6 +18,10 @@ export interface EstadoPlan {
   empresasUsadas: number;
   usuariosUsados: number;
   comprobantesMesUsados: number;
+  /** Ciclo del período pagado vigente; nulo sin período pagado. */
+  ciclo: 'Mensual' | 'Anual' | null;
+  /** El período vigente proviene de un plan a medida. */
+  personalizado: boolean;
 }
 
 /** Plan disponible para comparar en la pantalla comercial. */

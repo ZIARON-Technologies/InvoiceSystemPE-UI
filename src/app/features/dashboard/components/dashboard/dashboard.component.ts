@@ -7,7 +7,14 @@ import { PERMISOS } from '../../../../core/models/permisos';
 import { PanelApi } from '../../../../core/services/api/panel.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { SessionService } from '../../../../core/services/ui/session.service';
+import { CapacidadesPlanService } from '../../../../core/services/suscripcion/capacidades-plan.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
+import {
+  avisarRenovacion,
+  diasParaVencer,
+  fechaVencimiento,
+  textoVencimiento,
+} from '../../../../core/utils/renovacion';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Panel principal alimentado por datos reales de la API. */
@@ -21,6 +28,7 @@ export class DashboardComponent {
   protected readonly session = inject(SessionService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PanelApi);
+  private readonly capacidades = inject(CapacidadesPlanService);
 
   protected readonly permisos = PERMISOS;
   protected readonly panel = signal<PanelEmpresa | null>(null);
@@ -32,6 +40,16 @@ export class DashboardComponent {
     const ventas = this.panel()?.ventasSemana ?? [];
     const maximo = Math.max(...ventas.map((venta) => venta.total), 1);
     return ventas.map((venta) => ({ ...venta, alto: Math.round((venta.total / maximo) * 100) }));
+  });
+
+  /** Aviso de renovación para quien administra la empresa, desde 7 días antes del fin del período pagado. */
+  protected readonly renovacion = computed(() => {
+    const plan = this.capacidades.plan();
+    const dias = diasParaVencer(plan);
+    if (!plan?.fechaFin || !avisarRenovacion(dias) || !this.puede(PERMISOS.empresaEditar)) {
+      return null;
+    }
+    return { texto: textoVencimiento(dias), fecha: fechaVencimiento(plan.fechaFin) };
   });
 
   constructor() {

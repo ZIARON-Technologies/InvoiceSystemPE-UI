@@ -14,6 +14,12 @@ import {
   SuscripcionApi,
 } from '../../../../core/services/api/suscripcion.api';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
+import {
+  avisarRenovacion,
+  diasParaVencer,
+  fechaVencimiento,
+  textoVencimiento,
+} from '../../../../core/utils/renovacion';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ContratacionComponent } from '../contratacion/contratacion.component';
 import { OrdenesComponent } from '../ordenes/ordenes.component';
@@ -69,6 +75,34 @@ export class PlanComponent {
       barra('Comprobantes este mes', p.comprobantesMesUsados, p.maxComprobantesMes),
     ];
   });
+
+  /** Días para el fin del período pagado (null si no aplica) y si corresponde el aviso de renovación. */
+  protected readonly diasVencimiento = computed(() => diasParaVencer(this.plan()));
+  protected readonly avisoRenovacion = computed(() => avisarRenovacion(this.diasVencimiento()));
+  protected readonly textoVencimiento = textoVencimiento;
+  protected readonly fechaVencimiento = fechaVencimiento;
+
+  /** Un plan publicado y activo se renueva desde aquí; uno a medida, con una nueva propuesta. */
+  protected readonly renovable = computed(() => {
+    const plan = this.plan();
+    return (
+      plan?.estado === 'Activa' &&
+      !plan.personalizado &&
+      this.planes().some((p) => p.codigo === plan.codigo)
+    );
+  });
+
+  /** Abre la renovación del plan actual con su mismo ciclo; el nuevo período empieza al terminar el actual. */
+  protected renovar(): void {
+    const plan = this.plan();
+    if (!plan) return;
+    if (!this.renovable()) {
+      document.getElementById('plan-a-medida')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    this.contratacion()?.preparar(plan.codigo, plan.ciclo ?? 'Mensual');
+    this.contratacionAbierta.set(true);
+  }
 
   /** Plan marcado en la página (aún no se contrata nada). */
   protected readonly seleccionado = signal<string | null>(null);

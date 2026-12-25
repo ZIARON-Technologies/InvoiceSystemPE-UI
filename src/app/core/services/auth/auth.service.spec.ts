@@ -162,19 +162,17 @@ describe('AuthService e interceptor', () => {
     const reauth = TestBed.inject(ReautenticacionService);
     const llamada = firstValueFrom(TestBed.inject(HttpClient).post(API.seguridad.perfiles, {}));
 
-    http
-      .expectOne(API.seguridad.perfiles)
-      .flush(
-        {
-          status: false,
-          value: null,
-          message: 'Confirma tu identidad.',
-          errorCode: 'reautenticacion-requerida',
-          messageCode: 'HttpErrors.Message008',
-          metadata: { requiereCodigo: true },
-        },
-        { status: 403, statusText: 'Forbidden' },
-      );
+    http.expectOne(API.seguridad.perfiles).flush(
+      {
+        status: false,
+        value: null,
+        message: 'Confirma tu identidad.',
+        errorCode: 'reautenticacion-requerida',
+        messageCode: 'HttpErrors.Message008',
+        metadata: { requiereCodigo: true },
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
     expect(reauth.pedido()).toEqual({ requiereCodigo: true });
 
     auth.reemplazarToken('token-reauth', '2027-01-15T15:10:00Z');

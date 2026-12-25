@@ -38,6 +38,14 @@ export const plataformaRoutes: Routes = [
       ),
   },
   {
+    path: 'permisos',
+    canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.permisosAdministrar)],
+    loadComponent: () =>
+      import('./components/permisos-plataforma/permisos-plataforma.component').then(
+        (m) => m.PermisosPlataformaComponent,
+      ),
+  },
+  {
     path: 'auditoria',
     canActivate: [permisoPlataformaGuard(PERMISOS_PLATAFORMA.auditoriaConsultar)],
     loadComponent: () =>

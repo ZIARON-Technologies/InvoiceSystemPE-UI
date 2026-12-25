@@ -1,7 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
+import { PERMISOS_PLATAFORMA } from '../../../../core/models/permisos';
 import { Pagina } from '../../../../core/services/api/contratacion.api';
 import {
   CuentaPlataforma,
@@ -11,6 +12,9 @@ import {
   PlataformaApi,
   ResumenPlataforma,
 } from '../../../../core/services/api/plataforma.api';
+import { AccesoPlataformaService } from '../../../../core/services/plataforma/acceso-plataforma.service';
+import { ConfirmService } from '../../../../core/services/ui/confirm.service';
+import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
@@ -29,12 +33,13 @@ const ESTADOS: Record<EstadoCuentaPlataforma, { texto: string; clase: string }> 
 };
 
 /**
- * Cuentas cliente: indicadores, búsqueda y detalle de períodos y pagos. Solo lectura; cada consulta queda auditada.
- * Los importes son de períodos aplicados, no ingresos conciliados.
+ * Cuentas cliente: indicadores, búsqueda y detalle de períodos y pagos; cada consulta queda auditada. Los importes son
+ * de períodos aplicados, no ingresos conciliados. Quien resuelve pagos puede rehabilitar los períodos bloqueados por una
+ * devolución, disputa o reversión, una vez revisadas todas las incidencias de la cuenta.
  */
 @Component({
   selector: 'app-cuentas-plataforma',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
     <div class="flex flex-col gap-4">
       @if (resumen(); as r) {
@@ -214,6 +219,34 @@ const ESTADOS: Record<EstadoCuentaPlataforma, { texto: string; clase: string }> 
           </table>
         </div>
       }
+      @if (bloqueados() > 0) {
+        <div class="mb-4 rounded-lg border border-line bg-surface-2 p-3">
+          <p class="m-0 text-sm">
+            <strong>{{ bloqueados() }} período(s) vigente(s) bloqueado(s) por un pago.</strong>
+            Rehabilítalos cuando la incidencia esté resuelta: primero revisa todas las incidencias
+            de la cuenta en "Pagos y vouchers".
+          </p>
+          @if (puedeResolver()) {
+            <div class="ui-field mt-3">
+              <label class="ui-label" for="cp-rehabilitar">Motivo (qué se resolvió)</label>
+              <textarea
+                id="cp-rehabilitar"
+                class="ui-input min-h-16"
+                maxlength="500"
+                [(ngModel)]="motivo"
+              ></textarea>
+            </div>
+            <button
+              class="ui-btn ui-btn-primary ui-btn-sm mt-2"
+              type="button"
+              [disabled]="ocupado() || !motivo.trim()"
+              (click)="rehabilitar()"
+            >
+              <app-icon name="shield-check" [size]="15" />Rehabilitar períodos
+            </button>
+          }
+        </div>
+      }
       <h3 class="mb-2 text-sm font-semibold">Pagos</h3>
       @if (pagos().length === 0) {
         <p class="text-sm text-muted">
@@ -254,6 +287,9 @@ const ESTADOS: Record<EstadoCuentaPlataforma, { texto: string; clase: string }> 
 })
 export class CuentasPlataformaComponent {
   private readonly api = inject(PlataformaApi);
+  private readonly acceso = inject(AccesoPlataformaService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
 
   protected readonly estados = Object.entries(ESTADOS).map(([valor, e]) => ({
     valor,
@@ -273,7 +309,18 @@ export class CuentasPlataformaComponent {
   protected readonly periodos = signal<PeriodoCuenta[]>([]);
   protected readonly pagos = signal<PagoCuenta[]>([]);
   protected readonly errorDetalle = signal<string | null>(null);
+  protected readonly ocupado = signal(false);
+  protected motivo = '';
   private numeroPagina = 1;
+
+  /** Períodos que aún no terminan y siguen bloqueados por una incidencia de pago. */
+  protected readonly bloqueados = computed(
+    () =>
+      this.periodos().filter((p) => p.bloqueadoPorPago && Date.parse(p.fin) > Date.now()).length,
+  );
+  protected readonly puedeResolver = computed(() =>
+    this.acceso.permisos().has(PERMISOS_PLATAFORMA.pagosResolver),
+  );
 
   constructor() {
     this.api.resumen().subscribe({
@@ -305,7 +352,33 @@ export class CuentasPlataformaComponent {
     this.cargar();
   }
 
+  protected async rehabilitar(): Promise<void> {
+    const c = this.cuenta();
+    const motivo = this.motivo.trim();
+    if (!c || !motivo) return;
+    const ok = await this.confirm.preguntar({
+      titulo: '¿Rehabilitar los períodos?',
+      mensaje: `${c.nombre} volverá a usar su plan vigente. La acción queda registrada con tu motivo.`,
+      aceptar: 'Sí, rehabilitar',
+    });
+    if (!ok) return;
+    this.ocupado.set(true);
+    this.api.rehabilitarPeriodos(c.idPublico, motivo).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.toast.mostrar('Períodos rehabilitados.', 'ok');
+        this.ver(c);
+        this.cargar();
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.errorDetalle.set(mensajeDeError(e, 'No se pudo rehabilitar.'));
+      },
+    });
+  }
+
   protected ver(c: CuentaPlataforma): void {
+    this.motivo = '';
     this.cuenta.set(c);
     this.periodos.set([]);
     this.pagos.set([]);

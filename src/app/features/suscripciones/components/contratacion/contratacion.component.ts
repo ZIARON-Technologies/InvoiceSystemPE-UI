@@ -43,8 +43,14 @@ type Cotizacion =
   template: `
     <app-modal
       [(abierto)]="abierto"
-      [titulo]="esCambio() ? 'Cambiar de plan' : 'Contratar un plan'"
-      subtitulo="Calculamos el importe y creamos la orden. Todavía no se cobra nada."
+      [titulo]="
+        esRenovacion() ? 'Renovar tu plan' : esCambio() ? 'Cambiar de plan' : 'Contratar un plan'
+      "
+      [subtitulo]="
+        esRenovacion()
+          ? 'El nuevo período empieza cuando termine el actual: no pierdes días. Todavía no se cobra nada.'
+          : 'Calculamos el importe y creamos la orden. Todavía no se cobra nada.'
+      "
       ancho="md"
     >
       <div class="flex flex-col gap-4">
@@ -82,7 +88,12 @@ type Cotizacion =
             >
           </div>
         </div>
-        @if (esCambio()) {
+        @if (esRenovacion()) {
+          <p class="m-0 text-sm text-muted">
+            Es tu plan actual: se renueva al terminar tu período. Si prefieres otro plan, elígelo
+            arriba.
+          </p>
+        } @else if (esCambio()) {
           <div class="ui-field">
             <span class="ui-label">¿Cuándo aplicar el cambio?</span>
             <div class="flex flex-col gap-2">
@@ -151,7 +162,7 @@ type Cotizacion =
               }
               @case ('cambio') {
                 <p class="m-0">
-                  {{ c.datos.nombrePlan }} · del
+                  {{ esRenovacion() ? 'Renovación de ' : '' }}{{ c.datos.nombrePlan }} · del
                   {{ c.datos.inicioPropuesto | date: 'dd/MM/yyyy' }} al
                   {{ c.datos.finPropuesto | date: 'dd/MM/yyyy' }}
                 </p>
@@ -229,6 +240,11 @@ export class ContratacionComponent {
 
   /** Con un plan pagado vigente, la contratación es un cambio de plan. */
   protected readonly esCambio = computed(() => this.estado()?.estado === 'Activa');
+  /** Con el mismo plan vigente, el cambio es una renovación: siempre empieza al terminar el período actual. */
+  protected readonly esRenovacion = computed(
+    () =>
+      this.esCambio() && !this.estado()?.personalizado && this.codigo() === this.estado()?.codigo,
+  );
   /** Los planes gratuitos no se contratan con una orden. */
   protected readonly planesContratables = computed(() =>
     this.planes().filter((p) => p.precioMensual > 0 || p.precioAnual > 0),
@@ -269,7 +285,7 @@ export class ContratacionComponent {
       },
     };
     if (this.esCambio()) {
-      this.api.cotizarCambio(codigo, ciclo, this.alFinalizar()).subscribe({
+      this.api.cotizarCambio(codigo, ciclo, this.esRenovacion() || this.alFinalizar()).subscribe({
         next: (datos) => this.cotizado({ tipo: 'cambio', datos }),
         ...fin,
       });

@@ -81,6 +81,7 @@ export const API = {
     destinos: `${base}plataforma/destinos-transferencia`,
     entidades: `${base}plataforma/entidades-financieras`,
     personalizados: `${base}plataforma/planes-personalizados/solicitudes`,
+    permisos: `${base}plataforma/permisos`,
   },
   certificado: `${base}configuracion/certificado`,
   panel: {

@@ -13,18 +13,33 @@
           <p class="m-0 mt-1 text-sm text-muted">
             @if (plan.estado === 'Prueba') {
               Tu acceso actual está habilitado.
+            } @else if (plan.estado === 'Activa' && plan.fechaFin) {
+              Pago {{ plan.ciclo === 'Anual' ? 'anual' : 'mensual' }} · vigente hasta el
+              {{ fechaVencimiento(plan.fechaFin) }}.
             } @else {
               Estado de tu suscripción: {{ estadoPlan(plan.estado) }}.
             }
           </p>
         </div>
         <div class="flex flex-col items-end gap-2">
-          <span class="ui-status is-info">{{ estadoPlan(plan.estado) }}</span>
-          <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="irAPlanes()">
-            <app-icon name="arrow-right" [size]="15" />{{
-              plan.estado === 'Activa' ? 'Cambiar de plan' : 'Ver planes'
-            }}
-          </button>
+          <span
+            class="ui-status"
+            [class.is-info]="plan.estado !== 'Suspendida' && plan.estado !== 'Vencida'"
+            [class.is-err]="plan.estado === 'Suspendida' || plan.estado === 'Vencida'"
+            >{{ estadoPlan(plan.estado) }}</span
+          >
+          <div class="flex flex-wrap justify-end gap-2">
+            @if (plan.estado === 'Activa') {
+              <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="renovar()">
+                <app-icon name="calendar-clock" [size]="15" />Renovar
+              </button>
+            }
+            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="irAPlanes()">
+              <app-icon name="arrow-right" [size]="15" />{{
+                plan.estado === 'Activa' ? 'Cambiar de plan' : 'Ver planes'
+              }}
+            </button>
+          </div>
         </div>
       </div>
       <div class="grid gap-4 p-5 md:grid-cols-3">
@@ -101,6 +116,33 @@
         </p>
       </div>
     </section>
+    @if (avisoRenovacion() && diasVencimiento() !== null) {
+      <div class="ui-alert is-warn" role="status">
+        <app-icon name="triangle-alert" [size]="18" /><span class="flex-1"
+          ><strong class="block"
+            >Tu plan {{ textoVencimiento(diasVencimiento() ?? 0) }} ({{
+              fechaVencimiento(plan.fechaFin ?? '')
+            }})</strong
+          >
+          @if (renovable()) {
+            Renuévalo ahora: el nuevo período empieza cuando termine el actual y no pierdes días.
+          } @else {
+            Tu plan es a medida: pide una nueva propuesta en "Plan a medida" para renovarlo.
+          }
+        </span>
+        <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="renovar()">
+          {{ renovable() ? 'Renovar ahora' : 'Ir a plan a medida' }}
+        </button>
+      </div>
+    }
+    @if (plan.estado === 'Suspendida') {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="18" /><span
+          >Tu plan está suspendido mientras revisamos una incidencia con un pago. Escríbenos a
+          soporte si necesitas ayuda.</span
+        >
+      </div>
+    }
     @if (plan.estado === 'Prueba') {
       <div class="ui-alert is-info">
         <app-icon name="info" [size]="18" /><span
@@ -239,6 +281,7 @@
     <app-plan-a-medida
       [planes]="planes()"
       [planActual]="plan.codigo"
+      [planActivo]="plan.estado === 'Activa'"
       (ordenCreada)="ordenCreada()"
       (elegirPlan)="elegirDesdeMedida($event)"
     />

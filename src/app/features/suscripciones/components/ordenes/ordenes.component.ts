@@ -81,10 +81,13 @@ const TIPOS_VOUCHER = ['image/png', 'image/jpeg'];
               <div class="flex flex-wrap items-start gap-3">
                 <div class="min-w-0 flex-1">
                   <strong class="block">
-                    {{ r.orden.nombrePlan }} · {{ r.orden.ciclo === 'Anual' ? 'anual' : 'mensual' }}
+                    {{ r.orden.nombrePlan }}{{ r.orden.dePropuesta ? ' a medida' : '' }} ·
+                    {{ r.orden.ciclo === 'Anual' ? 'anual' : 'mensual' }}
                     @if (r.orden.cambioAlFinalizar !== null) {
-                      · cambio
-                      {{ r.orden.cambioAlFinalizar ? 'al finalizar tu plan' : 'inmediato' }}
+                      ·
+                      {{
+                        r.orden.cambioAlFinalizar ? 'desde tu próximo período' : 'cambio inmediato'
+                      }}
                     }
                   </strong>
                   <span class="text-sm text-muted">
@@ -388,13 +391,15 @@ export class OrdenesComponent {
     );
   }
 
-  /** Orden de importe cero (cupón del 100% o cambio cubierto por el crédito). */
+  /** Orden de importe cero (cupón del 100%, cambio cubierto por el crédito o propuesta a medida sin costo). */
   protected puedeAplicarSinCobro(r: OrdenResumen): boolean {
     return (
       r.orden.importe === 0 &&
       !r.pagoVerificado &&
       r.estadoCheckout === null &&
-      ((r.cupon !== null && r.estadoCupon === 'Reservada') || r.orden.cambioAlFinalizar !== null)
+      ((r.cupon !== null && r.estadoCupon === 'Reservada') ||
+        r.orden.cambioAlFinalizar !== null ||
+        r.orden.dePropuesta)
     );
   }
 
@@ -408,6 +413,11 @@ export class OrdenesComponent {
       return;
     }
     this.ocupado.set(true);
+    if (r.orden.cambioAlFinalizar === null && r.orden.dePropuesta) {
+      // Propuesta a medida de importe cero aceptada desde el acceso inicial.
+      this.api.aplicarPropuestaSinCobro(r.orden.idPublico).subscribe(this.fin('Plan aplicado.'));
+      return;
+    }
     const accion =
       r.orden.cambioAlFinalizar !== null
         ? this.api.aceptarCambio(r.orden)

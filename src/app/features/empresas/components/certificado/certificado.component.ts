@@ -125,7 +125,7 @@ export class CertificadoComponent {
     const confirmado = await this.confirm.preguntar({
       titulo: '¿Guardar certificado digital?',
       mensaje:
-        'Las credenciales se guardarán cifradas en Azure Key Vault y no podrán verse nuevamente.',
+        'Las credenciales se guardarán cifradas y no podrán verse nuevamente.',
       aceptar: 'Sí, guardar certificado',
     });
     if (!confirmado) {

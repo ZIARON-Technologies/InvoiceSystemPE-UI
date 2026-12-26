@@ -79,8 +79,13 @@ export class ComprobanteDetalleComponent {
       ['ErrorEnvio', 'PendienteEnvio'].includes(this.comprobante().estado) &&
       this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );
+  /** Anulación pedida y sin respuesta final de SUNAT: no se ofrece anular otra vez ni emitir notas. */
+  protected readonly anulacionEnProceso = computed(
+    () => this.comprobante().situacion?.anulacion === 'EnProceso',
+  );
   protected readonly puedeAnular = computed(
     () =>
+      !this.anulacionEnProceso() &&
       ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
       this.auth.tienePermiso(PERMISOS.comprobantesAnular),
   );
@@ -91,6 +96,7 @@ export class ComprobanteDetalleComponent {
   protected readonly puedeEmitirNota = computed(
     () =>
       ['01', '03'].includes(this.comprobante().tipoDocumento) &&
+      !this.anulacionEnProceso() &&
       ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
       this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );
@@ -238,6 +244,11 @@ export class ComprobanteDetalleComponent {
           'La solicitud de anulación quedó registrada y será enviada a SUNAT.',
           'info',
         );
+        // Se vuelve a leer para mostrar "Anulación en proceso" y quitar las acciones que ya no aplican.
+        this.api.obtener(c.idPublico).subscribe({
+          next: (actual) => this.actualizado.emit(actual),
+          error: () => undefined,
+        });
       },
       error: (error: unknown) => {
         this.anulando.set(false);

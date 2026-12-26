@@ -55,6 +55,75 @@ export interface ComprobanteResumen {
   estado: EstadoComprobante;
   sunatMensaje: string | null;
   proximoIntento: string | null;
+  /** Anulación pedida, notas que lo modifican y, en una nota, el comprobante que modifica. */
+  situacion?: SituacionComprobante | null;
+}
+
+/** Lo que le pasó a un comprobante después de emitirlo (lo calcula la API). */
+export interface SituacionComprobante {
+  /** `EnProceso`: anulación pedida y sin respuesta final de SUNAT. `Rechazada`: SUNAT no la aceptó (se puede volver a pedir). */
+  anulacion: 'EnProceso' | 'Rechazada' | null;
+  /** Lote de esa anulación (RA-… o RC-…). */
+  loteAnulacion: string | null;
+  /** Mensaje de SUNAT del lote (el motivo, si la rechazó). */
+  mensajeAnulacion: string | null;
+  notasCredito: number;
+  notasDebito: number;
+  /** En una nota: el comprobante que modifica ("F001-00000001"). */
+  documentoModificado: string | null;
+}
+
+/** Etiqueta corta de la situación, junto al estado en SUNAT. */
+export interface EtiquetaSituacion {
+  texto: string;
+  clase: 'is-ok' | 'is-info' | 'is-warn' | 'is-err';
+  /** Detalle al pasar el mouse (y para lectores de pantalla). */
+  titulo: string;
+}
+
+/**
+ * Etiquetas para el listado y el detalle: anulación en proceso o rechazada y notas que modifican el comprobante.
+ * El estado "Anulado" no va aquí: ya es el estado en SUNAT.
+ */
+export function etiquetasSituacion(situacion?: SituacionComprobante | null): EtiquetaSituacion[] {
+  if (!situacion) {
+    return [];
+  }
+  const etiquetas: EtiquetaSituacion[] = [];
+  if (situacion.anulacion === 'EnProceso') {
+    etiquetas.push({
+      texto: 'Anulación en proceso',
+      clase: 'is-info',
+      titulo: `${situacion.loteAnulacion ?? 'Anulación'}: esperando la respuesta de SUNAT.`,
+    });
+  } else if (situacion.anulacion === 'Rechazada') {
+    etiquetas.push({
+      texto: 'Anulación rechazada',
+      clase: 'is-err',
+      titulo: situacion.mensajeAnulacion ?? 'SUNAT no aceptó la anulación.',
+    });
+  }
+  if (situacion.notasCredito > 0) {
+    etiquetas.push({
+      texto:
+        situacion.notasCredito === 1
+          ? 'Con nota de crédito'
+          : `${situacion.notasCredito} notas de crédito`,
+      clase: 'is-warn',
+      titulo: 'Tiene notas de crédito emitidas. Ábrelo para verlas.',
+    });
+  }
+  if (situacion.notasDebito > 0) {
+    etiquetas.push({
+      texto:
+        situacion.notasDebito === 1
+          ? 'Con nota de débito'
+          : `${situacion.notasDebito} notas de débito`,
+      clase: 'is-warn',
+      titulo: 'Tiene notas de débito emitidas. Ábrelo para verlas.',
+    });
+  }
+  return etiquetas;
 }
 
 /** Enlace temporal creado para compartir un comprobante aceptado. */
@@ -93,6 +162,8 @@ export interface ItemDetalle {
 }
 
 export interface ComprobanteDetalle {
+  /** Anulación pedida, notas que lo modifican y, en una nota, el comprobante que modifica. */
+  situacion?: SituacionComprobante | null;
   idPublico: string;
   tipoDocumento: string;
   serie: string;
@@ -334,6 +405,12 @@ export interface LoteSunat {
   ticket: string | null;
   sunatCodigo: string | null;
   sunatMensaje: string | null;
+  /** Fecha y hora en que se pidió la anulación (hora de Perú). */
+  fechaSolicitud?: string;
+  /** Fecha y hora de la respuesta final de SUNAT (hora de Perú). */
+  fechaRespuesta?: string | null;
+  /** Comprobantes que anula o informa el lote. */
+  comprobantes?: { tipoDocumento: string; serieNumero: string }[];
 }
 
 export interface FiltroComprobantes {

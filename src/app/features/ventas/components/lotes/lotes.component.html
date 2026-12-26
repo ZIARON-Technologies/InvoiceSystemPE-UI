@@ -2,7 +2,10 @@
   <div class="ui-toolbar">
     <div>
       <h2 class="m-0 text-lg font-semibold">Resúmenes y bajas</h2>
-      <p class="m-0 text-sm text-dim">Consulta el estado y ticket de los lotes enviados a SUNAT.</p>
+      <p class="m-0 text-sm text-dim">
+        Anulaciones enviadas a SUNAT: las facturas y sus notas van en una comunicación de baja; las
+        boletas y sus notas, en un resumen diario.
+      </p>
     </div>
     <button type="button" class="ui-btn ui-btn-ghost" [disabled]="cargando()" (click)="recargar()">
       <app-icon name="rotate-ccw" [size]="16" />Actualizar
@@ -22,7 +25,8 @@
           <tr>
             <th>Tipo</th>
             <th>Identificador</th>
-            <th>Fecha</th>
+            <th>Comprobantes</th>
+            <th>Solicitado</th>
             <th>Ticket SUNAT</th>
             <th>Estado</th>
           </tr>
@@ -32,15 +36,30 @@
             <tr>
               <td>{{ etiqueta(lote) }}</td>
               <td class="font-mono">{{ lote.identificador }}</td>
-              <td>{{ lote.fechaGeneracion | date: 'dd/MM/yyyy' }}</td>
-              <td class="font-mono text-xs">{{ lote.ticket ?? 'Pendiente' }}</td>
+              <td>
+                @for (c of lote.comprobantes ?? []; track c.serieNumero) {
+                  <div class="whitespace-nowrap">
+                    <span class="text-dim">{{ tipoCorto(c.tipoDocumento) }}</span>
+                    <span class="font-mono font-medium">{{ c.serieNumero }}</span>
+                  </div>
+                }
+              </td>
+              <td class="whitespace-nowrap">
+                {{ lote.fechaSolicitud ?? lote.fechaGeneracion | date: 'dd/MM/yyyy HH:mm' }}
+                @if (lote.fechaRespuesta) {
+                  <div class="text-xs text-dim">
+                    Respuesta: {{ lote.fechaRespuesta | date: 'dd/MM/yyyy HH:mm' }}
+                  </div>
+                }
+              </td>
+              <td class="font-mono text-xs">{{ lote.ticket ?? '—' }}</td>
               <td>
                 <span
                   class="ui-status"
                   [class.is-ok]="lote.estado === 'Aceptado'"
                   [class.is-err]="lote.estado === 'Rechazado' || lote.estado === 'ErrorEnvio'"
                   [class.is-info]="lote.estado === 'Generado' || lote.estado === 'Enviado'"
-                  >{{ lote.estado }}</span
+                  >{{ textoEstado(lote) }}</span
                 >
                 @if (lote.sunatMensaje) {
                   <div class="mt-1 text-xs text-dim">{{ lote.sunatMensaje }}</div>

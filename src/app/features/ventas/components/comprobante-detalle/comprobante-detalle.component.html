@@ -10,8 +10,56 @@
     <span [class]="'ui-status ' + estado().clase">{{ estado().texto }}</span>
   </div>
 
+  @if (c.situacion?.documentoModificado; as modificado) {
+    <div class="text-[0.88rem]">
+      <span class="text-dim">Modifica:</span>
+      <span class="font-mono font-medium">{{ modificado }}</span>
+    </div>
+  }
+
+  <!-- Anulación: en proceso (sin acciones nuevas hasta que SUNAT responda) o rechazada (se puede volver a pedir). -->
+  @if (c.estado === 'Anulado') {
+    <div class="ui-alert is-err" role="status">
+      <app-icon name="ban" [size]="18" />
+      <div>SUNAT aceptó la anulación: este comprobante ya no tiene validez.</div>
+    </div>
+  } @else if (c.situacion?.anulacion === 'EnProceso') {
+    <div class="ui-alert is-info" role="status">
+      <app-icon name="loader-circle" [size]="18" />
+      <div>
+        <strong>Anulación en proceso</strong> ({{ c.situacion?.loteAnulacion }}). SUNAT la está
+        procesando; el estado cambiará solo en unos minutos. Puedes seguirla en
+        <a class="ui-link" routerLink="/ventas/resumenes">Resúmenes y bajas</a>.
+      </div>
+    </div>
+  } @else if (c.situacion?.anulacion === 'Rechazada') {
+    <div class="ui-alert is-err" role="status">
+      <app-icon name="circle-alert" [size]="18" />
+      <div>
+        <strong>SUNAT rechazó la anulación</strong> ({{ c.situacion?.loteAnulacion }}).
+        {{ c.situacion?.mensajeAnulacion }} Puedes volver a solicitarla.
+      </div>
+    </div>
+  }
+  @if (c.situacion; as s) {
+    @if (s.notasCredito > 0 || s.notasDebito > 0) {
+      <div class="flex flex-wrap gap-1.5">
+        @if (s.notasCredito > 0) {
+          <span class="ui-status is-warn">{{
+            s.notasCredito === 1 ? 'Con nota de crédito' : s.notasCredito + ' notas de crédito'
+          }}</span>
+        }
+        @if (s.notasDebito > 0) {
+          <span class="ui-status is-warn">{{
+            s.notasDebito === 1 ? 'Con nota de débito' : s.notasDebito + ' notas de débito'
+          }}</span>
+        }
+      </div>
+    }
+  }
+
   <!-- Aceptado sin observaciones: basta la etiqueta verde; el mensaje solo se muestra cuando hay algo que contar. -->
-  @if (c.sunatMensaje && c.estado !== 'Aceptado') {
+  @if (c.sunatMensaje && c.estado !== 'Aceptado' && c.estado !== 'Anulado') {
     <div [class]="'ui-alert ' + claseAviso()" role="status">
       <app-icon [name]="estado().clase === 'is-ok' ? 'circle-check' : 'circle-alert'" [size]="18" />
       <div>

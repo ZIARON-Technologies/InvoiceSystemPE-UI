@@ -19,6 +19,7 @@ import {
   ComprobanteResumen,
   FILTRO_ESTADOS,
   NOMBRE_TIPO_COMPROBANTE,
+  etiquetasSituacion,
   vistaEstado,
 } from '../../../../core/models/comprobante.model';
 import { PERMISOS } from '../../../../core/models/permisos';
@@ -63,6 +64,7 @@ export class ComprobantesComponent implements OnInit {
   protected readonly estados = FILTRO_ESTADOS;
   protected readonly tipoCorto = TIPO_DOCUMENTO_CORTO;
   protected readonly vistaEstado = vistaEstado;
+  protected readonly etiquetasSituacion = etiquetasSituacion;
   protected readonly puedeEmitir = computed(() =>
     this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );

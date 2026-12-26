@@ -76,7 +76,12 @@
           <tbody>
             @for (c of p.items; track c.idPublico) {
               <tr class="cursor-pointer" tabindex="0" (click)="ver(c)" (keydown.enter)="ver(c)">
-                <td class="font-mono font-medium whitespace-nowrap">{{ c.serieNumero }}</td>
+                <td class="whitespace-nowrap">
+                  <div class="font-mono font-medium">{{ c.serieNumero }}</div>
+                  @if (c.situacion?.documentoModificado; as modificado) {
+                    <div class="text-xs text-dim">Modifica {{ modificado }}</div>
+                  }
+                </td>
                 <td class="whitespace-nowrap">{{ c.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>
                   <div class="max-w-xs truncate">{{ c.clienteNombre }}</div>
@@ -91,9 +96,14 @@
                 </td>
                 <td>
                   @let vista = vistaEstado(c.estado, c.proximoIntento);
-                  <span [class]="'ui-status ' + vista.clase" [title]="c.sunatMensaje ?? ''">
-                    {{ vista.texto }}
-                  </span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span [class]="'ui-status ' + vista.clase" [title]="c.sunatMensaje ?? ''">
+                      {{ vista.texto }}
+                    </span>
+                    @for (e of etiquetasSituacion(c.situacion); track e.texto) {
+                      <span [class]="'ui-status ' + e.clase" [title]="e.titulo">{{ e.texto }}</span>
+                    }
+                  </div>
                 </td>
               </tr>
             }
@@ -111,6 +121,18 @@
                 <span class="font-mono font-medium">{{ c.serieNumero }}</span>
                 <span [class]="'ui-status ' + vista.clase">{{ vista.texto }}</span>
               </div>
+              @if (etiquetasSituacion(c.situacion); as etiquetas) {
+                @if (etiquetas.length > 0) {
+                  <div class="mt-1 flex flex-wrap gap-1.5">
+                    @for (e of etiquetas; track e.texto) {
+                      <span [class]="'ui-status ' + e.clase" [title]="e.titulo">{{ e.texto }}</span>
+                    }
+                  </div>
+                }
+              }
+              @if (c.situacion?.documentoModificado; as modificado) {
+                <div class="text-xs text-dim">Modifica {{ modificado }}</div>
+              }
               <div class="truncate text-[0.84rem]">{{ c.clienteNombre }}</div>
               <div class="text-xs text-dim">{{ c.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</div>
             </div>

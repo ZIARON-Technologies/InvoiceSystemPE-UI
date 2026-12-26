@@ -7,10 +7,15 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
-import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
+import {
+  CODIGOS_ERROR,
+  codigoDeError,
+  erroresPorCampo,
+  mensajeDeError,
+} from '../../../../core/utils/errores-api';
 import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
@@ -29,8 +34,10 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 }
 
 /**
- * Crear cuenta (/auth/register). Al registrarse no se inicia sesión: la persona elige cuándo entrar.
- * Pendiente (API): verificar el correo con un código o un enlace antes de activar la cuenta.
+ * Crear cuenta (/auth/register), primer paso del inicio. La API envía un código de 6 dígitos al correo: si debe
+ * confirmarse antes de entrar (403 `correo-sin-confirmar`), se pasa a confirmarlo con las credenciales solo en memoria
+ * (`AuthService.recordarParaConfirmar`) y, al confirmarlo, se entra y sigue el asistente de inicio (`authGuard` lleva a
+ * registrar la empresa). Si se puede entrar de una vez, se entra. Ante otro error, se muestra la cuenta creada.
  */
 @Component({
   selector: 'app-register',
@@ -42,13 +49,14 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 export class RegisterComponent {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
 
   protected readonly rutas = RUTAS_AUTH;
   protected readonly reglas = REGLAS_CLAVE;
   protected readonly verClave = signal(false);
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);
-  /** La cuenta se creó; la persona puede decidir si inicia sesión ahora o después. */
+  /** La cuenta se creó pero no se pudo entrar todavía: se muestra la confirmación con el enlace al login. */
   protected readonly cuentaCreada = signal(false);
   /** Mensaje de confirmación proporcionado por la API. */
   protected readonly mensajeRegistro = signal('');
@@ -149,10 +157,32 @@ export class RegisterComponent {
       })
       .subscribe({
         next: (respuesta) => {
-          this.enviando.set(false);
-          this.mensajeRegistro.set(respuesta?.message || 'Tu cuenta se creó correctamente.');
-          this.correoCuentaCreada.set(correo.trim());
-          this.cuentaCreada.set(true);
+          const mostrarConfirmacion = () => {
+            this.enviando.set(false);
+            this.mensajeRegistro.set(respuesta?.message || 'Tu cuenta se creó correctamente.');
+            this.correoCuentaCreada.set(correo.trim());
+            this.cuentaCreada.set(true);
+          };
+          const credenciales = { correo: correo.trim(), clave };
+          this.auth.iniciarSesion(credenciales).subscribe({
+            next: (resultado) =>
+              void this.router.navigateByUrl(
+                resultado === 'segundoFactor'
+                  ? RUTAS_AUTH.segundoFactor
+                  : this.auth.destinoTrasEntrar(),
+              ),
+            error: (error: unknown) => {
+              if (codigoDeError(error) !== CODIGOS_ERROR.correoSinConfirmar) {
+                mostrarConfirmacion();
+                return;
+              }
+              // La API ya envió el código al correo: se confirma y se entra sin volver a escribir la contraseña.
+              this.auth.recordarParaConfirmar(credenciales, true);
+              void this.router.navigateByUrl(RUTAS_AUTH.confirmarCorreo, {
+                state: { correo: credenciales.correo, codigoEnviado: true },
+              });
+            },
+          });
         },
         error: (error: unknown) => {
           this.enviando.set(false);

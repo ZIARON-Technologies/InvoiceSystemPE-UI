@@ -296,4 +296,21 @@ describe('AuthService e interceptor', () => {
     expect(auth.autenticado()).toBe(false);
     expect(auth.tomarMotivoSalida()).toBe('reemplazada');
   });
+
+  it('al confirmar el correo entra con las credenciales en memoria solo una vez y solo para ese correo', async () => {
+    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, true);
+    expect(auth.confirmandoRegistro()).toBe(true);
+    expect(auth.entrarTrasConfirmar('otro@e.pe')).toBeNull();
+    expect(auth.confirmandoRegistro()).toBe(false);
+
+    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, false);
+    const entrada = auth.entrarTrasConfirmar('w@e.pe');
+    expect(entrada).not.toBeNull();
+    const promesa = firstValueFrom(entrada!);
+    const peticion = http.expectOne(API.auth.iniciarSesion);
+    expect(peticion.request.body).toEqual({ correo: 'W@e.pe', clave: 'Factura2027' });
+    peticion.flush(sesion('t-confirmado', empresa('e1'), 1));
+    expect(await promesa).toBe('sesion');
+    expect(auth.entrarTrasConfirmar('w@e.pe')).toBeNull();
+  });
 });

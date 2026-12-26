@@ -2,13 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
+  computed,
   inject,
   input,
+  output,
   signal,
-  viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -53,13 +54,15 @@ function avisoEstadoRuc(
 }
 
 /**
- * Registrar una empresa (/empresas/nueva) o editar la empresa activa (/configuracion/empresa).
- * Al registrarla, la sesión pasa a esa empresa. El certificado digital y el usuario SOL se configuran
- * aparte (Etapa 2).
+ * Registrar una empresa o editar la empresa activa (/configuracion/empresa). Al registrarla, la sesión pasa a esa
+ * empresa. En el asistente de inicio (`asistente`) se empieza por el RUC: con él se traen de SUNAT la razón social y
+ * el domicilio, y recién entonces se muestran los demás campos (o al elegir "Completar a mano"); el contacto queda
+ * plegado como opcional y, al registrarla, se avisa con `registrada` para pasar al siguiente paso.
  */
 @Component({
   selector: 'app-empresa-form',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     IconComponent,
@@ -79,10 +82,10 @@ export class EmpresaFormComponent implements OnInit {
 
   /** De la ruta (`data.modo`). */
   readonly modo = input<'registrar' | 'editar'>('registrar');
-  /** Se muestra dentro del wizard de la primera empresa, fuera del panel principal. */
-  readonly onboarding = input(false);
-  /** Permite salir solo cuando la cuenta ya tiene otra empresa activa. */
-  readonly puedeCancelar = input(false);
+  /** Dentro del asistente de inicio: empieza por el RUC y avisa con `registrada` en vez de navegar. */
+  readonly asistente = input(false);
+  /** Empresa recién registrada en el asistente (la sesión ya trabaja con ella). */
+  readonly registrada = output<EmpresaDetalle>();
 
   protected readonly cargando = signal(false);
   protected readonly guardando = signal(false);
@@ -93,9 +96,9 @@ export class EmpresaFormComponent implements OnInit {
   private rucConsultado = '';
   protected readonly enviado = signal(false);
   protected readonly empresa = signal<EmpresaDetalle | null>(null);
-  /** Empresa creada durante el wizard; evita un segundo envío y habilita la continuación explícita. */
-  protected readonly empresaRegistrada = signal<EmpresaDetalle | null>(null);
-  private readonly botonContinuar = viewChild<ElementRef<HTMLButtonElement>>('continuar');
+  /** En el asistente, los campos después del RUC se muestran tras consultarlo o al pedir completarlos a mano. */
+  private readonly datosAMano = signal(false);
+  protected readonly mostrarDatos = computed(() => !this.asistente() || this.datosAMano());
   protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
   protected readonly errorGeneral = signal<string | null>(null);
 
@@ -176,9 +179,11 @@ export class EmpresaFormComponent implements OnInit {
         }
         this.avisoRuc.set(avisoEstadoRuc(datos.estado, datos.condicion));
         this.consultandoRuc.set(false);
+        this.completarAMano(false);
       },
       error: (error: unknown) => {
         this.consultandoRuc.set(false);
+        this.completarAMano(false);
         this.avisoRuc.set({
           tipo: 'err',
           texto:
@@ -190,9 +195,20 @@ export class EmpresaFormComponent implements OnInit {
     });
   }
 
+  /** Muestra los demás campos del asistente; con `enfocar`, lleva el cursor a la razón social. */
+  protected completarAMano(enfocar = true): void {
+    this.datosAMano.set(true);
+    if (enfocar) {
+      setTimeout(() => document.getElementById('razonSocial')?.focus());
+    }
+  }
+
   protected async guardar(): Promise<void> {
     this.enviado.set(true);
     this.errorGeneral.set(null);
+    if (this.form.invalid) {
+      this.datosAMano.set(true);
+    }
     if (this.form.invalid || this.guardando()) {
       document.querySelector<HTMLElement>('.ui-input.is-invalid, .ui-input.ng-invalid')?.focus();
       return;
@@ -238,11 +254,8 @@ export class EmpresaFormComponent implements OnInit {
           `Listo: ${empresa.razonSocial} quedó registrada y ya trabajas con ella`,
           'ok',
         );
-        if (this.onboarding()) {
-          // El formulario se reemplaza por un resumen con una sola acción: continuar.
-          this.empresaRegistrada.set(empresa);
-          window.scrollTo({ top: 0 });
-          setTimeout(() => this.botonContinuar()?.nativeElement.focus());
+        if (this.asistente()) {
+          this.registrada.emit(empresa);
         } else {
           void this.router.navigateByUrl('/configuracion/inicio-guiado');
         }
@@ -260,18 +273,6 @@ export class EmpresaFormComponent implements OnInit {
     } finally {
       this.guardando.set(false);
     }
-  }
-
-  /** Avanza a la guía opcional solo después de que la empresa quedó creada. */
-  protected continuarConfiguracion(): void {
-    if (this.empresaRegistrada()) {
-      void this.router.navigateByUrl('/configuracion/inicio-guiado');
-    }
-  }
-
-  /** Vuelve al selector de empresas sin modificar datos. */
-  protected cancelarRegistro(): void {
-    void this.router.navigateByUrl('/elegir-empresa');
   }
 
   private cargar(empresa: EmpresaDetalle): void {

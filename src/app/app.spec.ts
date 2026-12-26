@@ -135,7 +135,7 @@ describe('App', () => {
     const html = await navegar('/inicio');
 
     expect(html.querySelector('.app-elegir-usuario')?.textContent).toContain('Wilmer Gómez');
-    expect(html.textContent).toContain('Registra la empresa que vas a gestionar');
+    expect(html.textContent).toContain('Registra tu empresa');
   });
 
   it('con sesión, el inicio de sesión redirige al panel', async () => {

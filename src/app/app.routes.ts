@@ -45,8 +45,8 @@ export const routes: Routes = [
     path: 'elegir-empresa/nueva',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
-        (m) => m.PrimeraEmpresaComponent,
+      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
+        (m) => m.AsistenteInicioComponent,
       ),
     data: { title: 'Registrar empresa', puedeCancelar: true },
   },
@@ -61,12 +61,12 @@ export const routes: Routes = [
     data: { title: 'Elige tu empresa' },
   },
   {
-    // Primera empresa obligatoria: no se muestra el panel hasta que la cuenta tenga una.
+    // Asistente de inicio: la empresa es obligatoria (no se muestra el panel hasta tenerla); series y certificado no.
     path: 'bienvenida/empresa',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
-        (m) => m.PrimeraEmpresaComponent,
+      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
+        (m) => m.AsistenteInicioComponent,
       ),
     data: { title: 'Registra tu primera empresa' },
   },

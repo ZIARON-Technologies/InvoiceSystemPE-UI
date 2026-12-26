@@ -1,0 +1,279 @@
+<div class="auth-page">
+  <aside class="auth-aside">
+    <div appBrand></div>
+
+    <div>
+      <p class="auth-aside-kicker">
+        {{ puedeCancelar() ? 'Nueva empresa' : 'Empieza en minutos' }}
+      </p>
+      <h2 class="auth-aside-title">
+        @switch (paso()) {
+          @case ('empresa') {
+            Tu empresa,<br /><em>con los datos de SUNAT.</em>
+          }
+          @case ('series') {
+            Tus series,<br /><em>listas para numerar.</em>
+          }
+          @case ('certificado') {
+            Tu certificado,<br /><em>para enviar a SUNAT.</em>
+          }
+          @default {
+            Todo listo,<br /><em>ya puedes empezar.</em>
+          }
+        }
+      </h2>
+      <app-pasos-inicio [pasos]="pasos()" />
+    </div>
+
+    <p class="auth-aside-foot m-0">Un producto de <strong>ZIARON Technologies</strong></p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-top">
+      <div appBrand></div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="app-header-btn"
+          [attr.aria-label]="theme.esOscuro() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          (click)="theme.cambiar(theme.esOscuro() ? 'claro' : 'oscuro')"
+        >
+          <app-icon [name]="theme.esOscuro() ? 'sun' : 'moon'" [size]="19" />
+        </button>
+        @if (puedeCancelar() && paso() === 'empresa') {
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="volverAEmpresas()">
+            <app-icon name="arrow-left" [size]="16" />Mis empresas
+          </button>
+        } @else if (!puedeCancelar()) {
+          <span class="app-avatar max-sm:hidden" aria-hidden="true">{{ session.iniciales() }}</span>
+          <span class="app-elegir-usuario max-md:hidden">{{ session.nombreCompleto() }}</span>
+          <button
+            type="button"
+            class="ui-btn ui-btn-ghost ui-btn-sm"
+            aria-label="Cerrar sesión"
+            (click)="cerrarSesion()"
+          >
+            <app-icon name="log-out" [size]="16" /><span class="max-sm:sr-only">Cerrar sesión</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Avance en celular y tablet (el panel con los pasos solo se ve desde 1024 px) -->
+    <div class="asistente-avance" aria-hidden="true">
+      <span>Paso {{ avance().actual }} de {{ avance().total }} · {{ avance().titulo }}</span>
+      <span class="asistente-avance-barra"
+        ><span [style.width.%]="(avance().actual / avance().total) * 100"></span
+      ></span>
+    </div>
+
+    <div class="auth-body">
+      <div class="auth-card auth-card-ancha">
+        @switch (paso()) {
+          @case ('empresa') {
+            <div>
+              <h1 class="auth-title">Registra tu empresa</h1>
+              <p class="auth-subtitle">
+                Es lo único obligatorio. Escribe su RUC y traemos la razón social y el domicilio
+                desde SUNAT.
+              </p>
+            </div>
+            <app-empresa-form [asistente]="true" (registrada)="alRegistrar($event)" />
+          }
+
+          @case ('series') {
+            <div>
+              <h1 class="auth-title">Crea tus series</h1>
+              <p class="auth-subtitle">
+                Cada comprobante lleva una serie y un número. Te proponemos las más usadas; puedes
+                cambiarlas antes de crearlas.
+              </p>
+            </div>
+            @if (empresa(); as e) {
+              <p class="ui-alert is-ok m-0" role="status">
+                <app-icon name="circle-check" [size]="18" /><span
+                  ><strong>{{ e.razonSocial }}</strong> quedó registrada. Ya trabajas con
+                  ella.</span
+                >
+              </p>
+            }
+            <form
+              class="ui-compact flex flex-col gap-4"
+              novalidate
+              [formGroup]="seriesForm"
+              (ngSubmit)="crearSeries()"
+            >
+              <div class="grid gap-4 sm:grid-cols-2">
+                @for (
+                  s of [
+                    { tipo: '01', campo: 'factura', ultimo: 'ultimoFactura', nombre: 'Facturas' },
+                    { tipo: '03', campo: 'boleta', ultimo: 'ultimoBoleta', nombre: 'Boletas' },
+                  ];
+                  track s.tipo
+                ) {
+                  <fieldset class="ui-card m-0 flex flex-col gap-3 p-4">
+                    <legend class="sr-only">{{ s.nombre }}</legend>
+                    <strong class="text-sm">{{ s.nombre }} electrónicas</strong>
+                    @if (seriesExistentes().includes(s.tipo)) {
+                      <p class="m-0 flex items-center gap-2 text-sm text-muted">
+                        <app-icon name="circle-check" [size]="16" class="text-ok" />Ya tienes una
+                        serie activa.
+                      </p>
+                    } @else {
+                      <div class="ui-field">
+                        <label class="ui-label" [for]="'serie-' + s.campo">Serie</label>
+                        <input
+                          class="ui-input font-mono uppercase"
+                          maxlength="4"
+                          autocomplete="off"
+                          [id]="'serie-' + s.campo"
+                          [formControlName]="s.campo"
+                          [class.is-invalid]="errorSerie($any(s.campo))"
+                          (input)="mayusculas($any(s.campo))"
+                        />
+                        @if (errorSerie($any(s.campo)); as e) {
+                          <p class="ui-field-error">{{ e }}</p>
+                        }
+                      </div>
+                      <div class="ui-field">
+                        <label class="ui-label" [for]="'ultimo-' + s.campo"
+                          >Último número usado
+                          <span class="font-normal text-dim">(si ya emitías)</span></label
+                        >
+                        <input
+                          class="ui-input font-mono"
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          [id]="'ultimo-' + s.campo"
+                          [formControlName]="s.ultimo"
+                          [class.is-invalid]="errorSerie($any(s.ultimo))"
+                        />
+                        @if (errorSerie($any(s.ultimo)); as e) {
+                          <p class="ui-field-error">{{ e }}</p>
+                        } @else {
+                          <p class="ui-field-help">Déjalo en 0 si es tu primera vez.</p>
+                        }
+                      </div>
+                    }
+                  </fieldset>
+                }
+              </div>
+              @if (errorSeries(); as e) {
+                <div class="ui-alert is-err" role="alert">
+                  <app-icon name="circle-alert" [size]="17" />{{ e }}
+                </div>
+              }
+              <div class="asistente-acciones">
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="omitir()">
+                  <app-icon name="clock-3" [size]="17" />Configurar después
+                </button>
+                <button type="submit" class="ui-btn ui-btn-primary" [disabled]="creandoSeries()">
+                  <app-icon
+                    [name]="creandoSeries() ? 'loader-circle' : 'arrow-right'"
+                    [size]="17"
+                    [class.ui-spin]="creandoSeries()"
+                  />{{
+                    seriesExistentes().length === 2
+                      ? 'Siguiente'
+                      : creandoSeries()
+                        ? 'Creando…'
+                        : 'Crear y continuar'
+                  }}
+                </button>
+              </div>
+            </form>
+          }
+
+          @case ('certificado') {
+            <div>
+              <h1 class="auth-title">Configura tu certificado digital</h1>
+              <p class="auth-subtitle">
+                Con él y tu clave SOL firmamos y enviamos tus comprobantes a SUNAT. Si no lo tienes
+                a la mano, puedes hacerlo después desde Configuración.
+              </p>
+            </div>
+            <app-certificado (guardado)="alGuardarCertificado()" />
+            <div class="asistente-acciones">
+              <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('series')">
+                <app-icon name="arrow-left" [size]="17" />Anterior
+              </button>
+              <button type="button" class="ui-btn ui-btn-ghost" (click)="omitir()">
+                <app-icon name="clock-3" [size]="17" />Configurar después
+              </button>
+            </div>
+          }
+
+          @default {
+            <div>
+              <h1 class="auth-title">¡Listo para empezar!</h1>
+              <p class="auth-subtitle">
+                @if (puedeEmitir()) {
+                  Tu empresa ya puede emitir comprobantes electrónicos.
+                } @else {
+                  Ya puedes conocer el sistema. Para emitir, completa lo que dejaste para después:
+                  te lo recordaremos en el inicio.
+                }
+              </p>
+            </div>
+            <ul class="asistente-resumen">
+              <li class="is-ok">
+                <app-icon name="circle-check" [size]="18" /><span
+                  ><strong>Empresa</strong>{{ empresa()?.razonSocial ?? 'Registrada' }}</span
+                >
+              </li>
+              <li [class.is-ok]="seriesListas()">
+                <app-icon [name]="seriesListas() ? 'circle-check' : 'clock-3'" [size]="18" /><span
+                  ><strong>Series</strong
+                  >{{ seriesListas() ? 'Creadas' : 'Para después: Configuración › Series' }}</span
+                >
+              </li>
+              <li [class.is-ok]="certificadoListo()">
+                <app-icon
+                  [name]="certificadoListo() ? 'circle-check' : 'clock-3'"
+                  [size]="18"
+                /><span
+                  ><strong>Certificado digital</strong
+                  >{{
+                    certificadoListo() ? 'Configurado' : 'Para después: Configuración › Certificado'
+                  }}</span
+                >
+              </li>
+            </ul>
+            <p class="m-0 text-sm text-muted">
+              Te recomendamos activar la verificación en dos pasos desde Mi perfil: así nadie más
+              puede entrar con tu contraseña.
+            </p>
+            <div class="asistente-acciones">
+              @if (!certificadoListo()) {
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('certificado')">
+                  <app-icon name="arrow-left" [size]="17" />Anterior
+                </button>
+              }
+              @if (puedeEmitir()) {
+                <button type="button" class="ui-btn ui-btn-ghost" (click)="terminar('/inicio')">
+                  Ir al inicio
+                </button>
+                <button
+                  type="button"
+                  class="ui-btn ui-btn-primary"
+                  (click)="terminar('/ventas/emitir')"
+                >
+                  <app-icon name="file-plus-2" [size]="17" />Emitir mi primer comprobante
+                </button>
+              } @else {
+                <button type="button" class="ui-btn ui-btn-primary" (click)="terminar('/inicio')">
+                  Ir al inicio<app-icon name="arrow-right" [size]="17" />
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="auth-foot">
+      <span>© {{ anio }} InvoiceSystem · v{{ version }}</span>
+    </div>
+  </main>
+</div>

@@ -38,7 +38,14 @@
           ><app-icon [name]="e.correoConfirmado ? 'circle-check' : 'mail'" [size]="18"
         /></span>
         <div class="min-w-0 flex-1">
-          <strong class="block">Correo confirmado</strong>
+          <strong class="block">
+            Correo electrónico
+            <span
+              class="ui-status ml-1 align-middle"
+              [class]="e.correoConfirmado ? 'is-ok' : 'is-warn'"
+              >{{ e.correoConfirmado ? 'Confirmado' : 'Sin confirmar' }}</span
+            >
+          </strong>
           <span class="text-sm text-muted">
             @if (e.correoConfirmado) {
               Tu correo está verificado: por ahí te llegará la ayuda para recuperar tu cuenta.
@@ -159,9 +166,13 @@
         /></span>
         <div class="min-w-0 flex-1">
           <strong class="block">
-            Celular verificado
+            Celular de respaldo
             @if (e.canalesTelefono.length === 0) {
               <span class="ui-status is-info ml-1 align-middle">Próximamente</span>
+            } @else if (e.telefonoVerificado) {
+              <span class="ui-status is-ok ml-1 align-middle">Verificado</span>
+            } @else if (e.telefonoRegistrado) {
+              <span class="ui-status is-warn ml-1 align-middle">Sin verificar</span>
             }
           </strong>
           <span class="text-sm text-muted">

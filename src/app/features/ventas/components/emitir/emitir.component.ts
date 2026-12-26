@@ -54,6 +54,7 @@ import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
 import { CatalogosApi, ItemCatalogoSunat } from '../../../../core/services/api/catalogos.api';
+import { CertificadoApi } from '../../../../core/services/api/certificado.api';
 import { EmpresasApi } from '../../../../core/services/api/empresas.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { ProductosApi } from '../../../../core/services/api/productos.api';
@@ -159,6 +160,7 @@ export class EmitirComponent {
   private readonly seriesApi = inject(SeriesApi);
   private readonly clientesApi = inject(ClientesApi);
   private readonly productosApi = inject(ProductosApi);
+  private readonly certificadoApi = inject(CertificadoApi);
   private readonly empresasApi = inject(EmpresasApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -179,6 +181,8 @@ export class EmitirComponent {
 
   protected readonly tipo = signal<TipoComprobante>('03');
   protected readonly series = signal<Serie[]>([]);
+  /** La empresa aún no tiene certificado digital: se puede registrar el comprobante, pero no enviarlo a SUNAT. */
+  protected readonly sinCertificado = signal(false);
   /** Última venta al cliente identificado, para repetir sus ítems (null si no hay o aún no se buscó). */
   protected readonly ultimaVenta = signal<UltimaVentaCliente | null>(null);
   /** Lo que más se vende en la moneda elegida, para agregarlo con un clic. */
@@ -374,6 +378,12 @@ export class EmitirComponent {
   );
 
   constructor() {
+    // Solo quien administra la empresa puede consultar el certificado (y configurarlo).
+    if (this.puedeCrearSeries()) {
+      this.certificadoApi.obtener().subscribe({
+        next: (c) => this.sinCertificado.set(!c?.configurada),
+      });
+    }
     this.productosApi
       .buscar({ buscar: '', incluirInactivos: false, pagina: 1, tamano: 100 })
       .subscribe({

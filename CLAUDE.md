@@ -118,11 +118,15 @@ externo que manipule el DOM).
   al cambiar de empresa la pantalla abierta se vuelve a crear y pide sus datos de nuevo. Las pantallas NO deben
   escuchar el cambio por su cuenta ni guardar datos de la empresa en servicios `root`. Si en la empresa nueva el
   perfil no tiene el permiso de la pantalla (según `menu.config.ts`), se vuelve al inicio.
-- **Primera empresa:** una cuenta sin empresas se redirige a `/bienvenida/empresa`, fuera de `MainLayout`. Esa
-  pantalla reutiliza el formulario compacto completo de empresa; solo muestra marca, tema, usuario y cerrar sesión,
-  más un pie mínimo, nunca el menú ni dashboard. Al crearla, el formulario se reemplaza por un resumen (RUC, razón
-  social, domicilio) con una sola acción, "Continuar con la configuración", que recibe el foco. `/empresas/nueva` sigue siendo
-  la ruta dentro del panel para agregar empresas posteriores.
+- **Asistente de inicio** (`AsistenteInicioComponent`, `features/empresas/components/asistente-inicio`): mismo marco que
+  crear cuenta (`.auth-*`, panel oscuro con `<app-pasos-inicio>` mostrando el avance; en celular y tablet, una barra
+  "Paso X de N"). Pasos: cuenta → empresa (obligatoria) → series → certificado → listo. Crear cuenta inicia sesión ahí
+  mismo con lo que se escribió (no se guarda) y `authGuard` lleva a toda cuenta sin empresas a `/bienvenida/empresa`
+  (también al volver otro día); con empresa, al inicio. La empresa se registra empezando por el RUC
+  (`<app-empresa-form [asistente]>`: los demás campos aparecen al consultarlo o con "Completar a mano"; contacto
+  plegado). Series (propone F001 y B001, con el último número si ya emitía) y certificado tienen "Configurar después";
+  lo pendiente se recuerda en el inicio ("Para emitir comprobantes, te falta configurar…") y en Emitir. Agregar otra
+  empresa (`/elegir-empresa/nueva`) usa el mismo asistente sin el paso de la cuenta (`puedeCancelar`).
 - **Elegir empresa:** a pantalla completa en `/elegir-empresa` (`RUTA_ELEGIR_EMPRESA`, fuera del layout). Con varias
   empresas la sesión empieza sin empresa (`AuthService.debeElegirEmpresa`) y `authGuard` lleva ahí antes de cualquier
   pantalla (salvo registrar empresa). "Cambiar de empresa" del menú del usuario recuerda la pantalla actual y abre esa
@@ -148,6 +152,12 @@ externo que manipule el DOM).
   se confirman con `ConfirmService` (desactivar con `peligro`). El QR llega de la API como PNG (data URI): no usar
   librerías ni servicios externos de QR. Los códigos de recuperación se muestran una vez (copiar o `descargarTexto()`
   .txt) y la ventana se cierra con "Listo" solo tras marcar "Ya guardé mis códigos"; al cerrarla se olvidan.
+- **Confirmar el correo (obligatorio para entrar):** al crear la cuenta la API envía un código de 6 dígitos; con
+  `Correo:RequiereConfirmacion` iniciar sesión responde 403 `correo-sin-confirmar`. Crear cuenta y el inicio de sesión
+  llevan entonces a `/auth/confirm-email` (correo en `history.state`, nunca en la URL; el inicio de sesión pide un código
+  nuevo) y guardan la contraseña SOLO en memoria (`AuthService.recordarParaConfirmar`, 15 min, se borra al salir de la
+  pantalla). Al pegar los 6 dígitos se confirma solo y `entrarTrasConfirmar()` abre la sesión sin volver a escribirla;
+  desde crear cuenta, el panel sigue mostrando los pasos del asistente.
 - **Recuperar contraseña:** `/auth/recovery` ofrece enlace o código de 6 dígitos; con código, la contraseña nueva se
   crea en la misma pantalla (`AuthApi.restablecerClaveConCodigo`).
 - **Acciones críticas (reautenticación):** si la API responde 403 `reautenticacion-requerida`, `authInterceptor` abre

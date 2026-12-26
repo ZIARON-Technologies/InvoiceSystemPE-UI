@@ -666,126 +666,6 @@ body {
   color: var(--muted);
 }
 
-/* Primer alta: el formulario comparte la pantalla de elección, pero deja claro que solo la empresa es obligatoria. */
-.app-onboarding-pasos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  width: min(100%, 72rem);
-  margin: 1.25rem auto;
-  padding: 0;
-  list-style: none;
-}
-
-.app-onboarding-pasos li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 0.55rem;
-  min-height: 3.25rem;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  background: var(--surface);
-}
-
-.app-onboarding-pasos li.is-activo {
-  border-color: var(--primary);
-  color: var(--text);
-  background: var(--primary-soft);
-}
-
-.app-onboarding-pasos span {
-  display: grid;
-  grid-row: span 2;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-}
-
-.app-onboarding-pasos .is-activo span {
-  border-color: var(--primary);
-  color: var(--on-primary);
-  background: var(--primary);
-}
-
-.app-onboarding-pasos strong {
-  font-size: 0.86rem;
-}
-
-.app-onboarding-pasos small {
-  font-size: 0.72rem;
-  color: var(--dim);
-}
-
-.app-onboarding-form {
-  width: min(100%, 72rem);
-  margin: 0 auto;
-}
-
-/* El wizard ocupa la pantalla cuando cabe, pero nunca bloquea el desplazamiento en celular. */
-.app-onboarding {
-  min-height: 100dvh;
-}
-
-.app-onboarding .app-elegir-main {
-  justify-content: flex-start;
-  max-width: 72rem;
-  min-height: auto;
-  padding-block: clamp(0.75rem, 2vh, 1.5rem);
-}
-
-.app-onboarding .app-elegir-intro {
-  flex: 0 0 auto;
-}
-
-.app-onboarding .app-onboarding-form {
-  flex: 0 1 auto;
-}
-
-/* Compacto solo para la primera alta: no altera formularios operativos del panel. */
-.app-onboarding-form .ui-card-header,
-.app-onboarding-form .ui-card > .grid,
-.app-onboarding-form .ui-card > .ui-card-header + .grid {
-  padding-block: 0.7rem;
-}
-
-.app-onboarding-form .ui-input,
-.app-onboarding-form .ui-select {
-  min-height: 2.25rem;
-  padding-block: 0.35rem;
-}
-
-.app-onboarding-form .ui-field-help,
-.app-onboarding-form .ui-card-subtitle {
-  font-size: 0.74rem;
-}
-
-.app-onboarding-accion {
-  display: flex;
-  align-items: end;
-  justify-content: flex-end;
-  gap: 0.8rem;
-  min-height: 2.5rem;
-  margin-top: auto;
-  padding-top: 0.7rem;
-}
-
-.app-onboarding-accion > div {
-  margin-right: auto;
-}
-
-@media (min-width: 768px) and (min-height: 760px) {
-  .app-onboarding .app-elegir-main {
-    justify-content: center;
-  }
-}
-
 /* Selector de archivo consistente con los controles de la aplicación. */
 .app-certificado-archivo {
   display: flex;
@@ -817,22 +697,6 @@ body {
 @media (min-width: 1280px) {
   .app-form-dos-columnas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 768px) {
-  .app-onboarding-empresa-grid {
-    grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .app-onboarding .grid.items-start.gap-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .app-onboarding-contacto-col.is-onboarding {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
   }
 }
 
@@ -1917,6 +1781,43 @@ body {
     padding-left: 2.6rem;
   }
 
+  /* Botón dentro del campo, a la derecha (p. ej. la lupa del RUC) */
+  .ui-input-con-accion {
+    padding-right: 3rem;
+  }
+
+  .ui-input-wrap > .ui-input-accion {
+    position: absolute;
+    top: 50%;
+    right: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 0;
+    border-radius: calc(var(--radius-sm) - 2px);
+    color: var(--on-primary);
+    background: var(--primary);
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .ui-input-wrap > .ui-input-accion:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .ui-input-wrap > .ui-input-accion:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .ui-input-wrap > .ui-input-accion:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+
   .ui-input::placeholder {
     color: var(--dim);
   }
@@ -1978,6 +1879,12 @@ body {
   .ui-compact .ui-input,
   .ui-compact .ui-select {
     height: 2.4rem;
+  }
+
+  .ui-compact .ui-input-wrap > .ui-input-accion {
+    width: 1.9rem;
+    height: 1.9rem;
+    right: 0.2rem;
   }
 
   @media (min-width: 640px) {
@@ -2986,6 +2893,34 @@ body {
     background: rgba(34, 211, 238, 0.08);
   }
 
+  /* Estados de los pasos (app-pasos-inicio): el actual resaltado, los hechos con check */
+  .auth-aside-pasos li.is-pendiente,
+  .auth-aside-pasos li.is-omitido {
+    opacity: 0.62;
+  }
+
+  .auth-aside-pasos li.is-actual .auth-aside-numero {
+    border-color: #22d3ee;
+    color: #080a0f;
+    background: #22d3ee;
+  }
+
+  .auth-aside-pasos li.is-hecho .auth-aside-numero {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    background: rgba(52, 211, 153, 0.1);
+  }
+
+  .auth-aside-pasos small {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid rgba(230, 237, 247, 0.25);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: rgba(230, 237, 247, 0.75);
+  }
+
   .auth-aside-nota {
     display: flex;
     align-items: flex-start;
@@ -3009,6 +2944,125 @@ body {
     font-weight: 600;
     color: #f2f5f9;
   }
+}
+
+/* Asistente de inicio (empresa, series y certificado): mismo marco que crear cuenta. En celular y tablet, una
+   barra de avance reemplaza al panel de pasos. */
+.asistente-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.asistente-avance-barra {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.asistente-avance-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+@media (min-width: 1024px) {
+  .asistente-avance {
+    display: none;
+  }
+}
+
+/* Botones del pie de cada paso: "Anterior" y "Configurar después" a la izquierda, la acción principal a la derecha */
+.asistente-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.asistente-acciones > .ui-btn-ghost:first-child {
+  margin-right: auto;
+}
+
+@media (max-width: 639.98px) {
+  .asistente-acciones > .ui-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Resumen del último paso */
+.asistente-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asistente-resumen li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.asistente-resumen li > .app-icon {
+  margin-top: 0.1rem;
+  color: var(--warn);
+}
+
+.asistente-resumen li.is-ok > .app-icon {
+  color: var(--ok);
+}
+
+.asistente-resumen strong {
+  display: block;
+  color: var(--text);
+}
+
+/* Formulario de empresa del asistente: sin las cabeceras de tarjeta (los campos se explican solos) para que entre
+   sin scroll junto al panel; el contacto sí conserva la suya porque es lo que se pliega. */
+.empresa-asistente .ui-card > div.ui-card-header {
+  display: none;
+}
+
+.empresa-asistente .ui-card > .grid {
+  padding: 1rem;
+}
+
+/* Contacto plegado en el formulario de empresa del asistente */
+.empresa-contacto > summary {
+  list-style: none;
+}
+
+.empresa-contacto > summary::-webkit-details-marker {
+  display: none;
+}
+
+.empresa-contacto:not([open]) > summary {
+  border-bottom: 0;
+}
+
+.empresa-contacto-flecha {
+  color: var(--dim);
+  transition: transform 0.15s ease;
+}
+
+.empresa-contacto[open] .empresa-contacto-flecha {
+  transform: rotate(180deg);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════

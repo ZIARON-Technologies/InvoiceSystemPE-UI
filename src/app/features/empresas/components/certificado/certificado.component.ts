@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   inject,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -25,6 +26,8 @@ type CampoCertificado = 'usuarioSol' | 'claveSol' | 'certificado' | 'claveCertif
 })
 export class CertificadoComponent {
   private readonly api = inject(CertificadoApi);
+  /** Avisa que las credenciales quedaron guardadas (el asistente de inicio pasa al siguiente paso). */
+  readonly guardado = output<void>();
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
@@ -150,6 +153,7 @@ export class CertificadoComponent {
           this.enviado.set(false);
           this.guardando.set(false);
           this.toast.mostrar('Certificado guardado de forma segura.', 'ok');
+          this.guardado.emit();
         },
         error: (error: unknown) => {
           this.guardando.set(false);

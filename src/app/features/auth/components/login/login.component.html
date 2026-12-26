@@ -87,15 +87,10 @@
   </label>
 
   @if (error(); as mensaje) {
-    <div class="ui-alert" [class]="sinConfirmar() ? 'is-warn' : 'is-err'" role="alert">
-      <app-icon [name]="sinConfirmar() ? 'mail' : 'circle-alert'" [size]="17" />
+    <div class="ui-alert is-err" role="alert">
+      <app-icon name="circle-alert" [size]="17" />
       <span>{{ mensaje }}</span>
     </div>
-    @if (sinConfirmar()) {
-      <button type="button" class="ui-btn ui-btn-ghost w-full" (click)="confirmarConCodigo()">
-        <app-icon name="key-round" [size]="18" />Confirmar mi correo con un código
-      </button>
-    }
   }
 
   <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="enviando()">

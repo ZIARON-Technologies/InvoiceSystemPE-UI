@@ -124,6 +124,17 @@
         </button>
       </div>
 
+      @if (sinCertificado()) {
+        <div class="ui-alert is-warn" role="alert">
+          <app-icon name="shield-alert" [size]="18" />
+          <div>
+            Tu empresa aún no tiene el certificado digital y la clave SOL: sin ellos no podemos
+            enviar tus comprobantes a SUNAT.
+            <a class="ui-link" routerLink="/configuracion/certificado">Configúralo aquí</a>.
+          </div>
+        </div>
+      }
+
       @if (!cargandoSeries() && seriesDelTipo().length === 0) {
         <div class="ui-alert is-warn" role="alert">
           <app-icon name="circle-alert" [size]="18" />

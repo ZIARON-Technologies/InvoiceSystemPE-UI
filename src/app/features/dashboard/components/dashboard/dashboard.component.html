@@ -31,6 +31,19 @@
     </div>
   </section>
 
+  @if (faltantes().length > 0) {
+    <section class="ui-alert is-warn flex-wrap" role="status">
+      <app-icon name="list-checks" [size]="18" />
+      <span class="min-w-0 flex-1"
+        ><strong class="block">Para emitir comprobantes, te falta configurar</strong
+        >{{ faltantes().join(' y ') }}. Te toma unos minutos.</span
+      >
+      <a routerLink="/configuracion/inicio-guiado" class="ui-btn ui-btn-primary ui-btn-sm"
+        >Completar ahora<app-icon name="arrow-right" [size]="15"
+      /></a>
+    </section>
+  }
+
   @if (renovacion(); as aviso) {
     <a routerLink="/configuracion/plan" class="ui-alert is-warn"
       ><app-icon name="calendar-clock" [size]="17" /><span

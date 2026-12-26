@@ -86,6 +86,20 @@ export class AuthService {
   });
   private urlPendiente: string | null = null;
 
+  /**
+   * Quien acaba de crear su cuenta o intentó entrar sin haber confirmado su correo: sus credenciales quedan SOLO en
+   * memoria (nunca en storage, URL ni historial) para entrar en cuanto confirme el código, sin volver a escribirlas.
+   * Se borran al usarlas, a los 15 minutos o al salir de la pantalla de confirmación.
+   */
+  private readonly porConfirmar = signal<{
+    credenciales: Credenciales;
+    desdeRegistro: boolean;
+    vence: number;
+  } | null>(null);
+
+  /** Se está confirmando el correo de una cuenta recién creada (el panel muestra los pasos para empezar). */
+  readonly confirmandoRegistro = computed(() => this.porConfirmar()?.desdeRegistro ?? false);
+
   readonly autenticado = computed(() => this.sesion() !== null);
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
   /** Empresa con la que se está trabajando; null si el usuario aún no tiene ninguna. */
@@ -273,6 +287,31 @@ export class AuthService {
     this.sesion.set(null);
     this.motivoSalida = motivo;
     void this.router.navigate([RUTAS_AUTH.login]);
+  }
+
+  /** Guarda en memoria las credenciales de una cuenta que debe confirmar su correo antes de entrar. */
+  recordarParaConfirmar(credenciales: Credenciales, desdeRegistro: boolean): void {
+    this.porConfirmar.set({ credenciales, desdeRegistro, vence: Date.now() + 15 * 60_000 });
+  }
+
+  /** Borra las credenciales que esperaban la confirmación del correo. */
+  olvidarParaConfirmar(): void {
+    this.porConfirmar.set(null);
+  }
+
+  /**
+   * Tras confirmar el correo, entra con las credenciales guardadas (si son de ese correo y siguen vigentes) y las
+   * borra. Sin credenciales devuelve null: la persona inicia sesión por su cuenta.
+   */
+  entrarTrasConfirmar(correo: string): Observable<'sesion' | 'segundoFactor'> | null {
+    const pendiente = this.porConfirmar();
+    this.porConfirmar.set(null);
+    const mismoCorreo =
+      pendiente?.credenciales.correo.trim().toLowerCase() === correo.trim().toLowerCase();
+    if (!pendiente || !mismoCorreo || pendiente.vence < Date.now()) {
+      return null;
+    }
+    return this.iniciarSesion(pendiente.credenciales);
   }
 
   /** Pantalla a la que se quería ir sin sesión; se abre después de iniciar sesión. */

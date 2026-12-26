@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 
 import { PanelEmpresa, ResumenEmpresaPanel } from '../../../../core/models/panel.model';
 import { PERMISOS } from '../../../../core/models/permisos';
+import { CertificadoApi } from '../../../../core/services/api/certificado.api';
 import { PanelApi } from '../../../../core/services/api/panel.api';
+import { SeriesApi } from '../../../../core/services/api/series.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { SessionService } from '../../../../core/services/ui/session.service';
 import { CapacidadesPlanService } from '../../../../core/services/suscripcion/capacidades-plan.service';
@@ -28,6 +30,8 @@ export class DashboardComponent {
   protected readonly session = inject(SessionService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PanelApi);
+  private readonly seriesApi = inject(SeriesApi);
+  private readonly certificadoApi = inject(CertificadoApi);
   private readonly capacidades = inject(CapacidadesPlanService);
 
   protected readonly permisos = PERMISOS;
@@ -42,6 +46,12 @@ export class DashboardComponent {
     return ventas.map((venta) => ({ ...venta, alto: Math.round((venta.total / maximo) * 100) }));
   });
 
+  /**
+   * Lo que falta para emitir (series de factura y boleta, certificado digital), para quien administra la empresa: lo
+   * que se dejó para después en el asistente de inicio se recuerda aquí hasta completarlo.
+   */
+  protected readonly faltantes = signal<string[]>([]);
+
   /** Aviso de renovación para quien administra la empresa, desde 7 días antes del fin del período pagado. */
   protected readonly renovacion = computed(() => {
     const plan = this.capacidades.plan();
@@ -53,6 +63,7 @@ export class DashboardComponent {
   });
 
   constructor() {
+    this.revisarConfiguracion();
     this.cargar();
   }
 
@@ -80,6 +91,27 @@ export class DashboardComponent {
     this.api
       .obtenerMultiempresa()
       .subscribe({ next: (empresas) => this.multiempresa.set(empresas) });
+  }
+
+  private revisarConfiguracion(): void {
+    if (!this.session.empresaActiva() || !this.puede(PERMISOS.empresaEditar)) {
+      return;
+    }
+    const faltan = new Set<string>();
+    const publicar = () => this.faltantes.set([...faltan]);
+    this.seriesApi.listar().subscribe({
+      next: (series) => {
+        const tipos = new Set(series.filter((s) => s.activo).map((s) => s.tipoDocumento));
+        if (!tipos.has('01') || !tipos.has('03')) faltan.add('las series de facturas y boletas');
+        publicar();
+      },
+    });
+    this.certificadoApi.obtener().subscribe({
+      next: (c) => {
+        if (!c.configurada) faltan.add('el certificado digital y tu clave SOL');
+        publicar();
+      },
+    });
   }
 }
 

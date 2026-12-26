@@ -84,6 +84,16 @@ export class ComprobanteDetalleComponent {
       ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
       this.auth.tienePermiso(PERMISOS.comprobantesAnular),
   );
+  /**
+   * Notas de crédito o débito solo sobre una factura o boleta aceptada: SUNAT no admite una nota sobre otra nota
+   * (para corregir una nota se anula y se emite otra).
+   */
+  protected readonly puedeEmitirNota = computed(
+    () =>
+      ['01', '03'].includes(this.comprobante().tipoDocumento) &&
+      ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
+      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+  );
   /** Solo lo aceptado por SUNAT se envía al cliente. */
   protected readonly puedeEnviarCorreo = computed(
     () =>

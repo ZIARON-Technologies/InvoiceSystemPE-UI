@@ -169,7 +169,7 @@
         <app-icon name="ban" [size]="16" />Solicitar anulación
       </button>
     }
-    @if (c.estado === 'Aceptado' || c.estado === 'AceptadoConObservaciones') {
+    @if (puedeEmitirNota()) {
       <a
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/ventas/emitir"

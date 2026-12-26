@@ -86,16 +86,18 @@ const SIN_VENTANA = { isConfirmed: false, isDenied: false, isDismissed: true } a
 /**
  * Dónde se pinta la ventana. Una ventana nativa abierta (`<app-modal>` usa `<dialog>.showModal()`) está en la
  * "capa superior" del navegador y deja inerte el resto de la página: SweetAlert2 debe pintarse dentro de ella
- * para verse encima y recibir el teclado.
+ * para verse encima y recibir el teclado. Con ventanas una dentro de otra (el detalle de un comprobante abierto
+ * desde el listado y, encima, la del motivo de anulación) se usa la última: la de más arriba. Si se usara la
+ * primera, la confirmación quedaría tapada por la ventana interior.
  */
 function destino(): HTMLElement {
-  let modal: HTMLElement | null;
+  let modales: NodeListOf<HTMLElement>;
   try {
-    modal = document.querySelector<HTMLElement>('dialog:modal');
+    modales = document.querySelectorAll<HTMLElement>('dialog:modal');
   } catch {
-    modal = document.querySelector<HTMLElement>('dialog[open]');
+    modales = document.querySelectorAll<HTMLElement>('dialog[open]');
   }
-  return modal ?? document.body;
+  return modales.length > 0 ? modales[modales.length - 1] : document.body;
 }
 
 function tokenColor(token: string): string | undefined {

@@ -56,7 +56,14 @@ export class ComprobantesApi {
       pagina: filtro.pagina,
       tamano: filtro.tamano,
     };
-    for (const clave of ['tipoDocumento', 'estado', 'desde', 'hasta', 'buscar'] as const) {
+    for (const clave of [
+      'tipoDocumento',
+      'estado',
+      'desde',
+      'hasta',
+      'buscar',
+      'situacion',
+    ] as const) {
       const valor = filtro[clave].trim();
       if (valor) {
         params[clave] = valor;

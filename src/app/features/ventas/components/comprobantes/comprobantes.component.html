@@ -4,8 +4,13 @@
       <app-icon name="search" [size]="17" />
       <input
         type="search"
-        placeholder="Buscar por número (F001-25), documento o cliente…"
+        [placeholder]="
+          esNota()
+            ? 'Buscar por número, comprobante que modifica (F001-25), documento o cliente…'
+            : 'Buscar por número (F001-25) o el de una nota, documento o cliente…'
+        "
         aria-label="Buscar comprobantes"
+        title="Un número (F001-25) también encuentra sus notas y el comprobante que modifica una nota."
         [value]="buscar()"
         (input)="filtrar('buscar', $event)"
       />
@@ -19,6 +24,17 @@
       <option value="">Todos los estados</option>
       @for (e of estados; track e.codigo) {
         <option [value]="e.codigo">{{ e.nombre }}</option>
+      }
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Notas y anulación"
+      [value]="situacion()"
+      (change)="filtrar('situacion', $event)"
+    >
+      <option value="">{{ esNota() ? 'Con o sin anulación' : 'Con o sin notas' }}</option>
+      @for (s of situaciones(); track s.codigo) {
+        <option [value]="s.codigo">{{ s.nombre }}</option>
       }
     </select>
     <div class="min-w-64 max-sm:w-full">

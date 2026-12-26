@@ -18,6 +18,7 @@ import {
   ComprobanteDetalle,
   ComprobanteResumen,
   FILTRO_ESTADOS,
+  FILTRO_SITUACIONES,
   NOMBRE_TIPO_COMPROBANTE,
   etiquetasSituacion,
   vistaEstado,
@@ -62,6 +63,13 @@ export class ComprobantesComponent implements OnInit {
   readonly tipoDocumento = input.required<string>();
 
   protected readonly estados = FILTRO_ESTADOS;
+  /** En las notas no se ofrece "con nota de crédito/débito": SUNAT no admite notas sobre notas. */
+  protected readonly situaciones = computed(() =>
+    FILTRO_SITUACIONES.filter(
+      (s) => !s.soloOriginales || ['01', '03'].includes(this.tipoDocumento()),
+    ),
+  );
+  protected readonly esNota = computed(() => ['07', '08'].includes(this.tipoDocumento()));
   protected readonly tipoCorto = TIPO_DOCUMENTO_CORTO;
   protected readonly vistaEstado = vistaEstado;
   protected readonly etiquetasSituacion = etiquetasSituacion;
@@ -77,6 +85,7 @@ export class ComprobantesComponent implements OnInit {
 
   protected readonly buscar = signal('');
   protected readonly estado = signal('');
+  protected readonly situacion = signal('');
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly hoy = hoyPeru();
@@ -90,7 +99,7 @@ export class ComprobantesComponent implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly filtrado = computed(
-    () => !!(this.buscar() || this.estado() || this.desde() || this.hasta()),
+    () => !!(this.buscar() || this.estado() || this.situacion() || this.desde() || this.hasta()),
   );
   protected readonly totalPaginas = computed(() => {
     const p = this.pagina();
@@ -128,6 +137,7 @@ export class ComprobantesComponent implements OnInit {
                   desde: this.desde(),
                   hasta: this.hasta(),
                   buscar: this.buscar(),
+                  situacion: this.situacion(),
                   pagina: this.numeroPagina(),
                   tamano: TAMANO,
                 })
@@ -162,7 +172,7 @@ export class ComprobantesComponent implements OnInit {
     this.consulta$.next(espera);
   }
 
-  protected filtrar(campo: 'buscar' | 'estado', event: Event): void {
+  protected filtrar(campo: 'buscar' | 'estado' | 'situacion', event: Event): void {
     this[campo].set((event.target as HTMLInputElement | HTMLSelectElement).value);
     this.numeroPagina.set(1);
     this.recargar(campo === 'buscar' ? 300 : 0);
@@ -184,6 +194,7 @@ export class ComprobantesComponent implements OnInit {
   protected limpiar(): void {
     this.buscar.set('');
     this.estado.set('');
+    this.situacion.set('');
     this.desde.set('');
     this.hasta.set('');
     this.numeroPagina.set(1);

@@ -419,6 +419,8 @@ export interface FiltroComprobantes {
   desde: string;
   hasta: string;
   buscar: string;
+  /** Notas o anulación (`FILTRO_SITUACIONES`); vacío: todas. */
+  situacion: string;
   pagina: number;
   tamano: number;
 }
@@ -462,6 +464,15 @@ export const FILTRO_ESTADOS: { codigo: EstadoComprobante; nombre: string }[] = [
   { codigo: 'Rechazado', nombre: 'Rechazados' },
   { codigo: 'ErrorEnvio', nombre: 'Con error de envío' },
   { codigo: 'PendienteEnvio', nombre: 'Por enviar' },
+  { codigo: 'Anulado', nombre: 'Anulados' },
+];
+
+/** Filtro por lo que pasó después de emitir: notas (solo facturas y boletas) o anulación. */
+export const FILTRO_SITUACIONES: { codigo: string; nombre: string; soloOriginales: boolean }[] = [
+  { codigo: 'ConNotaCredito', nombre: 'Con nota de crédito', soloOriginales: true },
+  { codigo: 'ConNotaDebito', nombre: 'Con nota de débito', soloOriginales: true },
+  { codigo: 'AnulacionEnProceso', nombre: 'Anulación en proceso', soloOriginales: false },
+  { codigo: 'AnulacionRechazada', nombre: 'Anulación rechazada', soloOriginales: false },
 ];
 
 /** Mensaje amigable sobre cómo terminó una emisión o un reenvío. */

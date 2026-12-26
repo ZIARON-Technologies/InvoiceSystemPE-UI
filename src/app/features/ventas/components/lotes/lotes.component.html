@@ -11,12 +11,53 @@
       <app-icon name="rotate-ccw" [size]="16" />Actualizar
     </button>
   </div>
+  <div class="ui-toolbar flex-wrap">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por comprobante (F001-3) o identificador (RC-…)"
+        aria-label="Buscar resúmenes y bajas"
+        [value]="buscar()"
+        (input)="filtrar('buscar', $event)"
+      />
+    </label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Tipo"
+      [value]="tipo()"
+      (change)="filtrar('tipo', $event)"
+    >
+      <option value="">Todos los tipos</option>
+      <option value="RC">Resumen diario</option>
+      <option value="RA">Comunicación de baja</option>
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado"
+      [value]="estado()"
+      (change)="filtrar('estado', $event)"
+    >
+      <option value="">Todos los estados</option>
+      <option value="EnProceso">En proceso</option>
+      <option value="Aceptado">Aceptados</option>
+      <option value="Rechazado">Rechazados</option>
+    </select>
+  </div>
   @if (error(); as mensaje) {
     <div class="ui-empty"><app-icon name="circle-alert" [size]="24" />{{ mensaje }}</div>
   } @else if (!cargando() && lotes().length === 0) {
     <div class="ui-empty">
       <app-icon name="files" [size]="28" /><strong>Aún no tienes resúmenes ni bajas</strong>Cuando
       anules un comprobante aceptado, aparecerá aquí.
+    </div>
+  } @else if (visibles().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="files" [size]="28" /><strong>Sin resultados</strong>No hay resúmenes ni bajas
+      con esos filtros.
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="limpiar()">
+        Quitar filtros
+      </button>
     </div>
   } @else {
     <div class="ui-table-wrap">
@@ -32,14 +73,14 @@
           </tr>
         </thead>
         <tbody>
-          @for (lote of lotes(); track lote.identificador) {
+          @for (lote of visibles(); track lote.identificador) {
             <tr>
               <td>{{ etiqueta(lote) }}</td>
               <td class="font-mono">{{ lote.identificador }}</td>
               <td>
                 @for (c of lote.comprobantes ?? []; track c.serieNumero) {
                   <div class="whitespace-nowrap">
-                    <span class="text-dim">{{ tipoCorto(c.tipoDocumento) }}</span>
+                    <span class="mr-1 text-dim">{{ tipoCorto(c.tipoDocumento) }}</span>
                     <span class="font-mono font-medium">{{ c.serieNumero }}</span>
                   </div>
                 }
@@ -61,8 +102,8 @@
                   [class.is-info]="lote.estado === 'Generado' || lote.estado === 'Enviado'"
                   >{{ textoEstado(lote) }}</span
                 >
-                @if (lote.sunatMensaje) {
-                  <div class="mt-1 text-xs text-dim">{{ lote.sunatMensaje }}</div>
+                @if (mensaje(lote); as texto) {
+                  <div class="mt-1 text-xs text-dim">{{ texto }}</div>
                 }
               </td>
             </tr>

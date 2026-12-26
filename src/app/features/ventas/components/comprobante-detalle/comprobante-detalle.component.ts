@@ -27,7 +27,7 @@ import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api'
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
-import { guardarArchivo } from '../../../../core/utils/archivos';
+import { guardarArchivoComo, marcaDeTiempo } from '../../../../core/utils/archivos';
 import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
@@ -154,13 +154,32 @@ export class ComprobanteDetalleComponent {
     return AFECTACIONES_IGV.find((a) => a.codigo === codigo)?.nombre ?? codigo;
   }
 
+  /**
+   * Nombre único por descarga: tipo, número, formato y la fecha y hora en que se descarga
+   * ("Factura_F001-00000002_A4_2026-12-26_15-31-45.pdf").
+   */
+  private nombreDescarga(formato: string, extension: string): string {
+    const tipo =
+      (
+        {
+          '01': 'Factura',
+          '03': 'Boleta',
+          '07': 'Nota-de-credito',
+          '08': 'Nota-de-debito',
+        } as Record<string, string>
+      )[this.comprobante().tipoDocumento] ?? 'Comprobante';
+    return `${tipo}_${this.comprobante().serieNumero}_${formato}_${marcaDeTiempo()}.${extension}`;
+  }
+
   protected descargar(archivo: 'xml' | 'cdr'): void {
     const c = this.comprobante();
     this.api.descargar(c.idPublico, archivo).subscribe({
       next: (respuesta) =>
-        guardarArchivo(
+        guardarArchivoComo(
           respuesta,
-          archivo === 'xml' ? `${c.serieNumero}.xml` : `R-${c.serieNumero}.zip`,
+          archivo === 'xml'
+            ? this.nombreDescarga('XML', 'xml')
+            : this.nombreDescarga('Constancia-SUNAT', 'zip'),
         ),
       error: (error: unknown) =>
         this.toast.mostrar(mensajeDeError(error, 'No pudimos descargar el archivo.'), 'err'),
@@ -177,7 +196,10 @@ export class ComprobanteDetalleComponent {
     this.api.descargarPdf(c.idPublico, formato).subscribe({
       next: (respuesta) => {
         this.descargandoPdf.set(false);
-        guardarArchivo(respuesta, `${c.serieNumero}-${formato}.pdf`);
+        guardarArchivoComo(
+          respuesta,
+          this.nombreDescarga(formato === 'A4' ? 'A4' : 'Ticket-80mm', 'pdf'),
+        );
       },
       error: (error: unknown) => {
         this.descargandoPdf.set(false);

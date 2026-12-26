@@ -26,6 +26,31 @@ export function guardarArchivo(respuesta: HttpResponse<Blob>, respaldo: string):
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/**
+ * Descarga el archivo con el nombre indicado (no el de la API). Sirve para nombres únicos por descarga, por ejemplo
+ * con {@link marcaDeTiempo}, y así dos descargas seguidas no terminan en "archivo (1).pdf".
+ */
+export function guardarArchivoComo(respuesta: HttpResponse<Blob>, nombre: string): void {
+  if (!respuesta.body) {
+    return;
+  }
+  const url = URL.createObjectURL(respuesta.body);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Fecha y hora local de la descarga para el nombre del archivo: "2026-12-26_15-31-45". */
+export function marcaDeTiempo(fecha = new Date()): string {
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}_` +
+    `${dos(fecha.getHours())}-${dos(fecha.getMinutes())}-${dos(fecha.getSeconds())}`
+  );
+}
+
 /** Descarga un texto generado en el navegador (por ejemplo, los códigos de recuperación) como archivo .txt. */
 export function descargarTexto(nombre: string, contenido: string): void {
   const url = URL.createObjectURL(new Blob([contenido], { type: 'text/plain;charset=utf-8' }));

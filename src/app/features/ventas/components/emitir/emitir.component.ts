@@ -208,9 +208,32 @@ export class EmitirComponent {
     // Solo el correlativo (00000122): la serie ya se ve en su propio campo.
     return serie ? numeroCompleto(serie.codigo, serie.siguienteNumero).split('-')[1] : 'Automático';
   });
-  protected readonly seriesDelTipo = computed(() =>
-    this.series().filter((s) => s.tipoDocumento === this.tipo() && s.activo),
-  );
+  /**
+   * Series activas del tipo que se emite. En una nota, solo las que empiezan con la letra del comprobante que
+   * modifica (F para facturas, B para boletas), como exige SUNAT.
+   */
+  protected readonly seriesDelTipo = computed(() => {
+    const letra = this.origenNota()?.serieNumero.charAt(0).toUpperCase();
+    return this.series().filter(
+      (s) =>
+        s.tipoDocumento === this.tipo() &&
+        s.activo &&
+        (!letra || s.codigo.toUpperCase().startsWith(letra)),
+    );
+  });
+
+  /** Para el aviso de "sin series": qué serie falta, dicho en palabras. */
+  protected readonly nombreSeriesFaltantes = computed(() => {
+    const tipo = this.tipo();
+    if (tipo === '07' || tipo === '08') {
+      const nota = tipo === '07' ? 'notas de crédito' : 'notas de débito';
+      const deBoleta = this.origenNota()?.serieNumero.toUpperCase().startsWith('B');
+      return deBoleta
+        ? `${nota} de boletas (una serie que empiece con B, por ejemplo ${tipo === '07' ? 'BC01' : 'BD01'})`
+        : `${nota} de facturas (una serie que empiece con F, por ejemplo ${tipo === '07' ? 'FC01' : 'FD01'})`;
+    }
+    return tipo === '01' ? 'facturas electrónicas' : 'boletas electrónicas';
+  });
 
   /** Rango permitido para la fecha de emisión (hoy y hasta {@link DIAS_ATRASO_MAXIMO} días atrás). */
   protected readonly hoy = hoyPeru();

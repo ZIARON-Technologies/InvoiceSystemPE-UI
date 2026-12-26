@@ -95,34 +95,37 @@
           placeholder="Describe el motivo de la nota."
         ></textarea>
       }
-      <div
-        class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
-        role="radiogroup"
-        aria-label="Tipo de comprobante"
-      >
-        <button
-          type="button"
-          role="radio"
-          class="ui-btn ui-btn-sm"
-          [class.ui-btn-primary]="!esFactura()"
-          [class.ui-btn-ghost]="esFactura()"
-          [attr.aria-checked]="!esFactura()"
-          (click)="cambiarTipo('03')"
+      <!-- En una nota el tipo ya está decidido (crédito o débito): cambiarlo aquí perdería la nota. -->
+      @if (!esNota()) {
+        <div
+          class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="radiogroup"
+          aria-label="Tipo de comprobante"
         >
-          Boleta electrónica
-        </button>
-        <button
-          type="button"
-          role="radio"
-          class="ui-btn ui-btn-sm"
-          [class.ui-btn-primary]="esFactura()"
-          [class.ui-btn-ghost]="!esFactura()"
-          [attr.aria-checked]="esFactura()"
-          (click)="cambiarTipo('01')"
-        >
-          Factura electrónica
-        </button>
-      </div>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!esFactura()"
+            [class.ui-btn-ghost]="esFactura()"
+            [attr.aria-checked]="!esFactura()"
+            (click)="cambiarTipo('03')"
+          >
+            Boleta electrónica
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="esFactura()"
+            [class.ui-btn-ghost]="!esFactura()"
+            [attr.aria-checked]="esFactura()"
+            (click)="cambiarTipo('01')"
+          >
+            Factura electrónica
+          </button>
+        </div>
+      }
 
       @if (sinCertificado()) {
         <div class="ui-alert is-warn" role="alert">
@@ -139,8 +142,7 @@
         <div class="ui-alert is-warn" role="alert">
           <app-icon name="circle-alert" [size]="18" />
           <div>
-            Aún no tienes una serie activa para
-            {{ esFactura() ? 'facturas electrónicas' : 'boletas electrónicas' }}.
+            Aún no tienes una serie activa para {{ nombreSeriesFaltantes() }}.
             @if (puedeCrearSeries()) {
               <a class="ui-link" routerLink="/configuracion/series">Créala aquí</a>.
             } @else {

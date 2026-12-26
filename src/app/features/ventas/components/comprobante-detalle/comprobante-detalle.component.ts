@@ -218,7 +218,11 @@ export class ComprobanteDetalleComponent {
     if (
       !(await this.confirm.preguntar({
         titulo: 'Confirmar anulación',
-        mensaje: `Solicitarás la anulación de ${this.nombreTipo().toLowerCase()} ${c.serieNumero}. SUNAT procesará la comunicación o el resumen diario.`,
+        mensaje: `Solicitarás la anulación de ${this.nombreTipo().toLowerCase()} ${c.serieNumero}. ${
+          c.serieNumero.toUpperCase().startsWith('B')
+            ? 'Se enviará a SUNAT en un resumen diario.'
+            : 'Se enviará a SUNAT en una comunicación de baja.'
+        }`,
         aceptar: 'Sí, solicitar anulación',
         peligro: true,
       }))

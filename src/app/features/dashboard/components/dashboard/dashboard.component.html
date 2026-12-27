@@ -71,17 +71,24 @@
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Ventas de hoy</span>
           <div class="ui-kpi-value">S/ {{ datos.ventasHoy | number: '1.2-2' }}</div>
-          <span class="text-xs text-dim">Solo aceptadas por SUNAT</span>
+          <span class="text-xs text-dim"
+            >Ayer: S/ {{ datos.ventasAyer ?? 0 | number: '1.2-2' }}</span
+          >
         </article>
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Ventas del mes</span>
           <div class="ui-kpi-value">S/ {{ datos.ventasMes | number: '1.2-2' }}</div>
-          <span class="text-xs text-dim">Solo aceptadas por SUNAT</span>
+          <span class="text-xs text-dim">
+            @if (datos.ventasMesDolares) {
+              Y US$ {{ datos.ventasMesDolares | number: '1.2-2' }} ·
+            }
+            Netas: las notas de crédito restan
+          </span>
         </article>
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Emitidos hoy</span>
           <div class="ui-kpi-value">{{ datos.emitidosHoy }}</div>
-          <span class="text-xs text-dim">Todos los estados</span>
+          <span class="text-xs text-dim">Facturas, boletas y notas</span>
         </article>
         <article class="ui-card ui-kpi" style="--kpi-color: var(--warn); --kpi-bg: var(--warn-bg)">
           <span class="text-[0.82rem] font-medium text-muted">Pendientes de SUNAT</span>
@@ -99,7 +106,8 @@
         <section class="grid gap-3 lg:grid-cols-2">
           @for (alerta of datos.alertas; track alerta.titulo) {
             <a
-              [routerLink]="alerta.ruta"
+              [routerLink]="rutaAlerta(alerta.ruta).ruta"
+              [queryParams]="rutaAlerta(alerta.ruta).query"
               class="ui-alert"
               [class.is-err]="alerta.tipo === 'error'"
               [class.is-warn]="alerta.tipo === 'advertencia'"
@@ -115,12 +123,44 @@
         </section>
       }
 
+      @if (datos.porTipo?.length || datos.anulados) {
+        <section class="ui-card">
+          <header class="ui-card-header">
+            <div>
+              <h2 class="ui-card-title">Este mes por tipo</h2>
+              <span class="ui-card-subtitle">Comprobantes aceptados por SUNAT</span>
+            </div>
+          </header>
+          <div class="grid grid-cols-2 gap-3 px-[1.15rem] pb-4 sm:grid-cols-3 xl:grid-cols-5">
+            @for (t of datos.porTipo ?? []; track t.tipoDocumento) {
+              <a
+                class="rounded-lg border border-line px-3 py-2.5 hover:bg-surface-2"
+                [routerLink]="rutas[t.tipoDocumento] ?? '/ventas/comprobantes/facturas'"
+              >
+                <span class="block text-xs text-muted">{{ t.nombre }}</span>
+                <strong class="block text-lg tabular">{{ t.cantidad }}</strong>
+                <span class="text-xs text-dim tabular"
+                  >{{ t.tipoDocumento === '07' ? '−' : '' }}S/ {{ t.total | number: '1.2-2' }}</span
+                >
+              </a>
+            }
+            @if (datos.anulados) {
+              <div class="rounded-lg border border-line px-3 py-2.5">
+                <span class="block text-xs text-muted">Anulados</span>
+                <strong class="block text-lg tabular">{{ datos.anulados }}</strong>
+                <span class="text-xs text-dim">No suman a las ventas</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
       <div class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <section class="ui-card flex flex-col">
           <header class="ui-card-header">
             <div>
               <h2 class="ui-card-title">Ventas de los últimos 7 días</h2>
-              <span class="ui-card-subtitle">Importes aceptados en soles</span>
+              <span class="ui-card-subtitle">Ventas netas aceptadas en soles</span>
             </div>
           </header>
           <div class="flex min-h-52 flex-1 items-end gap-2 px-[1.15rem] pt-5 pb-3 sm:gap-3">
@@ -167,7 +207,7 @@
         <header class="ui-card-header">
           <h2 class="ui-card-title">Últimos comprobantes</h2>
           <span class="flex-1"></span
-          ><a routerLink="/ventas/comprobantes/facturas" class="ui-btn ui-btn-ghost ui-btn-sm"
+          ><a routerLink="/reportes/ventas" class="ui-btn ui-btn-ghost ui-btn-sm"
             >Ver todos<app-icon name="arrow-right" [size]="14"
           /></a>
         </header>
@@ -175,6 +215,7 @@
           <table class="ui-table">
             <thead>
               <tr>
+                <th>Tipo</th>
                 <th>Comprobante</th>
                 <th>Cliente</th>
                 <th>Fecha</th>
@@ -185,22 +226,47 @@
             <tbody>
               @for (comprobante of datos.ultimosComprobantes; track comprobante.idPublico) {
                 <tr>
-                  <td class="font-mono text-[0.8rem]">{{ comprobante.serieNumero }}</td>
+                  <td class="whitespace-nowrap">
+                    {{ comprobante.tipoNombre ?? comprobante.tipoDocumento }}
+                  </td>
+                  <td class="whitespace-nowrap">
+                    <a
+                      class="ui-link font-mono text-[0.8rem]"
+                      [routerLink]="
+                        rutas[comprobante.tipoDocumento] ?? '/ventas/comprobantes/facturas'
+                      "
+                      [queryParams]="{ buscar: comprobante.serieNumero }"
+                      >{{ comprobante.serieNumero }}</a
+                    >
+                    @if (comprobante.situacion?.documentoModificado; as modificado) {
+                      <div class="text-xs text-dim">Modifica {{ modificado }}</div>
+                    }
+                  </td>
                   <td>
                     {{ comprobante.clienteNombre }}
                     <div class="text-xs text-dim">{{ comprobante.clienteNumeroDocumento }}</div>
                   </td>
                   <td class="text-dim">{{ comprobante.fechaEmision | date: 'dd/MM HH:mm' }}</td>
-                  <td class="is-num font-semibold">
-                    {{ comprobante.moneda }} {{ comprobante.total | number: '1.2-2' }}
+                  <td class="is-num font-semibold whitespace-nowrap">
+                    {{ comprobante.moneda === 'PEN' ? 'S/' : 'US$' }}
+                    {{ comprobante.total | number: '1.2-2' }}
                   </td>
                   <td>
-                    <span class="ui-status">{{ comprobante.estado }}</span>
+                    <div class="flex flex-wrap gap-1.5">
+                      <span [class]="'ui-status ' + vistaEstado(comprobante.estado).clase">{{
+                        vistaEstado(comprobante.estado).texto
+                      }}</span>
+                      @for (e of etiquetasSituacion(comprobante.situacion); track e.texto) {
+                        <span [class]="'ui-status ' + e.clase" [title]="e.titulo">{{
+                          e.texto
+                        }}</span>
+                      }
+                    </div>
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="5" class="text-center text-muted">
+                  <td colspan="6" class="text-center text-muted">
                     Aún no hay comprobantes en este período.
                   </td>
                 </tr>

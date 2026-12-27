@@ -11,6 +11,10 @@ export interface Producto {
   afectoIcbper: boolean;
   codigoProductoSunat: string | null;
   activo: boolean;
+  /** En cuántos comprobantes vigentes se vendió. */
+  ventas?: number;
+  /** Última venta (hora de Perú). */
+  ultimaVenta?: string | null;
 }
 
 export interface DatosProducto {

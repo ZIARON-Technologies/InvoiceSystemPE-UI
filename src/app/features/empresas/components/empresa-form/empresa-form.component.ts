@@ -101,6 +101,11 @@ export class EmpresaFormComponent implements OnInit {
   protected readonly mostrarDatos = computed(() => !this.asistente() || this.datosAMano());
   protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
   protected readonly errorGeneral = signal<string | null>(null);
+  /** Logo: el actual (o el elegido, para la vista previa) y lo que falta guardar al confirmar el formulario. */
+  protected readonly logoVista = signal<string | null>(null);
+  protected readonly errorLogo = signal<string | null>(null);
+  private logoNuevo: string | null = null;
+  private quitarLogo = false;
 
   protected readonly form = this.fb.nonNullable.group({
     ruc: [
@@ -121,6 +126,15 @@ export class EmpresaFormComponent implements OnInit {
     if (this.modo() === 'editar') {
       this.form.controls.ruc.disable();
       this.cargando.set(true);
+      this.api.obtenerLogo().subscribe({
+        next: (logo) =>
+          this.logoVista.set(
+            logo.contenidoBase64
+              ? `data:${logo.tipoContenido};base64,${logo.contenidoBase64}`
+              : null,
+          ),
+        error: () => undefined,
+      });
       this.api.obtenerActual().subscribe({
         next: (empresa) => this.cargar(empresa),
         error: (error: unknown) => {
@@ -250,6 +264,7 @@ export class EmpresaFormComponent implements OnInit {
         const empresa = await firstValueFrom(this.api.registrar(datos));
         // La sesión pasa a la empresa nueva (el token lleva su perfil Administrador).
         await firstValueFrom(this.auth.cambiarEmpresa(empresa.idPublico));
+        await this.guardarLogo();
         this.toast.mostrar(
           `Listo: ${empresa.razonSocial} quedó registrada y ya trabajas con ella`,
           'ok',
@@ -261,6 +276,7 @@ export class EmpresaFormComponent implements OnInit {
         }
       } else {
         const empresa = await firstValueFrom(this.api.actualizarActual(datos));
+        await this.guardarLogo();
         // Renueva la sesión para que el header muestre el nombre actualizado.
         await firstValueFrom(this.auth.renovar());
         this.cargar(empresa);
@@ -273,6 +289,48 @@ export class EmpresaFormComponent implements OnInit {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  /** PNG o JPG de hasta 500 KB; se guarda junto con los demás datos al confirmar. */
+  protected elegirLogo(event: Event): void {
+    const entrada = event.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    entrada.value = '';
+    this.errorLogo.set(null);
+    if (!archivo) {
+      return;
+    }
+    if (!['image/png', 'image/jpeg'].includes(archivo.type) || archivo.size > 500 * 1024) {
+      this.errorLogo.set('Elige una imagen PNG o JPG de hasta 500 KB.');
+      return;
+    }
+    const lector = new FileReader();
+    lector.onload = () => {
+      const url = String(lector.result);
+      this.logoVista.set(url);
+      this.logoNuevo = url.substring(url.indexOf(',') + 1);
+      this.quitarLogo = false;
+      this.form.markAsDirty();
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  protected quitarLogoElegido(): void {
+    this.logoVista.set(null);
+    this.logoNuevo = null;
+    this.quitarLogo = true;
+    this.form.markAsDirty();
+  }
+
+  /** Aplica el cambio de logo pendiente (la sesión ya trabaja con la empresa). */
+  private async guardarLogo(): Promise<void> {
+    if (this.logoNuevo) {
+      await firstValueFrom(this.api.guardarLogo(this.logoNuevo));
+    } else if (this.quitarLogo) {
+      await firstValueFrom(this.api.quitarLogo());
+    }
+    this.logoNuevo = null;
+    this.quitarLogo = false;
   }
 
   private cargar(empresa: EmpresaDetalle): void {

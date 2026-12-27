@@ -17,7 +17,7 @@ export class AuditoriaApi {
     let params = new HttpParams()
       .set('numeroPagina', filtros.numeroPagina)
       .set('tamano', filtros.tamano);
-    for (const clave of ['accion', 'resultado', 'desde', 'hasta'] as const) {
+    for (const clave of ['accion', 'resultado', 'desde', 'hasta', 'usuarioId'] as const) {
       const valor = filtros[clave];
       if (valor) {
         params = params.set(clave, valor);

@@ -36,6 +36,7 @@ export const API = {
   },
   empresas: `${base}empresas`,
   empresaActual: `${base}empresas/actual`,
+  empresaLogo: `${base}empresas/actual/logo`,
   empresaConsultarRuc: `${base}empresas/consultar-ruc`,
   empresaSalir: `${base}empresas/actual/salir`,
   empresaDesactivar: `${base}empresas/actual/desactivar`,

@@ -1,3 +1,5 @@
+import { EstadoComprobante, SituacionComprobante } from './comprobante.model';
+
 /** Datos reales del panel de la empresa activa. */
 export interface PanelEmpresa {
   ventasHoy: number;
@@ -8,6 +10,14 @@ export interface PanelEmpresa {
   ventasSemana: VentaDiariaPanel[];
   ultimosComprobantes: ComprobantePanel[];
   alertas: AlertaPanel[];
+  /** Ventas netas en soles de ayer. */
+  ventasAyer?: number;
+  /** Ventas netas del mes en dólares (aparte de los soles). */
+  ventasMesDolares?: number;
+  /** Comprobantes aceptados del mes por tipo. */
+  porTipo?: { tipoDocumento: string; nombre: string; cantidad: number; total: number }[];
+  /** Comprobantes anulados en el mes. */
+  anulados?: number;
 }
 
 export interface VentaDiariaPanel {
@@ -23,7 +33,10 @@ export interface ComprobantePanel {
   clienteNumeroDocumento: string;
   moneda: string;
   total: number;
-  estado: string;
+  estado: EstadoComprobante;
+  /** "Factura electrónica", "Nota de crédito electrónica"… */
+  tipoNombre?: string;
+  situacion?: SituacionComprobante | null;
 }
 export interface AlertaPanel {
   tipo: 'error' | 'advertencia';
@@ -52,6 +65,9 @@ export interface ReporteVentas {
   pendientes: number;
   rechazados: number;
   comprobantes: FilaReporteVentas[];
+  /** Ventas netas en dólares del período. */
+  totalDolares?: number;
+  anulados?: number;
 }
 export interface FilaReporteVentas {
   fecha: string;
@@ -61,6 +77,13 @@ export interface FilaReporteVentas {
   documentoCliente: string;
   moneda: string;
   total: number;
-  estado: string;
+  estado: EstadoComprobante;
   mensajeSunat: string;
+  idPublico?: string;
+  tipoNombre?: string;
+  estadoNombre?: string;
+  /** Importe que suma a las ventas: negativo en la nota de crédito; 0 si no fue aceptado. */
+  importeNeto?: number;
+  /** En una nota: el comprobante que modifica. */
+  documentoModificado?: string | null;
 }

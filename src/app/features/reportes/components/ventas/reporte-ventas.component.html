@@ -12,6 +12,24 @@
           [maxDays]="366"
         />
       </div>
+      <div class="ui-field">
+        <label class="ui-label" for="reporte-tipo">Tipo</label>
+        <select id="reporte-tipo" class="ui-select" formControlName="tipoDocumento">
+          <option value="">Todos</option>
+          @for (t of tipos; track t.codigo) {
+            <option [value]="t.codigo">{{ t.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="reporte-estado">Estado</label>
+        <select id="reporte-estado" class="ui-select" formControlName="estado">
+          <option value="">Todos</option>
+          @for (e of estados; track e.codigo) {
+            <option [value]="e.codigo">{{ e.nombre }}</option>
+          }
+        </select>
+      </div>
       <div class="ui-acciones basis-full sm:basis-auto">
         <button class="ui-btn ui-btn-primary" type="submit" [disabled]="cargando()">
           <app-icon
@@ -59,10 +77,16 @@
     <div class="ui-alert is-err">{{ mensaje }}</div>
   }
   @if (reporte(); as datos) {
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Ventas aceptadas</span>
+        <span class="text-sm text-muted">Ventas netas</span>
         <div class="ui-kpi-value">S/ {{ datos.totalAceptado | number: '1.2-2' }}</div>
+        <span class="text-xs text-dim">
+          Aceptadas; las notas de crédito restan
+          @if (datos.totalDolares) {
+            · US$ {{ datos.totalDolares | number: '1.2-2' }}
+          }
+        </span>
       </article>
       <article class="ui-card ui-kpi">
         <span class="text-sm text-muted">Emitidos</span>
@@ -76,6 +100,10 @@
         <span class="text-sm text-muted">Rechazados</span>
         <div class="ui-kpi-value">{{ datos.rechazados }}</div>
       </article>
+      <article class="ui-card ui-kpi">
+        <span class="text-sm text-muted">Anulados</span>
+        <div class="ui-kpi-value">{{ datos.anulados ?? 0 }}</div>
+      </article>
     </div>
     <section class="ui-card">
       <div class="ui-table-wrap ui-scroll">
@@ -83,29 +111,49 @@
           <thead>
             <tr>
               <th>Fecha</th>
+              <th>Tipo</th>
               <th>Comprobante</th>
               <th>Cliente</th>
               <th>Estado</th>
               <th class="is-num">Total</th>
+              <th class="is-num">Importe neto</th>
             </tr>
           </thead>
           <tbody>
-            @for (fila of datos.comprobantes; track fila.serieNumero) {
+            @for (fila of datos.comprobantes; track fila.tipoDocumento + fila.serieNumero) {
               <tr>
-                <td>{{ fila.fecha }}</td>
-                <td class="font-mono">{{ fila.serieNumero }}</td>
+                <td class="whitespace-nowrap">{{ fila.fecha }}</td>
+                <td>{{ fila.tipoNombre ?? fila.tipoDocumento }}</td>
+                <td class="whitespace-nowrap">
+                  <a
+                    class="ui-link font-mono"
+                    [routerLink]="rutas[fila.tipoDocumento]"
+                    [queryParams]="{ buscar: fila.serieNumero }"
+                    >{{ fila.serieNumero }}</a
+                  >
+                  @if (fila.documentoModificado) {
+                    <div class="text-xs text-dim">Modifica {{ fila.documentoModificado }}</div>
+                  }
+                </td>
                 <td>
                   {{ fila.cliente }}
                   <div class="text-xs text-dim">{{ fila.documentoCliente }}</div>
                 </td>
                 <td>
-                  <span class="ui-status">{{ fila.estado }}</span>
+                  <span
+                    [class]="'ui-status ' + vistaEstado(fila.estado).clase"
+                    [title]="fila.mensajeSunat ?? ''"
+                    >{{ fila.estadoNombre ?? vistaEstado(fila.estado).texto }}</span
+                  >
                 </td>
                 <td class="is-num">{{ fila.moneda }} {{ fila.total | number: '1.2-2' }}</td>
+                <td class="is-num" [class.text-err]="(fila.importeNeto ?? 0) < 0">
+                  {{ fila.importeNeto ?? 0 | number: '1.2-2' }}
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="text-center text-muted">
+                <td colspan="7" class="text-center text-muted">
                   No hay comprobantes en este período.
                 </td>
               </tr>

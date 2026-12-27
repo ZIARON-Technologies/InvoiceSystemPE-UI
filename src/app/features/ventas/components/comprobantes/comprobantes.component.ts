@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
 import { Pagina, TIPO_DOCUMENTO_CORTO } from '../../../../core/models/cliente.model';
@@ -61,6 +61,7 @@ export class ComprobantesComponent implements OnInit {
 
   /** Tipo de comprobante de la lista (01 factura, 03 boleta), desde `data` de la ruta. */
   readonly tipoDocumento = input.required<string>();
+  private readonly ruta = inject(ActivatedRoute);
 
   protected readonly estados = FILTRO_ESTADOS;
   /** En las notas no se ofrece "con nota de crédito/débito": SUNAT no admite notas sobre notas. */
@@ -165,6 +166,10 @@ export class ComprobantesComponent implements OnInit {
 
   /** El tipo llega como input de la ruta: la primera consulta se hace cuando ya está asignado. */
   ngOnInit(): void {
+    // Filtros que llegan en la dirección (desde el panel o el reporte): `?estado=Rechazado`, `?buscar=F001-25`.
+    const consulta = this.ruta.snapshot.queryParamMap;
+    this.estado.set(consulta.get('estado') ?? '');
+    this.buscar.set(consulta.get('buscar') ?? '');
     this.recargar();
   }
 

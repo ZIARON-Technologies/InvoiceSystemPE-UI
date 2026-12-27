@@ -2,12 +2,14 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { RouterLink } from '@angular/router';
+import { vistaEstado } from '../../../../core/models/comprobante.model';
 import { ReporteVentas } from '../../../../core/models/panel.model';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
-import { PanelApi } from '../../../../core/services/api/panel.api';
+import { FiltrosReporte, PanelApi } from '../../../../core/services/api/panel.api';
 import { AlertService } from '../../../../core/services/ui/alert.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
-import { guardarArchivo } from '../../../../core/utils/archivos';
+import { guardarArchivo, guardarArchivoComo, marcaDeTiempo } from '../../../../core/utils/archivos';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { fechaCorta } from '../../../../core/utils/fechas';
 import { DateRangePickerComponent } from '../../../../shared/components/date-picker';
@@ -24,7 +26,7 @@ interface Rango {
  */
 @Component({
   selector: 'app-reporte-ventas',
-  imports: [DecimalPipe, ReactiveFormsModule, DateRangePickerComponent, IconComponent],
+  imports: [DecimalPipe, ReactiveFormsModule, RouterLink, DateRangePickerComponent, IconComponent],
   templateUrl: './reporte-ventas.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,7 +43,34 @@ export class ReporteVentasComponent {
   protected readonly hoy = fechaIso(new Date());
   protected readonly form = new FormGroup({
     rango: new FormControl<Rango>(rangoDelMes(), { validators: Validators.required }),
+    tipoDocumento: new FormControl('', { nonNullable: true }),
+    estado: new FormControl('', { nonNullable: true }),
   });
+  protected readonly tipos = [
+    { codigo: '01', nombre: 'Facturas' },
+    { codigo: '03', nombre: 'Boletas' },
+    { codigo: '07', nombre: 'Notas de crédito' },
+    { codigo: '08', nombre: 'Notas de débito' },
+  ];
+  protected readonly estados = [
+    { codigo: 'Aceptado', nombre: 'Aceptados' },
+    { codigo: 'PendienteEnvio', nombre: 'Pendientes de SUNAT' },
+    { codigo: 'Rechazado', nombre: 'Rechazados' },
+    { codigo: 'Anulado', nombre: 'Anulados' },
+  ];
+  protected readonly vistaEstado = vistaEstado;
+  /** Ruta del listado de cada tipo, para abrir el comprobante desde el reporte. */
+  protected readonly rutas: Record<string, string> = {
+    '01': '/ventas/comprobantes/facturas',
+    '03': '/ventas/comprobantes/boletas',
+    '07': '/ventas/comprobantes/notas-credito',
+    '08': '/ventas/comprobantes/notas-debito',
+  };
+
+  private filtros(): FiltrosReporte {
+    const { tipoDocumento, estado } = this.form.getRawValue();
+    return { tipoDocumento, estado };
+  }
 
   constructor() {
     this.consultar();
@@ -55,7 +84,7 @@ export class ReporteVentasComponent {
     }
     this.cargando.set(true);
     this.error.set(null);
-    this.api.obtenerVentas(rango.start, rango.end).subscribe({
+    this.api.obtenerVentas(rango.start, rango.end, this.filtros()).subscribe({
       next: (reporte) => {
         this.reporte.set(reporte);
         this.cargando.set(false);
@@ -73,14 +102,12 @@ export class ReporteVentasComponent {
       return;
     }
     this.exportando.set(true);
-    this.api.exportarVentas(rango.start, rango.end).subscribe({
+    this.api.exportarVentas(rango.start, rango.end, this.filtros()).subscribe({
       next: (respuesta) => {
-        const url = URL.createObjectURL(respuesta.body!);
-        const enlace = document.createElement('a');
-        enlace.href = url;
-        enlace.download = `registro-ventas-${rango.start}-${rango.end}.csv`;
-        enlace.click();
-        URL.revokeObjectURL(url);
+        guardarArchivoComo(
+          respuesta,
+          `Ventas_${rango.start}_al_${rango.end}_${marcaDeTiempo()}.csv`,
+        );
         this.exportando.set(false);
         this.alertas.success(undefined, 'Puedes abrir el archivo con Excel.', 'Reporte descargado');
       },

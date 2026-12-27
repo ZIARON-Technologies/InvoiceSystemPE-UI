@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { etiquetasSituacion, vistaEstado } from '../../../../core/models/comprobante.model';
 import { PanelEmpresa, ResumenEmpresaPanel } from '../../../../core/models/panel.model';
 import { PERMISOS } from '../../../../core/models/permisos';
 import { CertificadoApi } from '../../../../core/services/api/certificado.api';
@@ -35,6 +36,14 @@ export class DashboardComponent {
   private readonly capacidades = inject(CapacidadesPlanService);
 
   protected readonly permisos = PERMISOS;
+  protected readonly vistaEstado = vistaEstado;
+  protected readonly etiquetasSituacion = etiquetasSituacion;
+  protected readonly rutas: Record<string, string> = {
+    '01': '/ventas/comprobantes/facturas',
+    '03': '/ventas/comprobantes/boletas',
+    '07': '/ventas/comprobantes/notas-credito',
+    '08': '/ventas/comprobantes/notas-debito',
+  };
   protected readonly panel = signal<PanelEmpresa | null>(null);
   protected readonly multiempresa = signal<ResumenEmpresaPanel[]>([]);
   protected readonly error = signal<string | null>(null);
@@ -65,6 +74,12 @@ export class DashboardComponent {
   constructor() {
     this.revisarConfiguracion();
     this.cargar();
+  }
+
+  /** La API manda la ruta de la alerta con su filtro ("/ventas/comprobantes/notas-credito?estado=Rechazado"). */
+  protected rutaAlerta(ruta: string): { ruta: string; query: Record<string, string> } {
+    const [camino, consulta] = ruta.split('?');
+    return { ruta: camino, query: Object.fromEntries(new URLSearchParams(consulta ?? '')) };
   }
 
   protected puede(permiso: string): boolean {

@@ -350,13 +350,13 @@
         <span class="ui-label">Logo <span class="font-normal text-dim">(opcional)</span></span>
         <div class="flex flex-wrap items-center gap-3">
           <div
-            class="grid h-20 w-36 place-items-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2"
+            class="flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2 p-1.5"
           >
             @if (logoVista(); as url) {
               <img
                 [src]="url"
                 alt="Logo de la empresa"
-                class="max-h-full max-w-full object-contain"
+                class="h-full w-full object-contain"
               />
             } @else {
               <app-icon name="image" [size]="22" class="text-dim" />

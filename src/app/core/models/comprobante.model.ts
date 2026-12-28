@@ -159,6 +159,10 @@ export interface ItemDetalle {
   icbper: number;
   total: number;
   codigoProductoSunat: string | null;
+  /** Precio unitario con IGV antes del descuento. */
+  precioLista?: number;
+  /** Descuento del ítem con IGV: lo que el cliente dejó de pagar por la línea. */
+  descuentoConIgv?: number;
 }
 
 /** Qué se puede hacer con un comprobante emitido (lo decide la API con las reglas de SUNAT). */
@@ -340,6 +344,8 @@ export interface DatosItem {
   cantidad: number;
   precioUnitario: number;
   tipoAfectacionIgv: string;
+  /** Descuento del ítem en importe con IGV (lo que el cliente deja de pagar por la línea); 0 = sin descuento. */
+  descuentoMonto?: number;
 }
 
 /** Cliente al emitir: uno registrado (idPublico) o los datos escritos. Null = boleta sin cliente. */

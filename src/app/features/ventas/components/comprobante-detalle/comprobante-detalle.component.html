@@ -133,8 +133,17 @@
               }
             </td>
             <td class="text-right">{{ i.cantidad | number: '1.0-4' }}</td>
-            <td class="text-right max-sm:hidden">{{ i.precioUnitario | number: '1.2-2' }}</td>
-            <td class="text-right font-medium">{{ i.total | number: '1.2-2' }}</td>
+            <td class="text-right max-sm:hidden">
+              {{ i.precioLista ?? i.precioUnitario | number: '1.2-2' }}
+            </td>
+            <td class="text-right font-medium">
+              {{ i.total | number: '1.2-2' }}
+              @if (i.descuentoConIgv) {
+                <span class="block text-xs font-normal text-dim"
+                  >Desc. −{{ i.descuentoConIgv | number: '1.2-2' }}</span
+                >
+              }
+            </td>
           </tr>
         }
       </tbody>

@@ -735,12 +735,12 @@
 
       <!-- Encabezado de columnas (tablet y escritorio) -->
       <div
-        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
+        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
         aria-hidden="true"
       >
         <span>Descripción</span><span class="text-right">Cant.</span
-        ><span class="text-right">Precio</span><span>IGV</span> <span class="text-right">Total</span
-        ><span></span>
+        ><span class="text-right">Precio</span><span class="text-right">Desc.</span><span>IGV</span>
+        <span class="text-right">Total</span><span></span>
       </div>
 
       @if (productos().length) {
@@ -754,7 +754,7 @@
       }
       @for (item of items.controls; track item; let i = $index) {
         <div
-          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
+          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
           [formGroupName]="i"
         >
           <div class="ui-field col-span-2 md:col-span-1">
@@ -806,6 +806,26 @@
             }
           </div>
           <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-desc-monto-' + i"
+              >Descuento <span class="font-normal text-dim">(opcional)</span></label
+            >
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              placeholder="0.00"
+              title="Descuento de la línea, con IGV (lo que el cliente deja de pagar)"
+              formControlName="descuento"
+              [id]="'item-desc-monto-' + i"
+              [class.is-invalid]="errorDescuento(i)"
+              (focus)="seleccionar($event)"
+              (blur)="formatear(i, 'descuento')"
+            />
+            @if (errorDescuento(i); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
             <label class="ui-label md:sr-only" [for]="'item-igv-' + i">IGV</label>
             <select class="ui-select" formControlName="afectacion" [id]="'item-igv-' + i">
               @for (a of afectacionesItem(); track a.codigo) {
@@ -847,6 +867,12 @@
         <dl
           class="m-0 ml-auto grid w-full max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.88rem]"
         >
+          @if (totales().descuentos > 0) {
+            <dt class="text-dim">Descuentos</dt>
+            <dd class="m-0 text-right">
+              −{{ totales().descuentos | currency: 'PEN' : simbolo() }}
+            </dd>
+          }
           <dt class="text-dim">Subtotal</dt>
           <dd class="m-0 text-right">{{ totales().base | currency: 'PEN' : simbolo() }}</dd>
           <dt class="text-dim">IGV (18%)</dt>

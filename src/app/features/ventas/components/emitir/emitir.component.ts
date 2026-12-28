@@ -17,6 +17,7 @@ import {
   FormArray,
   FormBuilder,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -70,6 +71,41 @@ import { rucValido } from '../../../../core/utils/ruc';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ComprobanteDetalleComponent } from '../comprobante-detalle/comprobante-detalle.component';
+
+/** Afectaciones onerosas (se cobran): solo ellas admiten descuento; las gratuitas no. */
+const AFECTACIONES_CON_DESCUENTO = ['10', '20', '30', '40'];
+
+/** Importe de una fila del formulario: cantidad × precio menos el descuento (vista previa; la API calcula el final). */
+function importeItem(item?: { cantidad?: string; precio?: string; descuento?: string }): number {
+  const bruto = (leerNumero(item?.cantidad) ?? 0) * (leerNumero(item?.precio) ?? 0);
+  return Math.max(0, bruto - (leerNumero(item?.descuento) ?? 0));
+}
+
+/**
+ * Validador de la fila: el descuento (importe con IGV) es un número, menor que cantidad × precio, y no va en
+ * operaciones gratuitas. Vacío o cero = sin descuento. La API aplica la misma regla.
+ */
+function descuentoItem(grupo: AbstractControl): ValidationErrors | null {
+  const v = grupo.value as {
+    cantidad?: string;
+    precio?: string;
+    descuento?: string;
+    afectacion?: string;
+  };
+  const descuento = leerNumero(v.descuento);
+  if (descuento === null) {
+    return { descuento: 'Escribe un número.' };
+  }
+  if (descuento === 0) {
+    return null;
+  }
+  if (!AFECTACIONES_CON_DESCUENTO.includes(v.afectacion ?? '')) {
+    return { descuento: 'Las operaciones gratuitas no llevan descuento.' };
+  }
+  const importe =
+    Math.round((leerNumero(v.cantidad) ?? 0) * (leerNumero(v.precio) ?? 0) * 100) / 100;
+  return descuento < importe ? null : { descuento: 'Debe ser menor que el importe del ítem.' };
+}
 
 /** Tasa del IGV para la vista previa del total. El total definitivo lo calcula la API. */
 const TASA_IGV = 0.18;
@@ -303,14 +339,18 @@ export class EmitirComponent {
     let total = 0;
     let gravado = 0;
     for (const item of this.valores().items ?? []) {
-      const linea = (leerNumero(item?.cantidad) ?? 0) * (leerNumero(item?.precio) ?? 0);
+      const linea = importeItem(item);
       total += linea;
       if (item?.afectacion === '10') {
         gravado += linea;
       }
     }
     const igv = gravado - gravado / (1 + TASA_IGV);
-    return { total, igv, base: total - igv };
+    const descuentos = (this.valores().items ?? []).reduce(
+      (suma, item) => suma + (leerNumero(item?.descuento) ?? 0),
+      0,
+    );
+    return { total, igv, base: total - igv, descuentos };
   });
   protected readonly simbolo = computed(() => (this.valores().moneda === 'USD' ? 'US$ ' : 'S/ '));
   protected readonly alCredito = computed(() => this.valores().formaPago === 'Credito');
@@ -791,11 +831,15 @@ export class EmitirComponent {
     });
   }
 
-  /** Al salir de cantidad o precio, el número queda con dos decimales ("20" → "20.00"). */
-  protected formatear(indice: number, campo: 'cantidad' | 'precio'): void {
+  /**
+   * Al salir de cantidad, precio o descuento, el número queda con dos decimales ("20" → "20.00"). Un descuento en
+   * cero queda vacío (sin descuento).
+   */
+  protected formatear(indice: number, campo: 'cantidad' | 'precio' | 'descuento'): void {
     const control = this.items.at(indice)?.get(campo);
-    if (control && leerNumero(control.value) !== null) {
-      control.setValue(formatearNumero(control.value));
+    const numero = control ? leerNumero(control.value) : null;
+    if (control && numero !== null) {
+      control.setValue(campo === 'descuento' && numero === 0 ? '' : formatearNumero(control.value));
     }
   }
 
@@ -850,9 +894,23 @@ export class EmitirComponent {
     });
   }
 
+  /** Lo que se cobra por la línea: cantidad × precio menos el descuento. */
   protected totalLinea(indice: number): number {
-    const v = this.items.at(indice).getRawValue() as { cantidad: string; precio: string };
-    return (leerNumero(v.cantidad) ?? 0) * (leerNumero(v.precio) ?? 0);
+    return importeItem(this.items.at(indice).getRawValue());
+  }
+
+  /** Error del descuento del ítem (validación del grupo o de la API), con las mismas reglas que los demás campos. */
+  protected errorDescuento(indice: number): string | null {
+    const grupo = this.items.at(indice);
+    const control = grupo.get('descuento')!;
+    if (!this.enviado() && !control.dirty) {
+      return null;
+    }
+    return (
+      (control.errors?.['api'] as string | undefined) ??
+      (grupo.errors?.['descuento'] as string | undefined) ??
+      null
+    );
   }
 
   /** Una fila tiene datos si tiene descripción o una cantidad o un precio distintos de cero. */
@@ -1334,6 +1392,7 @@ export class EmitirComponent {
       descripcion: string;
       cantidad: string;
       precio: string;
+      descuento: string;
       afectacion: string;
     }[];
     return {
@@ -1364,6 +1423,7 @@ export class EmitirComponent {
         cantidad: leerNumero(i.cantidad) ?? 0,
         precioUnitario: leerNumero(i.precio) ?? 0,
         tipoAfectacionIgv: i.afectacion,
+        descuentoMonto: leerNumero(i.descuento) ?? 0,
       })),
       claveIdempotencia: this.clave,
       ...this.datosOperacion(),
@@ -1426,13 +1486,17 @@ export class EmitirComponent {
     this.items.clear();
     for (const item of origen.items)
       this.items.push(
-        this.fb.nonNullable.group({
-          codigo: [item.codigo ?? ''],
-          descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
-          cantidad: [formatearNumero(item.cantidad), mayorACero],
-          precio: [formatearNumero(item.precioUnitario), mayorACero],
-          afectacion: [item.tipoAfectacionIgv],
-        }),
+        this.fb.nonNullable.group(
+          {
+            codigo: [item.codigo ?? ''],
+            descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
+            cantidad: [formatearNumero(item.cantidad), mayorACero],
+            precio: [formatearNumero(item.precioUnitario), mayorACero],
+            descuento: [''],
+            afectacion: [item.tipoAfectacionIgv],
+          },
+          { validators: descuentoItem },
+        ),
       );
     this.elegirSerie();
   }
@@ -1471,10 +1535,12 @@ export class EmitirComponent {
     if (item) {
       const grupo = this.items.at(Number(item[1]));
       const nombre = (
-        { descripcion: 'descripcion', cantidad: 'cantidad', precioUnitario: 'precio' } as Record<
-          string,
-          string
-        >
+        {
+          descripcion: 'descripcion',
+          cantidad: 'cantidad',
+          precioUnitario: 'precio',
+          descuentoMonto: 'descuento',
+        } as Record<string, string>
       )[item[2]];
       return grupo && nombre ? grupo.get(nombre) : null;
     }
@@ -1516,11 +1582,16 @@ export class EmitirComponent {
 
   /** Fila nueva: cantidad y precio en 0.00 (si se queda así y sin descripción, no se envía). */
   private nuevoItem(afectacion = '10') {
-    return this.fb.nonNullable.group({
-      descripcion: ['', [Validators.required, Validators.maxLength(500)]],
-      cantidad: ['0.00', mayorACero],
-      precio: ['0.00', mayorACero],
-      afectacion: [afectacion],
-    });
+    return this.fb.nonNullable.group(
+      {
+        descripcion: ['', [Validators.required, Validators.maxLength(500)]],
+        cantidad: ['0.00', mayorACero],
+        precio: ['0.00', mayorACero],
+        /** Descuento en importe con IGV (lo que el cliente deja de pagar por la línea); vacío = sin descuento. */
+        descuento: [''],
+        afectacion: [afectacion],
+      },
+      { validators: descuentoItem },
+    );
   }
 }

@@ -195,6 +195,32 @@
     </p>
   }
 
+  <!-- Por qué no se ofrece la baja o las notas, saldo para notas de crédito y plazo de la baja -->
+  @if (avisosAcciones().length > 0 || saldoParcial() !== null || plazoBaja()) {
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[0.84rem] text-muted">
+      @for (aviso of avisosAcciones(); track aviso) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span>{{ aviso }}</span>
+        </li>
+      }
+      @if (saldoParcial(); as saldo) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
+            >Saldo para notas de crédito: {{ saldo | currency: c.moneda : simbolo() }}</span
+          >
+        </li>
+      }
+      @if (plazoBaja(); as plazo) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
+            >Puedes darlo de baja hasta el {{ plazo }}; después, se anula con una nota de
+            crédito.</span
+          >
+        </li>
+      }
+    </ul>
+  }
+
   <!-- Acciones -->
   <div class="flex flex-wrap gap-2">
     @if (puedeReenviar()) {
@@ -217,13 +243,15 @@
         <app-icon name="ban" [size]="16" />Solicitar anulación
       </button>
     }
-    @if (puedeEmitirNota()) {
+    @if (puedeEmitirNotaCredito()) {
       <a
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/ventas/emitir"
         [queryParams]="{ origen: c.idPublico, tipo: '07' }"
         ><app-icon name="file-minus-2" [size]="16" />Nota de crédito</a
       >
+    }
+    @if (puedeEmitirNotaDebito()) {
       <a
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/ventas/emitir"

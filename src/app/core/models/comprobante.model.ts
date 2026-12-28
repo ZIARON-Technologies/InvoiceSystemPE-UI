@@ -161,9 +161,26 @@ export interface ItemDetalle {
   codigoProductoSunat: string | null;
 }
 
+/** Qué se puede hacer con un comprobante emitido (lo decide la API con las reglas de SUNAT). */
+export interface AccionesComprobante {
+  puedeAnular: boolean;
+  /** Por qué no se puede dar de baja (plazo vencido, notas vigentes…). */
+  motivoNoAnular: string | null;
+  /** Último día para pedir la baja (yyyy-MM-dd). */
+  anularHasta: string | null;
+  puedeEmitirNotaCredito: boolean;
+  puedeEmitirNotaDebito: boolean;
+  /** Por qué no admite notas (anulado con una nota de crédito total). */
+  motivoNoNotas: string | null;
+  /** Importe que aún puede cubrir una nota de crédito. */
+  saldoNotaCredito: number;
+}
+
 export interface ComprobanteDetalle {
   /** Anulación pedida, notas que lo modifican y, en una nota, el comprobante que modifica. */
   situacion?: SituacionComprobante | null;
+  /** Acciones permitidas; si falta (respuesta antigua), se ocultan. */
+  acciones?: AccionesComprobante | null;
   idPublico: string;
   tipoDocumento: string;
   serie: string;

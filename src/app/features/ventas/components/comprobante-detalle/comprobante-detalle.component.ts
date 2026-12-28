@@ -83,23 +83,48 @@ export class ComprobanteDetalleComponent {
   protected readonly anulacionEnProceso = computed(
     () => this.comprobante().situacion?.anulacion === 'EnProceso',
   );
-  protected readonly puedeAnular = computed(
-    () =>
-      !this.anulacionEnProceso() &&
-      ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
-      this.auth.tienePermiso(PERMISOS.comprobantesAnular),
-  );
   /**
-   * Notas de crédito o débito solo sobre una factura o boleta aceptada: SUNAT no admite una nota sobre otra nota
-   * (para corregir una nota se anula y se emite otra).
+   * La API decide qué se puede hacer: baja dentro de los 7 días y sin notas vigentes; notas solo sobre una factura o
+   * boleta aceptada que no esté anulada con una nota de crédito total, y la de crédito hasta su saldo.
    */
-  protected readonly puedeEmitirNota = computed(
+  protected readonly acciones = computed(() => this.comprobante().acciones ?? null);
+  protected readonly puedeAnular = computed(
+    () => !!this.acciones()?.puedeAnular && this.auth.tienePermiso(PERMISOS.comprobantesAnular),
+  );
+  protected readonly puedeEmitirNotaCredito = computed(
     () =>
-      ['01', '03'].includes(this.comprobante().tipoDocumento) &&
-      !this.anulacionEnProceso() &&
-      ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
+      !!this.acciones()?.puedeEmitirNotaCredito &&
       this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
   );
+  protected readonly puedeEmitirNotaDebito = computed(
+    () =>
+      !!this.acciones()?.puedeEmitirNotaDebito &&
+      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+  );
+  /** Avisos de por qué no se ofrece la baja o las notas (sin repetir el mismo texto). */
+  protected readonly avisosAcciones = computed(() => {
+    const acciones = this.acciones();
+    const avisos = [acciones?.motivoNoNotas, acciones?.motivoNoAnular].filter(
+      (texto): texto is string => !!texto,
+    );
+    return [...new Set(avisos)];
+  });
+  /** Saldo para notas de crédito, solo si ya tiene alguna (si no, el saldo es el total y no hace falta decirlo). */
+  protected readonly saldoParcial = computed(() => {
+    const acciones = this.acciones();
+    return acciones?.puedeEmitirNotaCredito && acciones.saldoNotaCredito < this.comprobante().total
+      ? acciones.saldoNotaCredito
+      : null;
+  });
+  /** Último día para la baja (dd/MM/yyyy), sin pasar por zonas horarias: llega como yyyy-MM-dd. */
+  protected readonly plazoBaja = computed(() => {
+    const hasta = this.puedeAnular() ? this.acciones()?.anularHasta : null;
+    if (!hasta) {
+      return null;
+    }
+    const [anio, mes, dia] = hasta.split('-');
+    return `${dia}/${mes}/${anio}`;
+  });
   /** Solo lo aceptado por SUNAT se envía al cliente. */
   protected readonly puedeEnviarCorreo = computed(
     () =>

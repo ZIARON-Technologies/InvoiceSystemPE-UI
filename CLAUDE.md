@@ -1,7 +1,7 @@
 # InvoiceSystemPE-UI — contexto para trabajar
 
 Frontend Angular de facturación electrónica SUNAT. Backend: repo `InvoiceSystemPE-API`.
-Plan: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`. Proyecto descrito en `README.md`;
+Plan: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md`. Proyecto descrito en `README.md`;
 diseño (paleta, tokens, layout, clases) en `docs/DISENO.md`.
 
 La organización de carpetas y los patrones vienen de `LiquidacionPeajesNewFrontend` (core / features /

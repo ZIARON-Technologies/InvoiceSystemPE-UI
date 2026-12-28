@@ -4,7 +4,7 @@ Frontend en Angular del sistema de **facturación electrónica SUNAT (Perú)**: 
 emitir facturas, boletas y notas, consultar su estado en SUNAT y administrar clientes, productos, series y
 usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 
-> Plan del producto y cronograma: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> Plan del producto y cronograma: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md`.
 
 ## Estado
 

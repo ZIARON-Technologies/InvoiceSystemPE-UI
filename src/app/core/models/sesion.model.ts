@@ -5,13 +5,17 @@ export interface Empresa {
   idPublico: string;
   ruc: string;
   razonSocial: string;
-  /** Nombre del perfil del usuario en la empresa (Administrador, Emisor, Solo lectura u otro). */
+  /** Nombre del perfil del usuario en la empresa (Administrador, Vendedor, Supervisor, Contador, Solo lectura u otro). */
   perfil: string;
 }
 
 /** Empresa activa de la sesión: además, los permisos que le da su perfil. */
 export interface EmpresaSesion extends Empresa {
   permisos: string[];
+  /** Es el propietario de la cuenta: el único que ve y paga el plan. */
+  esPropietario?: boolean;
+  /** La configuración inicial está completa (serie activa, certificado y usuario SOL). */
+  configuracionCompleta?: boolean;
 }
 
 export interface Usuario {

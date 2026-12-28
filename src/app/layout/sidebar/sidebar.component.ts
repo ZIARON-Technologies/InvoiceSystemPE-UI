@@ -58,11 +58,12 @@ export class SidebarComponent {
     const permisos = this.auth.permisos();
     // Los permisos de plataforma no dependen de la empresa: se consultan aparte.
     const plataforma = this.plataforma.permisos();
-    return menuPermitido(
-      MENU,
-      (p) => permisos.has(p) || plataforma.has(p),
-      this.capacidadesPlan.permiteApi(),
-    );
+    const empresa = this.auth.empresa();
+    return menuPermitido(MENU, (p) => permisos.has(p) || plataforma.has(p), {
+      permiteApi: this.capacidadesPlan.permiteApi(),
+      esPropietario: !!empresa?.esPropietario,
+      configuracionCompleta: !!empresa?.configuracionCompleta,
+    });
   });
   protected readonly menu = computed<MenuItem[]>(() =>
     filtrarMenu(this.permitido(), this.filtro()),

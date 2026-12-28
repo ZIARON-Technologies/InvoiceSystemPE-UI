@@ -20,7 +20,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import {
@@ -49,7 +49,7 @@ import {
   esExportacion,
   mensajeResultado,
 } from '../../../../core/models/comprobante.model';
-import { PERMISOS } from '../../../../core/models/permisos';
+import { MOTIVOS_NC_ANULACION, PERMISOS } from '../../../../core/models/permisos';
 import { Producto } from '../../../../core/models/producto.model';
 import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
@@ -204,6 +204,7 @@ export class EmitirComponent {
   private readonly cambios = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
   private readonly botonEmitirOtro = viewChild<ElementRef<HTMLButtonElement>>('emitirOtro');
 
@@ -486,7 +487,19 @@ export class EmitirComponent {
     this.cargarSeries();
     const origen = this.route.snapshot.queryParamMap.get('origen');
     const tipoNota = this.route.snapshot.queryParamMap.get('tipo');
-    if (origen && (tipoNota === '07' || tipoNota === '08')) {
+    const esNota = !!origen && (tipoNota === '07' || tipoNota === '08');
+    // Facturas y boletas, y notas, tienen permisos distintos: sin el que corresponde no se abre el formulario.
+    if (!this.auth.tienePermiso(esNota ? PERMISOS.notasEmitir : PERMISOS.comprobantesEmitir)) {
+      this.toast.mostrar(
+        esNota
+          ? 'Tu perfil no puede emitir notas de crédito ni de débito.'
+          : 'Tu perfil solo emite notas: ábrelas desde el detalle de una factura o boleta.',
+        'err',
+      );
+      void this.router.navigate(['/ventas/comprobantes/facturas']);
+      return;
+    }
+    if (esNota) {
       this.api.obtener(origen).subscribe({
         next: (c) => this.cargarNota(c, tipoNota as TipoComprobante),
         error: () => this.toast.mostrar('No pudimos cargar el comprobante origen.', 'err'),
@@ -1472,7 +1485,13 @@ export class EmitirComponent {
     this.form.controls.motivoNotaCodigo.setValidators(Validators.required);
     this.form.controls.motivoNotaCodigo.updateValueAndValidity({ emitEvent: false });
     this.catalogosApi.obtener(tipo === '07' ? '09' : '10').subscribe({
-      next: (catalogo) => this.motivosNota.set(catalogo.items),
+      // Los motivos que anulan la venta completa (01, 02 y 06) también piden el permiso de anular.
+      next: (catalogo) =>
+        this.motivosNota.set(
+          tipo === '07' && !this.auth.tienePermiso(PERMISOS.comprobantesAnular)
+            ? catalogo.items.filter((m) => !MOTIVOS_NC_ANULACION.includes(m.codigo))
+            : catalogo.items,
+        ),
       error: () => this.errores.set(['No pudimos cargar los motivos SUNAT de la nota.']),
     });
     this.form.patchValue({

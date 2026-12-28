@@ -94,7 +94,7 @@ export class UsuariosComponent {
   }
 
   protected abrirNuevo(): void {
-    const emisor = this.perfiles().find((p) => p.nombre === 'Emisor') ?? this.perfiles()[0];
+    const emisor = this.perfiles().find((p) => p.nombre === 'Vendedor') ?? this.perfiles()[0];
     this.nuevo.reset({
       correo: '',
       perfilIdPublico: emisor?.idPublico ?? '',
@@ -141,7 +141,7 @@ export class UsuariosComponent {
         apellidoMaterno: textoONull(v.apellidoMaterno),
       })
       .subscribe({
-        next: ({ usuario, claveTemporal }) => {
+        next: ({ usuario, claveTemporal, invitacionEnviada }) => {
           this.guardandoNuevo.set(false);
           this.agregando.set(false);
           this.usuarios.update((lista) =>
@@ -149,6 +149,11 @@ export class UsuariosComponent {
           );
           if (claveTemporal) {
             this.claveTemporal.set({ correo: usuario.correo, clave: claveTemporal });
+          } else if (invitacionEnviada) {
+            this.toast.mostrar(
+              `Listo: enviamos a ${usuario.correo} una invitación para que cree su contraseña. Si el enlace vence, puede usar «¿Olvidaste tu contraseña?».`,
+              'ok',
+            );
           } else {
             this.toast.mostrar(`Listo: ${usuario.nombres} ya tiene acceso a la empresa.`, 'ok');
           }

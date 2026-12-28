@@ -77,7 +77,7 @@ export class ComprobanteDetalleComponent {
   protected readonly puedeReenviar = computed(
     () =>
       ['ErrorEnvio', 'PendienteEnvio'].includes(this.comprobante().estado) &&
-      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+      this.puedeEmitirEsteTipo(),
   );
   /** Anulación pedida y sin respuesta final de SUNAT: no se ofrece anular otra vez ni emitir notas. */
   protected readonly anulacionEnProceso = computed(
@@ -92,14 +92,10 @@ export class ComprobanteDetalleComponent {
     () => !!this.acciones()?.puedeAnular && this.auth.tienePermiso(PERMISOS.comprobantesAnular),
   );
   protected readonly puedeEmitirNotaCredito = computed(
-    () =>
-      !!this.acciones()?.puedeEmitirNotaCredito &&
-      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+    () => !!this.acciones()?.puedeEmitirNotaCredito && this.auth.tienePermiso(PERMISOS.notasEmitir),
   );
   protected readonly puedeEmitirNotaDebito = computed(
-    () =>
-      !!this.acciones()?.puedeEmitirNotaDebito &&
-      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+    () => !!this.acciones()?.puedeEmitirNotaDebito && this.auth.tienePermiso(PERMISOS.notasEmitir),
   );
   /** Avisos de por qué no se ofrece la baja o las notas (sin repetir el mismo texto). */
   protected readonly avisosAcciones = computed(() => {
@@ -129,8 +125,16 @@ export class ComprobanteDetalleComponent {
   protected readonly puedeEnviarCorreo = computed(
     () =>
       ['Aceptado', 'AceptadoConObservaciones'].includes(this.comprobante().estado) &&
-      this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+      this.puedeEmitirEsteTipo(),
   );
+  /** Reenviar o enviar por correo pide el permiso de emitir ese tipo: facturas y boletas, o notas. */
+  private puedeEmitirEsteTipo(): boolean {
+    return this.auth.tienePermiso(
+      ['07', '08'].includes(this.comprobante().tipoDocumento)
+        ? PERMISOS.notasEmitir
+        : PERMISOS.comprobantesEmitir,
+    );
+  }
   protected readonly simbolo = computed(() =>
     this.comprobante().moneda === 'USD' ? 'US$ ' : 'S/ ',
   );

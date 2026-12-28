@@ -22,6 +22,12 @@ export interface MenuItem {
   permiso?: string;
   /** La opción solo se muestra si el plan vigente permite integrar por API pública. */
   requiereApi?: boolean;
+  /** Permisos alternativos: basta tener `permiso` o alguno de estos. */
+  permisosAlternativos?: string[];
+  /** Solo para el propietario de la cuenta (p. ej. el plan). */
+  soloPropietario?: boolean;
+  /** Se oculta cuando la configuración inicial de la empresa ya está completa. */
+  ocultarConfigurada?: boolean;
 }
 
 /** Elemento del breadcrumb. Sin `route` se muestra como texto. */

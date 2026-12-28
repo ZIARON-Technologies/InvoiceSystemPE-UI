@@ -13,7 +13,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 
 /**
  * Perfiles de la cuenta y sus permisos, agrupados por módulo del menú. Cada cuenta nace con
- * Administrador (todo, no se edita), Emisor y Solo lectura; se pueden editar o crear otros ("Caja",
+ * Administrador (todo, no se edita), Vendedor, Supervisor, Contador y Solo lectura; se pueden editar o crear otros ("Caja",
  * "Contador"…). Un perfil en uso no se puede eliminar.
  */
 @Component({

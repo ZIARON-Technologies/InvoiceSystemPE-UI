@@ -59,8 +59,7 @@ export class GuiaRemisionDetalleComponent {
   );
   protected readonly vista = computed(() => vistaEstadoGuia(this.guia().estado));
   protected readonly puedeEnviar = computed(
-    () =>
-      puedeEnviarGuia(this.guia().estado) && this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+    () => puedeEnviarGuia(this.guia().estado) && this.auth.tienePermiso(PERMISOS.guiasEmitir),
   );
   /** Ya tiene ticket: el botón consulta la respuesta en lugar de volver a enviar. */
   protected readonly esperandoSunat = computed(() =>

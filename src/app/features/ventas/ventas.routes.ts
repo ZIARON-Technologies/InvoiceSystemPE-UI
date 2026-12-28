@@ -10,13 +10,13 @@ const lista = () =>
 export const ventasRoutes: Routes = [
   {
     path: 'emitir',
-    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir)],
+    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir, PERMISOS.notasEmitir)],
     loadComponent: () =>
       import('./components/emitir/emitir.component').then((m) => m.EmitirComponent),
   },
   {
     path: 'emitir-guia',
-    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir)],
+    canActivate: [permisoGuard(PERMISOS.guiasEmitir)],
     loadComponent: () =>
       import('./components/guia-remision-nueva/guia-remision-nueva.component').then(
         (m) => m.GuiaRemisionNuevaComponent,
@@ -24,7 +24,7 @@ export const ventasRoutes: Routes = [
   },
   {
     path: 'guias',
-    canActivate: [permisoGuard(PERMISOS.comprobantesVer)],
+    canActivate: [permisoGuard(PERMISOS.guiasVer)],
     loadComponent: () =>
       import('./components/guias-remision/guias-remision.component').then(
         (m) => m.GuiasRemisionComponent,

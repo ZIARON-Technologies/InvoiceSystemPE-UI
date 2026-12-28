@@ -125,7 +125,7 @@ export const routes: Routes = [
           },
           {
             path: 'certificado',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            canActivate: [permisoGuard(PERMISOS.empresaCredenciales)],
             loadComponent: () =>
               import('./features/empresas/components/certificado/certificado.component').then(
                 (m) => m.CertificadoComponent,
@@ -141,7 +141,7 @@ export const routes: Routes = [
           },
           {
             path: 'api-keys',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar), apiPublicaGuard],
+            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar), apiPublicaGuard],
             loadComponent: () =>
               import('./features/integraciones/components/api-keys/api-keys.component').then(
                 (m) => m.ApiKeysComponent,
@@ -149,7 +149,7 @@ export const routes: Routes = [
           },
           {
             path: 'webhooks',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar)],
             loadComponent: () =>
               import('./features/integraciones/components/webhooks/webhooks.component').then(
                 (m) => m.WebhooksComponent,

@@ -75,10 +75,12 @@ export const cambioClaveGuard: CanActivateFn = () => {
  * Pantalla que exige un permiso en la empresa activa (`data: { permiso }` no hace falta: se pasa aquí).
  * Sin el permiso vuelve al inicio con un aviso. La API vuelve a comprobarlo en cada llamada.
  */
+/** Exige al menos uno de los permisos indicados en la empresa activa. */
 export const permisoGuard =
-  (permiso: string): CanActivateFn =>
+  (...permisos: string[]): CanActivateFn =>
   () => {
-    if (inject(AuthService).tienePermiso(permiso)) {
+    const auth = inject(AuthService);
+    if (permisos.some((permiso) => auth.tienePermiso(permiso))) {
       return true;
     }
     inject(ToastService).mostrar(

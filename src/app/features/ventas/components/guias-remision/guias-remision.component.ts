@@ -51,9 +51,7 @@ export class GuiasRemisionComponent {
   protected readonly estados = FILTRO_ESTADOS_GUIA;
   protected readonly vistaEstado = vistaEstadoGuia;
   protected readonly numero = numeroGuia;
-  protected readonly puedeEmitir = computed(() =>
-    this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
-  );
+  protected readonly puedeEmitir = computed(() => this.auth.tienePermiso(PERMISOS.guiasEmitir));
 
   protected readonly buscar = signal('');
   protected readonly tipo = signal<TipoGuiaRemision | ''>('');

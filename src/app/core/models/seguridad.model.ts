@@ -66,4 +66,6 @@ export interface DatosNuevoAcceso {
 export interface UsuarioAgregado {
   usuario: UsuarioEmpresa;
   claveTemporal: string | null;
+  /** Se le envió una invitación por correo para crear su contraseña (no hay contraseña temporal). */
+  invitacionEnviada?: boolean;
 }

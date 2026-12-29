@@ -9,6 +9,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 
 import { AuthApi } from '../../../../core/services/auth/auth.api';
 import { RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
@@ -40,6 +41,12 @@ export class RecoveryComponent {
   private readonly api = inject(AuthApi);
   private readonly fb = inject(FormBuilder);
   private readonly confirm = inject(ConfirmService);
+
+  /** Si no hay envío de correos se avisa que el enlace o código no llegará (si la consulta falla, no se avisa). */
+  protected readonly correoActivo = toSignal(
+    this.api.correoActivo().pipe(catchError(() => of(true))),
+    { initialValue: true },
+  );
 
   protected readonly rutas = RUTAS_AUTH;
   protected readonly reglas = REGLAS_CLAVE;

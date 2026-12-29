@@ -12,6 +12,7 @@ export const API = {
     empresa: `${base}auth/empresa`,
     cambiarClave: `${base}auth/cambiar-clave`,
     recuperarClave: `${base}auth/recuperar-clave`,
+    correoActivo: `${base}auth/correo-activo`,
     reenviarConfirmacion: `${base}auth/reenviar-confirmacion`,
     confirmarCorreo: `${base}auth/confirmar-correo`,
     restablecerClave: `${base}auth/restablecer-clave`,

@@ -20,6 +20,11 @@ import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
 export class AuthApi {
   private readonly http = inject(HttpClient);
 
+  /** Indica si el sistema envía correos (dato general: no depende del correo que se consulte). */
+  correoActivo(): Observable<boolean> {
+    return this.http.get<boolean>(API.auth.correoActivo);
+  }
+
   /** Registra una cuenta sin crear una sesión automática. */
   registrar(datos: DatosRegistro): Observable<ApiResponse<null>> {
     return this.http.post<ApiResponse<null>>(API.auth.registro, datos, {

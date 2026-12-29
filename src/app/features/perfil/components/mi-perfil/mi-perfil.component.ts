@@ -208,6 +208,7 @@ export class MiPerfilComponent {
         this.cambiando.set(false);
         this.enviadoClave.set(false);
         this.clave.reset();
+        this.auth.ocultarRecordatorioClave();
         this.toast.mostrar(
           'Cambiaste tu contraseña. Cerramos tu sesión en los demás equipos.',
           'ok',

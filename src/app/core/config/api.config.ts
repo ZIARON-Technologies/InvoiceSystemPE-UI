@@ -16,6 +16,7 @@ export const API = {
     reenviarConfirmacion: `${base}auth/reenviar-confirmacion`,
     confirmarCorreo: `${base}auth/confirmar-correo`,
     restablecerClave: `${base}auth/restablecer-clave`,
+    abrirEnlaceRecuperacion: `${base}auth/restablecer-clave/abrir`,
     segundoFactor: `${base}auth/segundo-factor`,
     recuperarClaveCodigo: `${base}auth/recuperar-clave/codigo`,
     restablecerClaveCodigo: `${base}auth/restablecer-clave/codigo`,

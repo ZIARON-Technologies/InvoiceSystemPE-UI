@@ -8,6 +8,7 @@ import {
   Credenciales,
   DatosRegistro,
   DesafioSegundoFactor,
+  EnlaceRecuperacionAbierto,
   Sesion,
 } from '../../models/sesion.model';
 import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
@@ -106,6 +107,11 @@ export class AuthApi {
   }
 
   /** Guarda una contraseña nueva usando el token de recuperación de un solo uso. */
+  /** Abre el enlace del correo: ese enlace deja de servir y se recibe un token solo para este formulario. */
+  abrirEnlaceRecuperacion(token: string): Observable<EnlaceRecuperacionAbierto> {
+    return this.http.post<EnlaceRecuperacionAbierto>(API.auth.abrirEnlaceRecuperacion, { token });
+  }
+
   restablecerClave(token: string, claveNueva: string): Observable<void> {
     return this.http
       .post(API.auth.restablecerClave, { token, claveNueva })

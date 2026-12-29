@@ -27,6 +27,14 @@ export interface Usuario {
   correoConfirmado: boolean;
   /** Entró con una contraseña temporal: debe cambiarla antes de seguir. */
   debeCambiarClave: boolean;
+  /** Su contraseña ya cumplió el plazo configurado: se le recomienda cambiarla, sin obligarlo. */
+  recomendarCambioClave?: boolean;
+}
+
+/** Enlace de recuperación abierto: token del formulario (solo en memoria) y su vencimiento. */
+export interface EnlaceRecuperacionAbierto {
+  token: string;
+  expira: string;
 }
 
 export interface Credenciales {

@@ -108,6 +108,10 @@ export class AuthService {
   readonly permisos = computed(() => new Set(this.sesion()?.empresa?.permisos ?? []));
   /** Entró con una contraseña temporal: solo puede cambiarla. */
   readonly debeCambiarClave = computed(() => this.sesion()?.usuario.debeCambiarClave ?? false);
+  /** Su contraseña ya cumplió el plazo: se muestra un recordatorio para cambiarla (no obliga). */
+  readonly recomendarCambioClave = computed(
+    () => this.sesion()?.usuario.recomendarCambioClave ?? false,
+  );
   /** Empresas a las que tiene acceso el usuario. */
   readonly totalEmpresas = computed(() => this.sesion()?.totalEmpresas ?? 0);
   /** Tiene empresas pero aún no eligió con cuál trabajar: se le muestra "Elige tu empresa". */
@@ -141,6 +145,13 @@ export class AuthService {
       return RUTAS_AUTH.cambiarClave;
     }
     return this.debeElegirEmpresa() ? RUTA_ELEGIR_EMPRESA : this.tomarDestino();
+  }
+
+  /** Oculta el recordatorio de cambiar la contraseña ("Recordar luego" o tras cambiarla); vuelve al iniciar sesión. */
+  ocultarRecordatorioClave(): void {
+    this.sesion.update((s) =>
+      s ? { ...s, usuario: { ...s.usuario, recomendarCambioClave: false } } : s,
+    );
   }
 
   /** Actualiza los datos del usuario en la sesión (tras editar "Mi perfil"). */

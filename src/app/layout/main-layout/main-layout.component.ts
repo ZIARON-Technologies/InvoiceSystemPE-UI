@@ -17,6 +17,7 @@ import { caminoHasta } from '../../core/utils/menu.utils';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 
 /**
@@ -37,6 +38,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
     SidebarComponent,
     FooterComponent,
     BottomNavComponent,
+    IconComponent,
   ],
   templateUrl: './main-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +46,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 export class MainLayoutComponent {
   protected readonly layout = inject(LayoutService);
   protected readonly page = inject(PageService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 

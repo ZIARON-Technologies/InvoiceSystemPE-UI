@@ -7,7 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { take } from 'rxjs';
 
 import { AuthApi } from '../../../../core/services/auth/auth.api';
@@ -22,11 +22,7 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
   return claveValida(control.value ?? '') ? null : { reglas: true };
 }
 
-/**
- * Restablece una contraseña con el enlace del correo (token en el fragmento, que no viaja como URL). Al abrirlo, la API
- * gasta el enlace y entrega un token solo para este formulario y por unos minutos: si se recarga la página o se abre
- * el enlace otra vez, hay que pedir uno nuevo.
- */
+/** Restablece una contraseña usando el token del fragmento del enlace, que no viaja al servidor como URL. */
 @Component({
   selector: 'app-reset-password',
   imports: [ReactiveFormsModule, RouterLink, IconComponent],
@@ -36,20 +32,11 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
       <p class="auth-subtitle">Elige una contraseña segura para volver a ingresar.</p>
     </div>
 
-    @if (abriendo()) {
-      <div class="ui-alert is-info" role="status">
-        <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-        <span>Revisando el enlace…</span>
-      </div>
-    } @else if (tokenInvalido()) {
+    @if (tokenInvalido()) {
       <div class="ui-alert is-err" role="alert">
         <app-icon name="circle-alert" [size]="18" />
-        <span
-          >Este enlace venció o ya se abrió antes: cada enlace sirve una sola vez. Pide uno nuevo
-          para recuperar tu contraseña.</span
-        >
+        <span>El enlace está incompleto. Solicita uno nuevo para recuperar tu contraseña.</span>
       </div>
-      <a [routerLink]="rutas.recuperar" class="ui-btn ui-btn-primary w-full">Pedir otro enlace</a>
     } @else if (completado()) {
       <div class="ui-alert is-ok" role="status">
         <app-icon name="circle-check" [size]="18" />
@@ -60,10 +47,6 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
       /></a>
     } @else {
       <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="guardar()">
-        <p class="text-sm text-muted">
-          Tienes {{ minutosFormulario() }} minutos para guardarla. Si cierras o recargas esta
-          página, tendrás que pedir otro enlace.
-        </p>
         <div class="ui-field">
           <label class="ui-label" for="claveNueva">Contraseña nueva</label>
           <div class="ui-input-wrap">
@@ -141,7 +124,6 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 })
 export class ResetPasswordComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly api = inject(AuthApi);
   private readonly fb = inject(FormBuilder);
   private readonly confirm = inject(ConfirmService);
@@ -153,9 +135,6 @@ export class ResetPasswordComponent {
   protected readonly guardando = signal(false);
   protected readonly completado = signal(false);
   protected readonly tokenInvalido = signal(false);
-  protected readonly abriendo = signal(true);
-  /** Minutos que da la API para el formulario (Correo:MinutosFormularioRecuperacion). */
-  protected readonly minutosFormulario = signal(15);
   protected readonly errorApi = signal<string | null>(null);
   private readonly token = signal<string | null>(null);
   protected readonly form = this.fb.nonNullable.group({
@@ -171,27 +150,9 @@ export class ResetPasswordComponent {
 
   constructor() {
     this.route.fragment.pipe(take(1)).subscribe((fragmento) => {
-      const enlace = tokenDelFragmento(fragmento);
-      // El token sale de la barra de direcciones y del historial: recargar no lo reutiliza.
-      void this.router.navigate([], { replaceUrl: true, fragment: undefined });
-      if (!enlace) {
-        this.abriendo.set(false);
-        this.tokenInvalido.set(true);
-        return;
-      }
-      this.api.abrirEnlaceRecuperacion(enlace).subscribe({
-        next: ({ token, expira }) => {
-          this.token.set(token);
-          this.minutosFormulario.set(
-            Math.max(1, Math.round((new Date(expira).getTime() - Date.now()) / 60000)),
-          );
-          this.abriendo.set(false);
-        },
-        error: () => {
-          this.abriendo.set(false);
-          this.tokenInvalido.set(true);
-        },
-      });
+      const token = tokenDelFragmento(fragmento);
+      this.token.set(token);
+      this.tokenInvalido.set(!token);
     });
   }
 

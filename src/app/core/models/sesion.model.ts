@@ -31,12 +31,6 @@ export interface Usuario {
   recomendarCambioClave?: boolean;
 }
 
-/** Enlace de recuperación abierto: token del formulario (solo en memoria) y su vencimiento. */
-export interface EnlaceRecuperacionAbierto {
-  token: string;
-  expira: string;
-}
-
 export interface Credenciales {
   correo: string;
   clave: string;

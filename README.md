@@ -133,10 +133,16 @@ se abre el panel principal.
 
 Detalle de colores, medidas y clases: `docs/DISENO.md`.
 
-## Flujo de ramas
+## Reglas de desarrollo, ramas y versiones
 
-`feature/*` → PR → `develop` → PR → `main`. `main` no recibe cambios hasta que el frontend esté estable para
-probar lo implementado. El CI (`.github/workflows/ci.yml`) compila y prueba cada PR.
+Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
+
+- [Reglas de desarrollo](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/README.md) (generales y Angular) y [peer review](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/PEER-REVIEW.md): todo PR se revisa
+  contra ellas antes de integrarse. Las reglas propias de este producto están en
+  [`docs/REGLAS-DESARROLLO.md`](docs/REGLAS-DESARROLLO.md).
+- [Flujo de Git](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/FLUJO-GIT.md): `feature/*` → PR → `develop` → PR de versión → `main`. `main` no recibe cambios
+  hasta que el frontend esté estable para probar lo implementado. El CI (`.github/workflows/ci.yml`) compila y prueba
+  cada PR.
 
 ---
 

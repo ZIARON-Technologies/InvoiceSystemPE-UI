@@ -32,6 +32,10 @@ externo que manipule el DOM).
   entregar; una excepción lleva comentario con el motivo.
 - Documentar aquí o en `docs/DISENO.md` cada decisión de diseño o patrón nuevo.
 
+**Antes de programar, leer las reglas:** las globales de ZIARON (`ziaron-foundation/07-engineering`: generales y
+Angular, peer review y flujo de Git) y las propias de este producto en `docs/REGLAS-DESARROLLO.md`. Con ellas el peer
+review automático revisa cada pull request.
+
 ## Convenciones de código
 
 - Componentes standalone, `ChangeDetectionStrategy.OnPush`, `inject()` en lugar del constructor, signals

@@ -1,11 +1,11 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 
-import { consultaMedia } from '../../utils/layout';
-import { guardarPreferencia, leerPreferencia } from './storage';
+import { mediaQuery } from '../../utils/layout';
+import { savePreference, readPreference } from './storage';
 
-export type ModoTema = 'claro' | 'oscuro' | 'auto';
+export type ThemeMode = 'claro' | 'oscuro' | 'auto';
 
-const CLAVE = 'isp-tema';
+const PASSWORD = 'isp-tema';
 
 /**
  * Modo claro, oscuro o automático (sigue al sistema operativo).
@@ -15,31 +15,31 @@ const CLAVE = 'isp-tema';
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
-  private readonly sistemaOscuro = consultaMedia('(prefers-color-scheme: dark)');
-  private readonly sistemaEsOscuro = signal(this.sistemaOscuro.matches);
+  private readonly darkSystem = mediaQuery('(prefers-color-scheme: dark)');
+  private readonly darkIsSystem = signal(this.darkSystem.matches);
 
-  readonly modo = signal<ModoTema>(this.leerModo());
+  readonly mode = signal<ThemeMode>(this.readMode());
 
   /** Tema que se ve realmente (resuelve "auto"). */
-  readonly esOscuro = computed(() =>
-    this.modo() === 'auto' ? this.sistemaEsOscuro() : this.modo() === 'oscuro',
+  readonly isDark = computed(() =>
+    this.mode() === 'auto' ? this.darkIsSystem() : this.mode() === 'oscuro',
   );
 
   constructor() {
-    this.sistemaOscuro.addEventListener('change', (e) => this.sistemaEsOscuro.set(e.matches));
+    this.darkSystem.addEventListener('change', (e) => this.darkIsSystem.set(e.matches));
     effect(() => {
-      this.document.documentElement.classList.toggle('dark', this.esOscuro());
-      this.document.documentElement.style.colorScheme = this.esOscuro() ? 'dark' : 'light';
+      this.document.documentElement.classList.toggle('dark', this.isDark());
+      this.document.documentElement.style.colorScheme = this.isDark() ? 'dark' : 'light';
     });
   }
 
-  cambiar(modo: ModoTema): void {
-    this.modo.set(modo);
-    guardarPreferencia(CLAVE, modo);
+  change(mode: ThemeMode): void {
+    this.mode.set(mode);
+    savePreference(PASSWORD, mode);
   }
 
-  private leerModo(): ModoTema {
-    const valor = leerPreferencia(CLAVE);
-    return valor === 'claro' || valor === 'oscuro' ? valor : 'auto';
+  private readMode(): ThemeMode {
+    const value = readPreference(PASSWORD);
+    return value === 'claro' || value === 'oscuro' ? value : 'auto';
   }
 }

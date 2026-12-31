@@ -3,19 +3,19 @@
   class="app-header-btn"
   aria-label="Mostrar u ocultar el menú"
   aria-controls="menu-principal"
-  (click)="layout.alternarSidebar()"
+  (click)="layout.toggleSidebar()"
 >
   <app-icon name="menu" [size]="21" />
 </button>
 
 <!-- Empresa activa (solo en celular; en pantallas grandes va bajo el nombre del usuario). Solo informa:
      se cambia desde el menú del usuario. -->
-@if (session.empresaActiva(); as empresa) {
-  <div class="app-header-empresa" [attr.aria-label]="'Empresa activa: ' + empresa.razonSocial">
-    <span class="app-company-avatar" aria-hidden="true">{{ session.inicialesEmpresa() }}</span>
+@if (session.activeCompany(); as company) {
+  <div class="app-header-empresa" [attr.aria-label]="'Empresa activa: ' + company.legalName">
+    <span class="app-company-avatar" aria-hidden="true">{{ session.companyInitial() }}</span>
     <span class="app-header-empresa-text">
-      <span class="app-header-empresa-name">{{ empresa.razonSocial }}</span>
-      <span class="app-header-empresa-ruc">RUC {{ empresa.ruc }}</span>
+      <span class="app-header-empresa-name">{{ company.legalName }}</span>
+      <span class="app-header-empresa-ruc">RUC {{ company.ruc }}</span>
     </span>
   </div>
 }
@@ -23,8 +23,8 @@
 <span class="flex-1 max-md:hidden"></span>
 
 <!-- La acción principal del sistema, siempre a un clic (en celular está en la barra inferior) -->
-@if (puedeEmitir()) {
-  <a routerLink="/ventas/emitir" class="ui-btn ui-btn-brand hide-celular">
+@if (canIssue()) {
+  <a routerLink="/sales/issue" class="ui-btn ui-btn-brand hide-celular">
     <app-icon name="plus" [size]="17" [strokeWidth]="2.4" />
     <span>Emitir<span class="max-lg:hidden">&nbsp;comprobante</span></span>
   </a>
@@ -39,26 +39,26 @@
     class="app-header-btn"
     aria-label="Cambiar el tema"
     aria-haspopup="menu"
-    [attr.aria-expanded]="abierto() === 'tema'"
-    (click)="alternar('tema', $event)"
+    [attr.aria-expanded]="isOpen() === 'tema'"
+    (click)="toggle('tema', $event)"
   >
-    <app-icon [name]="theme.esOscuro() ? 'moon' : 'sun'" [size]="19" />
+    <app-icon [name]="theme.isDark() ? 'moon' : 'sun'" [size]="19" />
   </button>
-  @if (abierto() === 'tema') {
+  @if (isOpen() === 'tema') {
     <div class="ui-dropdown" role="menu">
       <div class="ui-dropdown-title">Tema</div>
-      @for (modo of modos; track modo.valor) {
+      @for (mode of modes; track mode.value) {
         <button
           type="button"
           role="menuitemradio"
           class="ui-dropdown-item"
-          [class.is-selected]="theme.modo() === modo.valor"
-          [attr.aria-checked]="theme.modo() === modo.valor"
-          (click)="elegirTema(modo.valor)"
+          [class.is-selected]="theme.mode() === mode.value"
+          [attr.aria-checked]="theme.mode() === mode.value"
+          (click)="chooseTheme(mode.value)"
         >
-          <app-icon [name]="modo.icono" [size]="17" />
-          <span class="flex-1">{{ modo.texto }}</span>
-          @if (theme.modo() === modo.valor) {
+          <app-icon [name]="mode.icon" [size]="17" />
+          <span class="flex-1">{{ mode.text }}</span>
+          @if (theme.mode() === mode.value) {
             <app-icon name="check" [size]="16" />
           }
         </button>
@@ -71,10 +71,10 @@
 <button
   type="button"
   class="app-header-btn hide-celular"
-  [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'"
-  (click)="alternarPantallaCompleta()"
+  [attr.aria-label]="completeScreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+  (click)="toggleCompleteScreen()"
 >
-  <app-icon [name]="pantallaCompleta() ? 'minimize' : 'maximize'" [size]="18" />
+  <app-icon [name]="completeScreen() ? 'minimize' : 'maximize'" [size]="18" />
 </button>
 
 <!-- Usuario -->
@@ -83,44 +83,44 @@
     type="button"
     class="app-user"
     aria-haspopup="menu"
-    [attr.aria-expanded]="abierto() === 'usuario'"
-    [attr.aria-label]="'Menú de ' + session.nombreCompleto()"
-    (click)="alternar('usuario', $event)"
+    [attr.aria-expanded]="isOpen() === 'user'"
+    [attr.aria-label]="'Menú de ' + session.fullName()"
+    (click)="toggle('user', $event)"
   >
-    <span class="app-avatar" aria-hidden="true">{{ session.iniciales() }}</span>
+    <span class="app-avatar" aria-hidden="true">{{ session.initial() }}</span>
     <!-- Nombre, empresa activa y perfil en ella -->
     <span class="app-user-text">
-      <span class="app-user-name">{{ session.nombreCompleto() }}</span>
-      @if (session.empresaActiva(); as empresa) {
-        <span class="app-user-empresa" [title]="empresa.razonSocial + ' · RUC ' + empresa.ruc">{{
-          empresa.razonSocial
+      <span class="app-user-name">{{ session.fullName() }}</span>
+      @if (session.activeCompany(); as company) {
+        <span class="app-user-empresa" [title]="company.legalName + ' · RUC ' + company.ruc">{{
+          company.legalName
         }}</span>
       }
-      <span class="app-user-role">{{ session.rolTexto() }}</span>
+      <span class="app-user-role">{{ session.textRole() }}</span>
     </span>
     <app-icon name="chevron-down" [size]="15" />
   </button>
-  @if (abierto() === 'usuario') {
+  @if (isOpen() === 'user') {
     <div class="ui-dropdown" role="menu">
       <div class="px-2.5 py-2">
-        <div class="font-semibold">{{ session.nombreCompleto() }}</div>
-        <div class="truncate text-xs text-dim">{{ session.usuario()?.correo }}</div>
+        <div class="font-semibold">{{ session.fullName() }}</div>
+        <div class="truncate text-xs text-dim">{{ session.user()?.email }}</div>
       </div>
       <div class="ui-dropdown-divider"></div>
       <!-- En celular el tema se elige aquí (el botón del header se oculta) -->
       <div class="md:hidden">
-        @for (modo of modos; track modo.valor) {
+        @for (mode of modes; track mode.value) {
           <button
             type="button"
             role="menuitemradio"
             class="ui-dropdown-item"
-            [class.is-selected]="theme.modo() === modo.valor"
-            [attr.aria-checked]="theme.modo() === modo.valor"
-            (click)="elegirTema(modo.valor)"
+            [class.is-selected]="theme.mode() === mode.value"
+            [attr.aria-checked]="theme.mode() === mode.value"
+            (click)="chooseTheme(mode.value)"
           >
-            <app-icon [name]="modo.icono" [size]="17" />
-            <span class="flex-1">Tema {{ modo.texto.toLowerCase() }}</span>
-            @if (theme.modo() === modo.valor) {
+            <app-icon [name]="mode.icon" [size]="17" />
+            <span class="flex-1">Tema {{ mode.text.toLowerCase() }}</span>
+            @if (theme.mode() === mode.value) {
               <app-icon name="check" [size]="16" />
             }
           </button>
@@ -128,20 +128,20 @@
         <div class="ui-dropdown-divider"></div>
       </div>
       <a
-        routerLink="/perfil"
+        routerLink="/my-profile"
         role="menuitem"
         class="ui-dropdown-item no-underline"
-        (click)="abierto.set(null)"
+        (click)="isOpen.set(null)"
       >
         <app-icon name="user" [size]="17" />Mi perfil
       </a>
       <!-- Abre "Elige tu empresa" (ahí también se registra otra) -->
-      @if (session.totalEmpresas() > 0) {
-        <button type="button" role="menuitem" class="ui-dropdown-item" (click)="cambiarEmpresa()">
+      @if (session.companiesTotal() > 0) {
+        <button type="button" role="menuitem" class="ui-dropdown-item" (click)="changeCompany()">
           <app-icon name="building-2" [size]="17" />Crear o cambiar empresa
         </button>
       }
-      <button type="button" role="menuitem" class="ui-dropdown-item" (click)="cerrarSesion()">
+      <button type="button" role="menuitem" class="ui-dropdown-item" (click)="signOut()">
         <app-icon name="log-out" [size]="17" />Cerrar sesión
       </button>
     </div>

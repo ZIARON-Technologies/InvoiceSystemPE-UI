@@ -5,18 +5,18 @@
       <p class="text-sm text-dim">Cada serie conserva su correlativo y no se elimina.</p>
     </div>
     <span class="flex-1"></span>
-    <button type="button" class="ui-btn ui-btn-primary" (click)="abrir()">
+    <button type="button" class="ui-btn ui-btn-primary" (click)="open()">
       <app-icon name="plus" [size]="17" />Nueva serie
     </button>
   </div>
-  @if (error(); as mensaje) {
+  @if (error(); as message) {
     <div class="ui-empty">
-      <app-icon name="circle-alert" [size]="22" />{{ mensaje
-      }}<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+      <app-icon name="circle-alert" [size]="22" />{{ message
+      }}<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
         Reintentar
       </button>
     </div>
-  } @else if (cargando()) {
+  } @else if (loading()) {
     <div class="ui-empty">
       <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando series…
     </div>
@@ -39,33 +39,33 @@
           </tr>
         </thead>
         <tbody>
-          @for (serie of series(); track serie.tipoDocumento + serie.codigo) {
-            <tr [class.opacity-60]="!serie.activo">
-              <td>{{ serie.tipoDocumentoNombre }}</td>
-              <td class="font-mono font-medium">{{ serie.codigo }}</td>
+          @for (series of series(); track series.documentType + series.code) {
+            <tr [class.opacity-60]="!series.active">
+              <td>{{ series.nameDocumentType }}</td>
+              <td class="font-mono font-medium">{{ series.code }}</td>
               <td class="font-mono">
-                @if (serie.ultimoNumero > 0) {
-                  {{ numeroCompleto(serie.codigo, serie.ultimoNumero) }}
+                @if (series.lastNumber > 0) {
+                  {{ completeNumber(series.code, series.lastNumber) }}
                 } @else {
                   <span class="text-muted font-sans">Ninguno todavía</span>
                 }
               </td>
-              <td class="font-mono">{{ numeroCompleto(serie.codigo, serie.siguienteNumero) }}</td>
+              <td class="font-mono">{{ completeNumber(series.code, series.numberNext) }}</td>
               <td>
                 <span
                   class="ui-status"
-                  [class.is-ok]="serie.activo"
-                  [class.is-err]="!serie.activo"
-                  >{{ serie.activo ? 'Activa' : 'Desactivada' }}</span
+                  [class.is-ok]="series.active"
+                  [class.is-err]="!series.active"
+                  >{{ series.active ? 'Active' : 'Desactivada' }}</span
                 >
               </td>
               <td class="text-right">
                 <button
                   type="button"
                   class="ui-btn ui-btn-ghost ui-btn-sm"
-                  (click)="alternar(serie)"
+                  (click)="toggle(series)"
                 >
-                  {{ serie.activo ? 'Desactivar' : 'Activar' }}
+                  {{ series.active ? 'Desactivar' : 'Activar' }}
                 </button>
               </td>
             </tr>
@@ -76,31 +76,31 @@
   }
 </section>
 <app-modal
-  [(abierto)]="abierto"
-  titulo="Nueva serie"
-  subtitulo="Con una serie nueva, tu primer comprobante sale con el número 1."
+  [(isOpen)]="isOpen"
+  title="Nueva serie"
+  subtitle="Con una serie nueva, tu primer comprobante sale con el número 1."
   ><form
     id="form-serie"
     class="flex flex-col gap-4"
     novalidate
     [formGroup]="form"
-    (ngSubmit)="guardar()"
+    (ngSubmit)="save()"
   >
     <div class="ui-field">
       <label class="ui-label" for="serie-tipo">Tipo de comprobante</label
       ><select
         id="serie-tipo"
         class="ui-select"
-        formControlName="tipoDocumento"
-        [class.is-invalid]="errorCampo('tipoDocumento')"
+        formControlName="documentType"
+        [class.is-invalid]="fieldError('documentType')"
       >
         <option value="">Elige una opción</option>
-        @for (tipo of tipos(); track tipo.codigo) {
-          <option [value]="tipo.codigo">{{ tipo.nombre }}</option>
+        @for (type of types(); track type.code) {
+          <option [value]="type.code">{{ type.name }}</option>
         }
       </select>
-      @if (errorCampo('tipoDocumento'); as mensaje) {
-        <p class="ui-field-error">{{ mensaje }}</p>
+      @if (fieldError('documentType'); as message) {
+        <p class="ui-field-error">{{ message }}</p>
       }
     </div>
     <div class="ui-field">
@@ -109,12 +109,12 @@
         id="serie-codigo"
         class="ui-input font-mono uppercase"
         maxlength="4"
-        formControlName="codigo"
-        [placeholder]="ejemploSerie[form.controls.tipoDocumento.value] ?? 'F001'"
-        [class.is-invalid]="errorCampo('codigo')"
+        formControlName="code"
+        [placeholder]="exampleSeries[form.controls.documentType.value] ?? 'F001'"
+        [class.is-invalid]="fieldError('code')"
       />
-      @if (errorCampo('codigo'); as mensaje) {
-        <p class="ui-field-error">{{ mensaje }}</p>
+      @if (fieldError('code'); as message) {
+        <p class="ui-field-error">{{ message }}</p>
       }
     </div>
     <div class="ui-field">
@@ -130,23 +130,23 @@
         type="number"
         min="0"
         class="ui-input"
-        formControlName="ultimoNumero"
-        [class.is-invalid]="errorCampo('ultimoNumero')"
+        formControlName="lastNumber"
+        [class.is-invalid]="fieldError('lastNumber')"
       />
-      @if (errorCampo('ultimoNumero'); as mensaje) {
-        <p class="ui-field-error">{{ mensaje }}</p>
+      @if (fieldError('lastNumber'); as message) {
+        <p class="ui-field-error">{{ message }}</p>
       }
     </div>
   </form>
   <ng-container pie
-    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">
+    ><button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
       <app-icon name="x" [size]="17" />Cancelar</button
-    ><button type="submit" form="form-serie" class="ui-btn ui-btn-primary" [disabled]="guardando()">
+    ><button type="submit" form="form-serie" class="ui-btn ui-btn-primary" [disabled]="saving()">
       <app-icon
-        [name]="guardando() ? 'loader-circle' : 'save'"
+        [name]="saving() ? 'loader-circle' : 'save'"
         [size]="17"
-        [class.ui-spin]="guardando()"
-      />{{ guardando() ? 'Guardando…' : 'Crear serie' }}
+        [class.ui-spin]="saving()"
+      />{{ saving() ? 'Guardando…' : 'Crear serie' }}
     </button></ng-container
   ></app-modal
 >

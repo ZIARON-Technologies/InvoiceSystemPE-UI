@@ -67,8 +67,8 @@ export type DateRangeLayout = 'single' | 'split';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: pickerProviders(() => DateRangePickerComponent),
   host: {
-    '(document:mousedown)': 'cerrarMenuFuera($event)',
-    '(keydown.escape)': 'cerrarMenu($event)',
+    '(document:mousedown)': 'closeOutsideMenu($event)',
+    '(keydown.escape)': 'closeMenu($event)',
   },
 })
 export class DateRangePickerComponent implements ControlValueAccessor, Validator {
@@ -292,12 +292,12 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
   }
 
   /** Menú de rangos rápidos abierto (propio, sin librerías). */
-  protected readonly menuAbierto = signal(false);
+  protected readonly openMenu = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected alternarMenu(): void {
-    this.menuAbierto.update((abierto) => !abierto);
-    if (this.menuAbierto()) {
+  protected toggleMenu(): void {
+    this.openMenu.update((isOpen) => !isOpen);
+    if (this.openMenu()) {
       // El foco va a la primera opción, para elegir con ↑ ↓ y Enter.
       setTimeout(() =>
         this.host.nativeElement
@@ -307,16 +307,16 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
     }
   }
 
-  protected cerrarMenuFuera(event: MouseEvent): void {
-    if (this.menuAbierto() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.menuAbierto.set(false);
+  protected closeOutsideMenu(event: MouseEvent): void {
+    if (this.openMenu() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.openMenu.set(false);
     }
   }
 
-  protected cerrarMenu(event: Event): void {
-    if (this.menuAbierto()) {
+  protected closeMenu(event: Event): void {
+    if (this.openMenu()) {
       event.stopPropagation();
-      this.menuAbierto.set(false);
+      this.openMenu.set(false);
       this.host.nativeElement.querySelector<HTMLButtonElement>('.ui-picker-menu-toggle')?.focus();
     }
   }
@@ -327,18 +327,18 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
       return;
     }
     event.preventDefault();
-    const opciones = Array.from(
+    const options = Array.from(
       (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>(
         'button:not(:disabled)',
       ),
     );
-    const actual = opciones.indexOf(document.activeElement as HTMLButtonElement);
-    const paso = event.key === 'ArrowDown' ? 1 : -1;
-    opciones[(actual + paso + opciones.length) % opciones.length]?.focus();
+    const current = options.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    options[(current + step + options.length) % options.length]?.focus();
   }
 
   protected applyPreset(item: { start: Date; end: Date }): void {
-    this.menuAbierto.set(false);
+    this.openMenu.set(false);
     this.start.set(toIsoDate(item.start));
     this.end.set(toIsoDate(item.end));
     this.emit();

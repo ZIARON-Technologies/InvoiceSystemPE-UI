@@ -2,128 +2,128 @@
   <section class="ui-card flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-4">
     <div class="min-w-0 flex-1 basis-64">
       <h2 class="m-0 font-display text-xl font-semibold tracking-tight">
-        {{ saludo }}, {{ session.nombres() }}
+        {{ greeting }}, {{ session.names() }}
       </h2>
       <p class="m-0 mt-0.5 text-muted">
-        @if (session.empresaActiva(); as empresa) {
-          Así va hoy <strong class="font-semibold text-text">{{ empresa.razonSocial }}</strong>.
+        @if (session.activeCompany(); as company) {
+          Así va hoy <strong class="font-semibold text-text">{{ company.legalName }}</strong>.
         } @else {
           Tu cuenta está lista.
         }
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
-      @if (!session.empresaActiva()) {
-        <a routerLink="/bienvenida/empresa" class="ui-btn ui-btn-primary"
+      @if (!session.activeCompany()) {
+        <a routerLink="/welcome/company" class="ui-btn ui-btn-primary"
           ><app-icon name="building-2" [size]="17" />Registrar mi empresa</a
         >
       }
-      @if (puede(permisos.comprobantesEmitir)) {
-        <a routerLink="/ventas/emitir" class="ui-btn ui-btn-primary"
+      @if (can(permissions.documentsIssue)) {
+        <a routerLink="/sales/issue" class="ui-btn ui-btn-primary"
           ><app-icon name="file-plus-2" [size]="17" />Nueva factura o boleta</a
         >
       }
-      @if (puede(permisos.reportesVer)) {
-        <a routerLink="/reportes/ventas" class="ui-btn ui-btn-ghost"
+      @if (can(permissions.viewReports)) {
+        <a routerLink="/reports/sales" class="ui-btn ui-btn-ghost"
           ><app-icon name="chart-column" [size]="17" />Ver reportes</a
         >
       }
     </div>
   </section>
 
-  @if (faltantes().length > 0) {
+  @if (missing().length > 0) {
     <section class="ui-alert is-warn flex-wrap" role="status">
       <app-icon name="list-checks" [size]="18" />
       <span class="min-w-0 flex-1"
         ><strong class="block">Para emitir comprobantes, te falta configurar</strong
-        >{{ faltantes().join(' y ') }}. Te toma unos minutos.</span
+        >{{ missing().join(' y ') }}. Te toma unos minutos.</span
       >
-      <a routerLink="/configuracion/inicio-guiado" class="ui-btn ui-btn-primary ui-btn-sm"
+      <a routerLink="/settings/guided-setup" class="ui-btn ui-btn-primary ui-btn-sm"
         >Completar ahora<app-icon name="arrow-right" [size]="15"
       /></a>
     </section>
   }
 
-  @if (renovacion(); as aviso) {
-    <a routerLink="/configuracion/plan" class="ui-alert is-warn"
+  @if (renewal(); as notice) {
+    <a routerLink="/settings/plan" class="ui-alert is-warn"
       ><app-icon name="calendar-clock" [size]="17" /><span
-        ><strong class="block">Tu plan {{ aviso.texto }} ({{ aviso.fecha }})</strong>Renuévalo desde
+        ><strong class="block">Tu plan {{ notice.text }} ({{ notice.date }})</strong>Renuévalo desde
         Plan y facturación para seguir emitiendo sin interrupciones.</span
       ></a
     >
   }
 
-  @if (session.empresaActiva()) {
-    @if (cargando()) {
+  @if (session.activeCompany()) {
+    @if (loading()) {
       <div class="ui-empty">Actualizando los datos de tu empresa…</div>
-    } @else if (error(); as mensaje) {
+    } @else if (error(); as message) {
       <div class="ui-alert is-err">
-        <span>{{ mensaje }}</span><button
+        <span>{{ message }}</span><button
           type="button"
           class="ui-btn ui-btn-ghost ui-btn-sm"
-          (click)="recargar()"
+          (click)="reload()"
         >
           Reintentar
         </button>
       </div>
-    } @else if (panel(); as datos) {
+    } @else if (panel(); as data) {
       <div class="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Ventas de hoy</span>
-          <div class="ui-kpi-value">S/ {{ datos.ventasHoy | number: '1.2-2' }}</div>
+          <div class="ui-kpi-value">S/ {{ data.todaySales | number: '1.2-2' }}</div>
           <span class="text-xs text-dim"
-            >Ayer: S/ {{ datos.ventasAyer ?? 0 | number: '1.2-2' }}</span
+            >Ayer: S/ {{ data.yesterdaySales ?? 0 | number: '1.2-2' }}</span
           >
         </article>
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Ventas del mes</span>
-          <div class="ui-kpi-value">S/ {{ datos.ventasMes | number: '1.2-2' }}</div>
+          <div class="ui-kpi-value">S/ {{ data.monthSales | number: '1.2-2' }}</div>
           <span class="text-xs text-dim">
-            @if (datos.ventasMesDolares) {
-              Y US$ {{ datos.ventasMesDolares | number: '1.2-2' }} ·
+            @if (data.dollarsMonthSales) {
+              Y US$ {{ data.dollarsMonthSales | number: '1.2-2' }} ·
             }
             Netas: las notas de crédito restan
           </span>
         </article>
         <article class="ui-card ui-kpi">
           <span class="text-[0.82rem] font-medium text-muted">Emitidos hoy</span>
-          <div class="ui-kpi-value">{{ datos.emitidosHoy }}</div>
+          <div class="ui-kpi-value">{{ data.todayIssued }}</div>
           <span class="text-xs text-dim">Facturas, boletas y notas</span>
         </article>
         <article class="ui-card ui-kpi" style="--kpi-color: var(--warn); --kpi-bg: var(--warn-bg)">
           <span class="text-[0.82rem] font-medium text-muted">Pendientes de SUNAT</span>
-          <div class="ui-kpi-value">{{ datos.pendientes }}</div>
+          <div class="ui-kpi-value">{{ data.pending }}</div>
           <span class="text-xs text-dim">Se reintentan solos</span>
         </article>
         <article class="ui-card ui-kpi" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)">
           <span class="text-[0.82rem] font-medium text-muted">Rechazados</span>
-          <div class="ui-kpi-value">{{ datos.rechazados }}</div>
+          <div class="ui-kpi-value">{{ data.rejected }}</div>
           <span class="text-xs text-dim">Requieren revisión</span>
         </article>
       </div>
 
-      @if (datos.alertas.length) {
+      @if (data.alerts.length) {
         <section class="grid gap-3 lg:grid-cols-2">
-          @for (alerta of datos.alertas; track alerta.titulo) {
+          @for (alert of data.alerts; track alert.title) {
             <a
-              [routerLink]="rutaAlerta(alerta.ruta).ruta"
-              [queryParams]="rutaAlerta(alerta.ruta).query"
+              [routerLink]="alertPath(alert.path).path"
+              [queryParams]="alertPath(alert.path).query"
               class="ui-alert"
-              [class.is-err]="alerta.tipo === 'error'"
-              [class.is-warn]="alerta.tipo === 'advertencia'"
+              [class.is-err]="alert.type === 'error'"
+              [class.is-warn]="alert.type === 'warning'"
               ><app-icon
-                [name]="alerta.tipo === 'error' ? 'circle-alert' : 'triangle-alert'"
+                [name]="alert.type === 'error' ? 'circle-alert' : 'triangle-alert'"
                 [size]="17"
               /><span
-                ><strong class="block">{{ alerta.titulo }}</strong
-                >{{ alerta.mensaje }}</span
+                ><strong class="block">{{ alert.title }}</strong
+                >{{ alert.message }}</span
               ></a
             >
           }
         </section>
       }
 
-      @if (datos.porTipo?.length || datos.anulados) {
+      @if (data.byType?.length || data.voided) {
         <section class="ui-card">
           <header class="ui-card-header">
             <div>
@@ -132,22 +132,22 @@
             </div>
           </header>
           <div class="grid grid-cols-2 gap-3 px-[1.15rem] pb-4 sm:grid-cols-3 xl:grid-cols-5">
-            @for (t of datos.porTipo ?? []; track t.tipoDocumento) {
+            @for (t of data.byType ?? []; track t.documentType) {
               <a
                 class="rounded-lg border border-line px-3 py-2.5 hover:bg-surface-2"
-                [routerLink]="rutas[t.tipoDocumento] ?? '/ventas/comprobantes/facturas'"
+                [routerLink]="paths[t.documentType] ?? '/sales/documents/invoices'"
               >
-                <span class="block text-xs text-muted">{{ t.nombre }}</span>
-                <strong class="block text-lg tabular">{{ t.cantidad }}</strong>
+                <span class="block text-xs text-muted">{{ t.name }}</span>
+                <strong class="block text-lg tabular">{{ t.quantity }}</strong>
                 <span class="text-xs text-dim tabular"
-                  >{{ t.tipoDocumento === '07' ? '−' : '' }}S/ {{ t.total | number: '1.2-2' }}</span
+                  >{{ t.documentType === '07' ? '−' : '' }}S/ {{ t.total | number: '1.2-2' }}</span
                 >
               </a>
             }
-            @if (datos.anulados) {
+            @if (data.voided) {
               <div class="rounded-lg border border-line px-3 py-2.5">
                 <span class="block text-xs text-muted">Anulados</span>
-                <strong class="block text-lg tabular">{{ datos.anulados }}</strong>
+                <strong class="block text-lg tabular">{{ data.voided }}</strong>
                 <span class="text-xs text-dim">No suman a las ventas</span>
               </div>
             }
@@ -164,14 +164,14 @@
             </div>
           </header>
           <div class="flex min-h-52 flex-1 items-end gap-2 px-[1.15rem] pt-5 pb-3 sm:gap-3">
-            @for (dia of semana(); track dia.fecha) {
+            @for (day of week(); track day.date) {
               <div class="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 <span
                   class="block w-full rounded-t-md bg-primary"
-                  [style.height.%]="dia.alto"
-                  [attr.title]="'S/ ' + (dia.total | number: '1.2-2')"
+                  [style.height.%]="day.high"
+                  [attr.title]="'S/ ' + (day.total | number: '1.2-2')"
                 ></span
-                ><span class="text-xs text-dim">{{ dia.fecha | date: 'dd/MM' }}</span>
+                ><span class="text-xs text-dim">{{ day.date | date: 'dd/MM' }}</span>
               </div>
             }
           </div>
@@ -184,17 +184,17 @@
             </div>
           </header>
           <ul class="m-0 list-none px-[1.15rem] py-1">
-            @for (empresa of multiempresa(); track empresa.idPublico) {
+            @for (company of multicompany(); track company.publicId) {
               <li
                 class="flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-0"
               >
                 <div class="min-w-0 flex-1">
-                  <strong class="block truncate text-sm">{{ empresa.razonSocial }}</strong><span
+                  <strong class="block truncate text-sm">{{ company.legalName }}</strong><span
                     class="text-xs text-dim"
-                    >{{ empresa.ruc }} · {{ empresa.emitidos }} emitidos</span
+                    >{{ company.ruc }} · {{ company.issued }} emitidos</span
                   >
                 </div>
-                <strong class="tabular">S/ {{ empresa.ventasMes | number: '1.2-2' }}</strong>
+                <strong class="tabular">S/ {{ company.monthSales | number: '1.2-2' }}</strong>
               </li>
             } @empty {
               <li class="py-4 text-sm text-muted">Aún no tienes otras empresas con acceso.</li>
@@ -207,7 +207,7 @@
         <header class="ui-card-header">
           <h2 class="ui-card-title">Últimos comprobantes</h2>
           <span class="flex-1"></span
-          ><a routerLink="/reportes/ventas" class="ui-btn ui-btn-ghost ui-btn-sm"
+          ><a routerLink="/reports/sales" class="ui-btn ui-btn-ghost ui-btn-sm"
             >Ver todos<app-icon name="arrow-right" [size]="14"
           /></a>
         </header>
@@ -224,41 +224,41 @@
               </tr>
             </thead>
             <tbody>
-              @for (comprobante of datos.ultimosComprobantes; track comprobante.idPublico) {
+              @for (document of data.lastDocuments; track document.publicId) {
                 <tr>
                   <td class="whitespace-nowrap">
-                    {{ comprobante.tipoNombre ?? comprobante.tipoDocumento }}
+                    {{ document.nameType ?? document.documentType }}
                   </td>
                   <td class="whitespace-nowrap">
                     <a
                       class="ui-link font-mono text-[0.8rem]"
                       [routerLink]="
-                        rutas[comprobante.tipoDocumento] ?? '/ventas/comprobantes/facturas'
+                        paths[document.documentType] ?? '/sales/documents/invoices'
                       "
-                      [queryParams]="{ buscar: comprobante.serieNumero }"
-                      >{{ comprobante.serieNumero }}</a
+                      [queryParams]="{ search: document.seriesNumber }"
+                      >{{ document.seriesNumber }}</a
                     >
-                    @if (comprobante.situacion?.documentoModificado; as modificado) {
-                      <div class="text-xs text-dim">Modifica {{ modificado }}</div>
+                    @if (document.state?.modifiedDocument; as modified) {
+                      <div class="text-xs text-dim">Modifica {{ modified }}</div>
                     }
                   </td>
                   <td>
-                    {{ comprobante.clienteNombre }}
-                    <div class="text-xs text-dim">{{ comprobante.clienteNumeroDocumento }}</div>
+                    {{ document.customerName }}
+                    <div class="text-xs text-dim">{{ document.customerDocumentNumber }}</div>
                   </td>
-                  <td class="text-dim">{{ comprobante.fechaEmision | date: 'dd/MM HH:mm' }}</td>
+                  <td class="text-dim">{{ document.issueDate | date: 'dd/MM HH:mm' }}</td>
                   <td class="is-num font-semibold whitespace-nowrap">
-                    {{ comprobante.moneda === 'PEN' ? 'S/' : 'US$' }}
-                    {{ comprobante.total | number: '1.2-2' }}
+                    {{ document.currency === 'PEN' ? 'S/' : 'US$' }}
+                    {{ document.total | number: '1.2-2' }}
                   </td>
                   <td>
                     <div class="flex flex-wrap gap-1.5">
-                      <span [class]="'ui-status ' + vistaEstado(comprobante.estado).clase">{{
-                        vistaEstado(comprobante.estado).texto
+                      <span [class]="'ui-status ' + statusView(document.status).class">{{
+                        statusView(document.status).text
                       }}</span>
-                      @for (e of etiquetasSituacion(comprobante.situacion); track e.texto) {
-                        <span [class]="'ui-status ' + e.clase" [title]="e.titulo">{{
-                          e.texto
+                      @for (e of statusLabels(document.state); track e.text) {
+                        <span [class]="'ui-status ' + e.class" [title]="e.title">{{
+                          e.text
                         }}</span>
                       }
                     </div>

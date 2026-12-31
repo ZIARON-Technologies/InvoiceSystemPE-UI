@@ -1,0 +1,253 @@
+<section class="ui-card">
+  <div class="ui-toolbar flex-wrap">
+    <div class="min-w-0 flex-1">
+      <strong>Webhooks</strong>
+      <p class="m-0 text-sm text-muted">
+        Tu sistema recibe un aviso cuando SUNAT acepta o rechaza un comprobante o una guía.
+      </p>
+    </div>
+    <button class="ui-btn ui-btn-primary max-sm:w-full" type="button" (click)="newItem()">
+      <app-icon name="plus" [size]="17" />Nuevo webhook
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ message }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (loading()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  } @else if (webhooks().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="webhook" [size]="28" />
+      <strong>Aún no tienes webhooks</strong>
+      Registra la dirección HTTPS de tu sistema para recibir los cambios de estado al instante.
+    </div>
+  } @else {
+    <ul class="m-0 flex list-none flex-col p-0">
+      @for (w of webhooks(); track w.publicId) {
+        <li
+          class="flex flex-wrap items-start gap-3 border-b border-line px-[1.15rem] py-3 last:border-b-0"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm break-all">{{ w.url }}</span>
+              <span class="ui-status" [class]="w.active ? 'is-ok' : 'is-warn'">{{
+                w.active ? 'Activo' : 'Pausado'
+              }}</span>
+            </div>
+            <div class="text-xs text-dim">
+              @for (e of w.events; track e; let last = $last) {
+                {{ description(e) }}{{ last ? '' : ' · ' }}
+              }
+            </div>
+            <div class="text-xs text-dim">
+              Último aviso:
+              {{
+                w.lastDeliveryAt
+                  ? (w.lastDeliveryAt | date: 'dd/MM/yyyy HH:mm')
+                  : 'ninguno todavía'
+              }}
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            <button
+              type="button"
+              class="ui-icon-btn"
+              title="Historial de avisos"
+              [attr.aria-label]="'Historial de ' + w.url"
+              (click)="historyView(w)"
+            >
+              <app-icon name="history" [size]="17" />
+            </button>
+            <button
+              type="button"
+              class="ui-icon-btn"
+              title="Editar"
+              [attr.aria-label]="'Editar ' + w.url"
+              (click)="edit(w)"
+            >
+              <app-icon name="pencil" [size]="17" />
+            </button>
+            <button
+              type="button"
+              class="ui-icon-btn"
+              title="Generar un secreto nuevo"
+              [attr.aria-label]="'Generar un secreto nuevo para ' + w.url"
+              (click)="regenerate(w)"
+            >
+              <app-icon name="key-round" [size]="17" />
+            </button>
+            <button
+              type="button"
+              class="ui-icon-btn"
+              title="Eliminar"
+              [attr.aria-label]="'Eliminar ' + w.url"
+              (click)="remove(w)"
+            >
+              <app-icon name="trash-2" [size]="17" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<app-modal
+  [(isOpen)]="isOpen"
+  [title]="editing() ? 'Editar webhook' : 'Nuevo webhook'"
+  subtitle="Solo direcciones HTTPS públicas."
+  width="sm"
+>
+  <form
+    id="webhook-form"
+    class="flex flex-col gap-4"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <div class="ui-field">
+      <label class="ui-label" for="webhook-url">Dirección (URL)</label>
+      <input
+        id="webhook-url"
+        type="url"
+        class="ui-input"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="https://mi-sistema.pe/avisos/sunat"
+        formControlName="url"
+        [class.is-invalid]="fieldError('url')"
+      />
+      @if (fieldError('url'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+    <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+      <legend class="ui-label mb-1">Avisar cuando</legend>
+      @for (e of events(); track e.code) {
+        <label class="ui-check">
+          <input
+            type="checkbox"
+            [checked]="form.controls.events.value.includes(e.code)"
+            (change)="markEvent(e.code, $any($event.target).checked)"
+          />
+          {{ e.description }}
+        </label>
+      }
+      @if (fieldError('events'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </fieldset>
+    <label class="ui-check">
+      <input type="checkbox" formControlName="active" />
+      Activo (desmárcalo para pausar los avisos)
+    </label>
+  </form>
+  <ng-container pie>
+    <button class="ui-btn ui-btn-ghost" type="button" (click)="isOpen.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar
+    </button>
+    <button
+      class="ui-btn ui-btn-primary"
+      type="submit"
+      form="webhook-form"
+      [disabled]="saving()"
+    >
+      <app-icon [name]="editing() ? 'save' : 'plus'" [size]="17" />{{
+        editing() ? 'Guardar' : 'Registrar'
+      }}
+    </button>
+  </ng-container>
+</app-modal>
+
+<app-modal
+  [isOpen]="secret() !== null"
+  title="Guarda el secreto"
+  subtitle="Por seguridad, no se volverá a mostrar."
+  width="sm"
+>
+  @if (secret(); as s) {
+    <div class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-muted">
+        Úsalo en tu sistema para comprobar que cada aviso a
+        <strong class="text-text">{{ s.url }}</strong> viene de nosotros (cabecera
+        <code>X-InvoiceSystem-Signature</code>, HMAC-SHA256).
+      </p>
+      <code class="ui-secret text-sm break-all">{{ s.secret }}</code>
+    </div>
+  }
+  <ng-container pie>
+    <button class="ui-btn ui-btn-ghost" type="button" (click)="copySecret()">
+      <app-icon name="copy" [size]="16" />Copiar
+    </button>
+    <button class="ui-btn ui-btn-primary" type="button" (click)="secret.set(null)">
+      Ya lo guardé
+    </button>
+  </ng-container>
+</app-modal>
+
+<app-modal
+  [isOpen]="ofHistory() !== null"
+  (isOpenChange)="!$event && ofHistory.set(null)"
+  title="Historial de avisos"
+  [subtitle]="ofHistory()?.url ?? ''"
+  width="lg"
+>
+  @if (deliveries(); as list) {
+    @if (list.length === 0) {
+      <div class="ui-empty">Todavía no hubo avisos para este webhook.</div>
+    } @else {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Evento</th>
+              <th>Estado</th>
+              <th class="text-right">Intentos</th>
+              <th>Respuesta</th>
+              <th>Entregado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of list; track e.publicId) {
+              <tr>
+                <td>{{ description(e.event) }}</td>
+                <td>
+                  <span [class]="'ui-status ' + deliveryView[e.status].class">{{
+                    deliveryView[e.status].text
+                  }}</span>
+                </td>
+                <td class="text-right">{{ e.attempts }}</td>
+                <td>{{ e.responseCode ? 'HTTP ' + e.responseCode : '—' }}</td>
+                <td class="whitespace-nowrap">
+                  @if (e.deliveredAt) {
+                    {{ e.deliveredAt | date: 'dd/MM/yyyy HH:mm' }}
+                  } @else if (e.nextAttemptAt) {
+                    Reintento {{ e.nextAttemptAt | date: 'dd/MM HH:mm' }}
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  }
+  <ng-container pie>
+    <button class="ui-btn ui-btn-ghost" type="button" (click)="ofHistory.set(null)">
+      Cerrar
+    </button>
+  </ng-container>
+</app-modal>

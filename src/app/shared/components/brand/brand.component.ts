@@ -6,7 +6,7 @@ import { IconComponent } from '../icon/icon.component';
 /**
  * Marca del producto: recuadro con icono + "InvoiceSystem" + "Facturación electrónica".
  * Solo tipografía (Space Grotesk y JetBrains Mono); no lleva el logo de ZIARON.
- * Se pone como atributo: `<a appBrand routerLink="/inicio">` o `<div appBrand>`.
+ * Se pone como atributo: `<a appBrand routerLink="/start">` o `<div appBrand>`.
  * Estilos: styles.css, sección 4.2.
  */
 @Component({

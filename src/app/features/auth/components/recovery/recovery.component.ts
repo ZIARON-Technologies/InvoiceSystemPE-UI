@@ -12,17 +12,17 @@ import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { AuthApi } from '../../../../core/services/auth/auth.api';
-import { RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
+import { AUTH_PATHS } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
-import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
-import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
+import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
+import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Cómo recibir la recuperación: un enlace o un código de 6 dígitos para escribir aquí mismo. */
-type Medio = 'enlace' | 'codigo';
+type Method = 'link' | 'code';
 
-function reglasClave(control: AbstractControl<string>): ValidationErrors | null {
-  return claveValida(control.value ?? '') ? null : { reglas: true };
+function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
+  return validPassword(control.value ?? '') ? null : { rules: true };
 }
 
 /**
@@ -43,59 +43,59 @@ export class RecoveryComponent {
   private readonly confirm = inject(ConfirmService);
 
   /** Si no hay envío de correos se avisa que el enlace o código no llegará (si la consulta falla, no se avisa). */
-  protected readonly correoActivo = toSignal(
-    this.api.correoActivo().pipe(catchError(() => of(true))),
+  protected readonly activeEmail = toSignal(
+    this.api.activeEmail().pipe(catchError(() => of(true))),
     { initialValue: true },
   );
 
-  protected readonly rutas = RUTAS_AUTH;
-  protected readonly reglas = REGLAS_CLAVE;
+  protected readonly paths = AUTH_PATHS;
+  protected readonly rules = PASSWORD_RULES;
 
-  protected readonly medio = signal<Medio>('enlace');
-  protected readonly correo = new FormControl('', {
+  protected readonly method = signal<Method>('link');
+  protected readonly email = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.email],
   });
-  protected readonly enviando = signal(false);
-  protected readonly intentado = signal(false);
-  protected readonly enviadoA = signal<string | null>(null);
+  protected readonly sending = signal(false);
+  protected readonly attempted = signal(false);
+  protected readonly aSent = signal<string | null>(null);
   protected readonly error = signal(false);
 
   /** Paso 2 con código: código + contraseña nueva. */
-  protected readonly restablecer = this.fb.nonNullable.group({
-    codigo: ['', [Validators.required, Validators.pattern(/^\s*\d{3}\s*\d{3}\s*$/)]],
-    claveNueva: ['', [Validators.required, reglasClave]],
-    confirmacion: ['', Validators.required],
+  protected readonly reset = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\s*\d{3}\s*\d{3}\s*$/)]],
+    newPassword: ['', [Validators.required, passwordRules]],
+    confirmation: ['', Validators.required],
   });
-  protected readonly verClave = signal(false);
-  protected readonly intentadoClave = signal(false);
-  protected readonly guardando = signal(false);
-  protected readonly completado = signal(false);
+  protected readonly passwordView = signal(false);
+  protected readonly attemptedPassword = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly completed = signal(false);
   protected readonly errorApi = signal<string | null>(null);
-  private readonly claveNueva = toSignal(this.restablecer.controls.claveNueva.valueChanges, {
+  private readonly newPassword = toSignal(this.reset.controls.newPassword.valueChanges, {
     initialValue: '',
   });
-  protected readonly cumplidas = computed(() =>
-    this.reglas.map((regla) => regla.cumple(this.claveNueva())),
+  protected readonly met = computed(() =>
+    this.rules.map((rule) => rule.meets(this.newPassword())),
   );
 
-  protected invalido(): boolean {
-    return this.correo.invalid && (this.correo.touched || this.intentado());
+  protected invalid(): boolean {
+    return this.email.invalid && (this.email.touched || this.attempted());
   }
 
-  protected errorRestablecer(campo: 'codigo' | 'claveNueva' | 'confirmacion'): string | null {
-    const control = this.restablecer.controls[campo];
-    if (!control.touched && !this.intentadoClave()) {
+  protected errorReset(field: 'code' | 'newPassword' | 'confirmation'): string | null {
+    const control = this.reset.controls[field];
+    if (!control.touched && !this.attemptedPassword()) {
       return null;
     }
-    switch (campo) {
-      case 'codigo':
+    switch (field) {
+      case 'code':
         return control.hasError('required')
           ? 'Escribe el código que te enviamos.'
           : control.invalid
             ? 'El código tiene 6 dígitos.'
             : null;
-      case 'claveNueva':
+      case 'newPassword':
         return control.hasError('required')
           ? 'Escribe una contraseña nueva.'
           : control.invalid
@@ -104,75 +104,75 @@ export class RecoveryComponent {
       default:
         return control.hasError('required')
           ? 'Repite la contraseña nueva.'
-          : control.value !== this.restablecer.controls.claveNueva.value
+          : control.value !== this.reset.controls.newPassword.value
             ? 'Las contraseñas no coinciden.'
             : null;
     }
   }
 
-  protected enviar(event: Event): void {
+  protected send(event: Event): void {
     event.preventDefault();
-    this.intentado.set(true);
+    this.attempted.set(true);
     this.error.set(false);
-    if (this.correo.invalid || this.enviando()) {
+    if (this.email.invalid || this.sending()) {
       return;
     }
-    const destino = this.correo.value.trim();
-    this.enviando.set(true);
-    const solicitud =
-      this.medio() === 'codigo'
-        ? this.api.recuperarClaveConCodigo(destino)
-        : this.api.recuperarClave(destino);
-    solicitud.subscribe({
+    const destination = this.email.value.trim();
+    this.sending.set(true);
+    const request =
+      this.method() === 'code'
+        ? this.api.recoverPasswordWithCode(destination)
+        : this.api.recoverPassword(destination);
+    request.subscribe({
       next: () => {
-        this.enviando.set(false);
-        this.enviadoA.set(destino);
-        if (this.medio() === 'codigo') {
-          queueMicrotask(() => document.getElementById('codigo')?.focus());
+        this.sending.set(false);
+        this.aSent.set(destination);
+        if (this.method() === 'code') {
+          queueMicrotask(() => document.getElementById('code')?.focus());
         }
       },
       error: () => {
-        this.enviando.set(false);
+        this.sending.set(false);
         this.error.set(true);
       },
     });
   }
 
   /** Vuelve al primer paso para corregir el correo o pedir otro código. */
-  protected otraVez(): void {
-    this.enviadoA.set(null);
-    this.restablecer.reset();
-    this.intentadoClave.set(false);
+  protected otherTime(): void {
+    this.aSent.set(null);
+    this.reset.reset();
+    this.attemptedPassword.set(false);
     this.errorApi.set(null);
   }
 
-  protected async guardar(event: Event): Promise<void> {
+  protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    this.intentadoClave.set(true);
+    this.attemptedPassword.set(true);
     this.errorApi.set(null);
-    const { codigo, claveNueva, confirmacion } = this.restablecer.getRawValue();
-    const destino = this.enviadoA();
-    if (this.restablecer.invalid || claveNueva !== confirmacion || this.guardando() || !destino) {
+    const { code, newPassword, confirmation } = this.reset.getRawValue();
+    const destination = this.aSent();
+    if (this.reset.invalid || newPassword !== confirmation || this.saving() || !destination) {
       return;
     }
-    const confirmado = await this.confirm.preguntar({
-      titulo: '¿Guardar la contraseña nueva?',
-      mensaje: 'La contraseña anterior dejará de funcionar y se cerrarán las sesiones abiertas.',
-      aceptar: 'Sí, guardar contraseña',
+    const confirmed = await this.confirm.ask({
+      title: '¿Guardar la contraseña nueva?',
+      message: 'La contraseña anterior dejará de funcionar y se cerrarán las sesiones abiertas.',
+      accept: 'Sí, guardar contraseña',
     });
-    if (!confirmado) {
+    if (!confirmed) {
       return;
     }
-    this.guardando.set(true);
-    this.api.restablecerClaveConCodigo(destino, codigo.replace(/\s+/g, ''), claveNueva).subscribe({
+    this.saving.set(true);
+    this.api.resetPasswordWithCode(destination, code.replace(/\s+/g, ''), newPassword).subscribe({
       next: () => {
-        this.guardando.set(false);
-        this.completado.set(true);
+        this.saving.set(false);
+        this.completed.set(true);
       },
       error: (error: unknown) => {
-        this.guardando.set(false);
-        const errores = erroresPorCampo(error);
-        this.errorApi.set(errores['codigo'] ?? errores['claveNueva'] ?? mensajeDeError(error));
+        this.saving.set(false);
+        const errors = errorsByField(error);
+        this.errorApi.set(errors['code'] ?? errors['newPassword'] ?? errorMessage(error));
       },
     });
   }

@@ -1,36 +1,36 @@
 import { Breadcrumb, MenuItem } from '../models/ui/menu.model';
 
 /** Minúsculas, sin tildes y sin espacios extremos: "Notas de Crédito" → "notas de credito". */
-export function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export function normalize(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 /**
  * Filtra el menú por texto. Una opción queda si su texto coincide (con todos sus hijos)
  * o si alguno de sus descendientes coincide (solo con esas ramas).
  */
-export function filtrarMenu(items: MenuItem[], termino: string): MenuItem[] {
-  const t = normalizar(termino);
+export function filterMenu(items: MenuItem[], term: string): MenuItem[] {
+  const t = normalize(term);
   if (!t) {
     return items;
   }
   return items.flatMap((item) => {
-    if (normalizar(item.label).includes(t)) {
+    if (normalize(item.label).includes(t)) {
       return [item];
     }
-    const hijos = filtrarMenu(item.children ?? [], t);
-    return hijos.length > 0 ? [{ ...item, children: hijos }] : [];
+    const children = filterMenu(item.children ?? [], t);
+    return children.length > 0 ? [{ ...item, children: children }] : [];
   });
 }
 
 /** Datos de la empresa activa que deciden opciones del menú además de los permisos. */
-export interface ContextoMenu {
+export interface MenuContext {
   /** El plan vigente permite integrar por API pública. */
-  permiteApi?: boolean;
+  allowsApi?: boolean;
   /** Es el propietario de la cuenta. */
-  esPropietario?: boolean;
+  isOwner?: boolean;
   /** La configuración inicial ya está completa. */
-  configuracionCompleta?: boolean;
+  completeSettings?: boolean;
 }
 
 /**
@@ -38,60 +38,60 @@ export interface ContextoMenu {
  * alternativos), las del propietario solo para él y oculta la configuración inicial ya completa; quita los grupos
  * que se quedan vacíos.
  */
-export function menuPermitido(
+export function allowedMenu(
   items: MenuItem[],
-  tiene: (permiso: string) => boolean,
-  contexto: ContextoMenu = { permiteApi: true, esPropietario: true },
+  has: (permission: string) => boolean,
+  context: MenuContext = { allowsApi: true, isOwner: true },
 ): MenuItem[] {
   return items.flatMap((item) => {
-    const permitido =
-      !item.permiso || tiene(item.permiso) || (item.permisosAlternativos ?? []).some(tiene);
+    const allowed =
+      !item.permission || has(item.permission) || (item.alternativePermissions ?? []).some(has);
     if (
-      !permitido ||
-      (item.requiereApi && !contexto.permiteApi) ||
-      (item.soloPropietario && !contexto.esPropietario) ||
-      (item.ocultarConfigurada && contexto.configuracionCompleta)
+      !allowed ||
+      (item.requiresApi && !context.allowsApi) ||
+      (item.ownerOnly && !context.isOwner) ||
+      (item.hideConfigured && context.completeSettings)
     ) {
       return [];
     }
     if (!item.children) {
       return [item];
     }
-    const hijos = menuPermitido(item.children, tiene, contexto);
-    return hijos.length > 0 ? [{ ...item, children: hijos }] : [];
+    const children = allowedMenu(item.children, has, context);
+    return children.length > 0 ? [{ ...item, children: children }] : [];
   });
 }
 
 /** Rutas navegables del menú, en el orden en que se muestran. */
-export function rutasDelMenu(items: MenuItem[]): string[] {
+export function menuPaths(items: MenuItem[]): string[] {
   return items.flatMap((item) => [
     ...(item.route ? [item.route] : []),
-    ...rutasDelMenu(item.children ?? []),
+    ...menuPaths(item.children ?? []),
   ]);
 }
 
 /** Ids de los grupos (opciones con hijos) del menú. */
-export function gruposDelMenu(items: MenuItem[]): string[] {
+export function menuGroups(items: MenuItem[]): string[] {
   return items.flatMap((item) =>
-    item.children?.length ? [item.id, ...gruposDelMenu(item.children)] : [],
+    item.children?.length ? [item.id, ...menuGroups(item.children)] : [],
   );
 }
 
 /** Camino desde la raíz hasta la opción cuya ruta es `url` (vacío si no está en el menú). */
-export function caminoHasta(items: MenuItem[], url: string): MenuItem[] {
+export function pathUntil(items: MenuItem[], url: string): MenuItem[] {
   for (const item of items) {
     if (item.route === url) {
       return [item];
     }
-    const resto = caminoHasta(item.children ?? [], url);
-    if (resto.length > 0) {
-      return [item, ...resto];
+    const rest = pathUntil(item.children ?? [], url);
+    if (rest.length > 0) {
+      return [item, ...rest];
     }
   }
   return [];
 }
 
 /** Breadcrumb de una ruta: las secciones y grupos van sin enlace; la pantalla, con su ruta. */
-export function breadcrumbDe(items: MenuItem[], url: string): Breadcrumb[] {
-  return caminoHasta(items, url).map((item) => ({ label: item.label, route: item.route }));
+export function breadcrumbOf(items: MenuItem[], url: string): Breadcrumb[] {
+  return pathUntil(items, url).map((item) => ({ label: item.label, route: item.route }));
 }

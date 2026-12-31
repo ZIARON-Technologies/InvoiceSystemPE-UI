@@ -3,27 +3,27 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { DatosSerie, Serie, TipoSerie } from '../../models/serie.model';
+import { DocumentSeriesData, Series, TypeSeries } from '../../models/series.model';
 
 @Injectable({ providedIn: 'root' })
 export class SeriesApi {
   private readonly http = inject(HttpClient);
 
-  listar(tipoDocumento?: string): Observable<Serie[]> {
-    return this.http.get<Serie[]>(API.series, { params: tipoDocumento ? { tipoDocumento } : {} });
+  list(documentType?: string): Observable<Series[]> {
+    return this.http.get<Series[]>(API.series, { params: documentType ? { documentType } : {} });
   }
 
-  tiposDocumento(): Observable<TipoSerie[]> {
-    return this.http.get<TipoSerie[]>(API.seriesTiposDocumento);
+  documentTypes(): Observable<TypeSeries[]> {
+    return this.http.get<TypeSeries[]>(API.documentTypeSeries);
   }
 
-  crear(datos: DatosSerie): Observable<Serie> {
-    return this.http.post<Serie>(API.series, datos);
+  create(data: DocumentSeriesData): Observable<Series> {
+    return this.http.post<Series>(API.series, data);
   }
 
-  cambiarEstado(serie: Serie, activo: boolean): Observable<Serie> {
-    return this.http.put<Serie>(`${API.series}/${serie.tipoDocumento}/${serie.codigo}/estado`, {
-      activo,
+  changeStatus(series: Series, active: boolean): Observable<Series> {
+    return this.http.put<Series>(`${API.series}/${series.documentType}/${series.code}/status`, {
+      active,
     });
   }
 }

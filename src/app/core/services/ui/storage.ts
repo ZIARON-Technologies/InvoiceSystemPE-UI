@@ -4,25 +4,25 @@
  * Solo para preferencias de pantalla (tema, sidebar, correo recordado), nunca el token de
  * sesión ni datos sensibles.
  */
-export function leerPreferencia(clave: string): string | null {
+export function readPreference(key: string): string | null {
   try {
-    return localStorage.getItem(clave);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-export function guardarPreferencia(clave: string, valor: string): void {
+export function savePreference(key: string, value: string): void {
   try {
-    localStorage.setItem(clave, valor);
+    localStorage.setItem(key, value);
   } catch {
     // Sin almacenamiento: la preferencia dura solo mientras la pestaña esté abierta.
   }
 }
 
-export function borrarPreferencia(clave: string): void {
+export function deletePreference(key: string): void {
   try {
-    localStorage.removeItem(clave);
+    localStorage.removeItem(key);
   } catch {
     // Nada que borrar.
   }

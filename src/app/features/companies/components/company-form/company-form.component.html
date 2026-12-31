@@ -1,0 +1,400 @@
+@if (loading()) {
+  <div class="ui-card ui-empty">
+    <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando los datos de la empresa…
+  </div>
+} @else {
+  @if (queryingRuc()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="ui-card flex items-center gap-3">
+        <app-icon name="loader-circle" [size]="22" class="ui-spin" />Consultando RUC…
+      </div>
+    </div>
+  }
+  <form
+    class="flex w-full flex-col gap-4"
+    novalidate
+    [class.empresa-asistente]="wizard()"
+    [class.ui-compact]="wizard()"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    @if (mode() === 'register' && !wizard()) {
+      <div class="ui-alert is-info">
+        <app-icon name="info" [size]="17" />
+        <span>
+          Registra la empresa con los datos de su <strong>ficha RUC</strong> en SUNAT. Quedarás como
+          su administrador. El certificado digital y el usuario SOL se configuran después.
+        </span>
+      </div>
+    }
+
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <span class="ui-kpi-icon"><app-icon name="building-2" [size]="17" /></span>
+        <div class="min-w-0 flex-1">
+          <h2 class="ui-card-title">Datos de la empresa</h2>
+          <div class="ui-card-subtitle">Salen en todos los comprobantes que emitas.</div>
+        </div>
+      </div>
+      @if (rucNotice(); as notice) {
+        <div class="px-[1.15rem] pt-[1.15rem]">
+          <div class="ui-alert" [class]="notice.type === 'err' ? 'is-err' : 'is-warn'" role="status">
+            <app-icon
+              [name]="notice.type === 'err' ? 'circle-alert' : 'triangle-alert'"
+              [size]="17"
+            />
+            <span>{{ notice.text }}</span>
+          </div>
+        </div>
+      }
+      <div
+        class="grid gap-4 p-[1.15rem]"
+        [class]="
+          wizard()
+            ? showData()
+              ? 'sm:grid-cols-[13rem_minmax(0,1fr)]'
+              : ''
+            : 'xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1fr)]'
+        "
+      >
+        <div class="ui-field" [class.max-w-sm]="!showData()">
+          <label class="ui-label" for="ruc">RUC</label>
+          <div class="ui-input-wrap">
+            <input
+              id="ruc"
+              class="ui-input font-mono tracking-wide"
+              [class.ui-input-con-accion]="mode() !== 'edit'"
+              formControlName="ruc"
+              inputmode="numeric"
+              maxlength="11"
+              autocomplete="off"
+              placeholder="20123456789"
+              aria-describedby="ruc-ayuda"
+              [class.is-invalid]="error('ruc')"
+              (input)="digitOnly($event)"
+              (blur)="queryRuc()"
+              (keydown.enter)="queryRuc($event)"
+            />
+            @if (mode() !== 'edit') {
+              <button
+                type="button"
+                class="ui-input-accion"
+                title="Buscar en SUNAT"
+                aria-label="Buscar el RUC en SUNAT"
+                [disabled]="queryingRuc()"
+                (mousedown)="$event.preventDefault()"
+                (click)="queryRuc($event)"
+              >
+                <app-icon
+                  [name]="queryingRuc() ? 'loader-circle' : 'search'"
+                  [size]="18"
+                  [class.ui-spin]="queryingRuc()"
+                />
+              </button>
+            }
+          </div>
+          @if (error('ruc'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          } @else if (mode() === 'edit') {
+            <p id="ruc-ayuda" class="ui-field-help">El RUC no se puede cambiar.</p>
+          } @else if (!showData()) {
+            <p id="ruc-ayuda" class="ui-field-help">
+              Pulsa Enter o la lupa: traemos la razón social y el domicilio desde SUNAT.
+            </p>
+          }
+        </div>
+        @if (!showData()) {
+          <p class="m-0 border-t border-line pt-3 text-sm text-muted">
+            ¿No aparece en SUNAT o prefieres escribirlo?
+            <button type="button" class="ui-link" (click)="completeAMano()">
+              Completar a mano
+            </button>
+          </p>
+        }
+        @if (showData()) {
+          <div class="ui-field">
+            <label class="ui-label" for="razonSocial">Razón social</label>
+            <input
+              id="razonSocial"
+              class="ui-input"
+              formControlName="legalName"
+              autocomplete="organization"
+              placeholder="Como figura en SUNAT"
+              [class.is-invalid]="error('legalName')"
+            />
+            @if (error('legalName'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          <div class="ui-field" [class]="wizard() ? 'sm:col-span-2' : ''">
+            <label class="ui-label" for="nombreComercial">
+              Nombre comercial <span class="font-normal text-dim">(opcional)</span>
+            </label>
+            <input
+              id="nombreComercial"
+              class="ui-input"
+              formControlName="tradeName"
+              placeholder="El nombre con el que te conocen tus clientes"
+              [class.is-invalid]="error('tradeName')"
+            />
+            @if (error('tradeName'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (showData()) {
+      <div class="grid items-start gap-4" [class.app-form-dos-columnas]="!wizard()">
+        <section class="ui-card">
+          <div class="ui-card-header">
+            <span class="ui-kpi-icon"><app-icon name="map-pin" [size]="17" /></span>
+            <div class="min-w-0 flex-1">
+              <h2 class="ui-card-title">Domicilio fiscal</h2>
+              <div class="ui-card-subtitle">El que figura en la ficha RUC.</div>
+            </div>
+          </div>
+          <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
+            <div class="ui-field sm:col-span-2">
+              <label class="ui-label" for="direccion"
+                >Dirección{{ wizard() ? ' del domicilio fiscal' : '' }}</label
+              >
+              <input
+                id="direccion"
+                class="ui-input"
+                formControlName="address"
+                autocomplete="street-address"
+                placeholder="Av. Larco 123, Of. 401"
+                [class.is-invalid]="error('address')"
+              />
+              @if (error('address'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="ubigeo">Distrito</label>
+              <app-ubigeo-select
+                formControlName="ubigeo"
+                inputId="ubigeo"
+                [initial]="initialUbigeo()"
+                [invalid]="!!error('ubigeo')"
+              />
+              @if (error('ubigeo'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              } @else {
+                <p class="ui-field-help">Escribe el nombre y elige de la lista.</p>
+              }
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="urbanizacion">
+                Urbanización <span class="font-normal text-dim">(opcional)</span>
+              </label>
+              <input
+                id="urbanizacion"
+                class="ui-input"
+                formControlName="neighborhood"
+                [class.is-invalid]="error('neighborhood')"
+              />
+              @if (error('neighborhood'); as e) {
+                <p class="ui-field-error">{{ e }}</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (wizard()) {
+          <details class="ui-card empresa-contacto">
+            <summary class="ui-card-header cursor-pointer">
+              <span class="ui-kpi-icon"><app-icon name="phone" [size]="17" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="ui-card-title block"
+                  >Contacto
+                  <span class="font-sans text-sm font-normal text-dim">(opcional)</span></span
+                >
+                <span class="ui-card-subtitle block"
+                  >Correo, teléfono y cuenta de detracciones. Puedes completarlos después.</span
+                >
+              </span>
+              <app-icon name="chevron-down" [size]="17" class="empresa-contacto-flecha" />
+            </summary>
+            <ng-container [ngTemplateOutlet]="fieldContact" />
+          </details>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button type="submit" class="ui-btn ui-btn-primary" [disabled]="saving()">
+              <app-icon
+                [name]="saving() ? 'loader-circle' : 'building-2'"
+                [size]="17"
+                [class.ui-spin]="saving()"
+              />{{ saving() ? 'Registrando…' : 'Registrar y continuar' }}
+            </button>
+          </div>
+        } @else {
+          <div>
+            <section class="ui-card">
+              <div class="ui-card-header">
+                <span class="ui-kpi-icon"><app-icon name="phone" [size]="17" /></span>
+                <div class="min-w-0 flex-1">
+                  <h2 class="ui-card-title">
+                    Contacto <span class="font-sans text-sm font-normal text-dim">(opcional)</span>
+                  </h2>
+                  <div class="ui-card-subtitle">Aparecen en el PDF del comprobante.</div>
+                </div>
+              </div>
+              <ng-container [ngTemplateOutlet]="fieldContact" />
+              <div class="ui-acciones ui-acciones--card">
+                @if (mode() === 'register') {
+                  <a routerLink="/start" class="ui-btn ui-btn-ghost">
+                    <app-icon name="x" [size]="17" />Cancelar
+                  </a>
+                }
+                <button
+                  type="submit"
+                  class="ui-btn ui-btn-primary"
+                  [disabled]="saving() || (mode() === 'edit' && form.pristine)"
+                >
+                  @if (saving()) {
+                    <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+                  } @else if (mode() === 'register') {
+                    <app-icon name="plus" [size]="17" />Registrar empresa
+                  } @else {
+                    <app-icon name="save" [size]="17" />Guardar cambios
+                  }
+                </button>
+              </div>
+            </section>
+          </div>
+        }
+      </div>
+    }
+
+    @if (errorGeneral(); as message) {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="17" />{{ message }}
+      </div>
+    }
+  </form>
+}
+
+@if (mode() === 'edit' && !wizard()) {
+  <div class="mt-4">
+    <app-company-actions />
+  </div>
+}
+
+<ng-template #fieldContact>
+  <div [formGroup]="form">
+    <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
+      <div class="ui-field">
+        <label class="ui-label" for="correo">Correo</label>
+        <div class="ui-input-wrap">
+          <app-icon name="mail" [size]="18" />
+          <input
+            id="correo"
+            type="email"
+            class="ui-input"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="ventas@empresa.pe"
+            [class.is-invalid]="error('email')"
+          />
+        </div>
+        @if (error('email'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="telefono">Teléfono</label>
+        <div class="ui-input-wrap">
+          <app-icon name="phone" [size]="18" />
+          <input
+            id="telefono"
+            type="tel"
+            class="ui-input"
+            formControlName="phone"
+            autocomplete="tel"
+            placeholder="01 234 5678"
+            [class.is-invalid]="error('phone')"
+          />
+        </div>
+        @if (error('phone'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="cuentaDetracciones"
+          >Cuenta de detracciones <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="cuentaDetracciones"
+          class="ui-input font-mono"
+          formControlName="detractionAccount"
+          autocomplete="off"
+          maxlength="30"
+          placeholder="00-000-000000"
+          [class.is-invalid]="error('detractionAccount')"
+        />
+        @if (error('detractionAccount'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        } @else {
+          <span class="text-[0.7rem] text-dim"
+            >Tu cuenta en el Banco de la Nación: se propone en las facturas con detracción.</span
+          >
+        }
+      </div>
+      <div class="ui-field sm:col-span-2">
+        <span class="ui-label">Logo <span class="font-normal text-dim">(opcional)</span></span>
+        <div class="flex flex-wrap items-center gap-3">
+          <div
+            class="flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2 p-1.5"
+          >
+            @if (logoPreview(); as url) {
+              <img
+                [src]="url"
+                alt="Logo de la empresa"
+                class="h-full w-full object-contain"
+              />
+            } @else {
+              <app-icon name="image" [size]="22" class="text-dim" />
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap gap-2">
+              <label class="ui-btn ui-btn-ghost ui-btn-sm cursor-pointer">
+                <app-icon name="upload" [size]="15" />{{
+                  logoPreview() ? 'Cambiar logo' : 'Subir logo'
+                }}
+                <input
+                  type="file"
+                  class="sr-only"
+                  accept="image/png,image/jpeg"
+                  (change)="chooseLogo($event)"
+                />
+              </label>
+              @if (logoPreview()) {
+                <button
+                  type="button"
+                  class="ui-btn ui-btn-ghost ui-btn-sm"
+                  (click)="removeChosenLogo()"
+                >
+                  <app-icon name="trash-2" [size]="15" />Quitar
+                </button>
+              }
+            </div>
+            <span class="text-[0.7rem] text-dim"
+              >PNG o JPG de hasta 500 KB. Sale en el PDF A4 y en el ticket; mejor con fondo
+              blanco.</span
+            >
+            @if (errorLogo(); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-template>

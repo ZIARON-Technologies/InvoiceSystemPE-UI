@@ -1,0 +1,297 @@
+@if (error(); as message) {
+  <div class="ui-alert is-err">{{ message }}</div>
+} @else if (plan(); as plan) {
+  <div class="flex flex-col gap-4">
+    <section class="ui-card overflow-hidden">
+      <div class="flex flex-wrap items-start gap-4 border-b border-line bg-surface-2 px-5 py-5">
+        <span class="ui-kpi-icon size-12! rounded-xl!"
+          ><app-icon name="credit-card" [size]="25"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <p class="m-0 text-sm font-medium text-primary-text">Tu plan actual</p>
+          <h2 class="m-0 font-display text-2xl font-semibold">{{ planName(plan) }}</h2>
+          <p class="m-0 mt-1 text-sm text-muted">
+            @if (plan.status === 'Test') {
+              Tu acceso actual está habilitado.
+            } @else if (plan.status === 'Active' && plan.endDate) {
+              Pago {{ plan.cycle === 'Annual' ? 'annual' : 'mensual' }} · vigente hasta el
+              {{ dueDate(plan.endDate) }}.
+            } @else {
+              Estado de tu suscripción: {{ planStatus(plan.status) }}.
+            }
+          </p>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+          <span
+            class="ui-status"
+            [class.is-info]="plan.status !== 'Suspended' && plan.status !== 'Expired'"
+            [class.is-err]="plan.status === 'Suspended' || plan.status === 'Expired'"
+            >{{ planStatus(plan.status) }}</span
+          >
+          <div class="flex flex-wrap justify-end gap-2">
+            @if (plan.status === 'Active') {
+              <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="renew()">
+                <app-icon name="calendar-clock" [size]="15" />Renovar
+              </button>
+            }
+            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="irPlansA()">
+              <app-icon name="arrow-right" [size]="15" />{{
+                plan.status === 'Active' ? 'Cambiar de plan' : 'Ver planes'
+              }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="grid gap-4 p-5 md:grid-cols-3">
+        @for (u of use(); track u.label) {
+          <article>
+            <div class="flex items-baseline justify-between gap-3">
+              <strong>{{ u.label }}</strong>
+              @if (u.max === null) {
+                <span class="text-sm text-muted">{{ u.used }} · sin límite</span>
+              } @else {
+                <span
+                  class="text-sm font-semibold"
+                  [class.text-err]="u.tone === 'err'"
+                  [class.text-warn]="u.tone === 'warn'"
+                  [class.text-primary-text]="u.tone === 'primary'"
+                  >{{ u.percentage }}%</span
+                >
+              }
+            </div>
+            <div
+              class="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2"
+              role="progressbar"
+              [attr.aria-label]="u.label"
+              [attr.aria-valuenow]="u.max === null ? null : u.percentage"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              @if (u.max !== null) {
+                <span
+                  class="block h-full rounded-full transition-[width]"
+                  [class.bg-err]="u.tone === 'err'"
+                  [class.bg-warn]="u.tone === 'warn'"
+                  [class.bg-primary]="u.tone === 'primary'"
+                  [style.width.%]="u.percentage"
+                ></span>
+              }
+            </div>
+            <p class="m-0 mt-1 text-xs text-muted">
+              @if (u.max === null) {
+                Tu plan no tiene límite.
+              } @else if (u.used >= u.max) {
+                Llegaste al límite ({{ u.used }} de {{ u.max }}). Cambia de plan para seguir.
+              } @else {
+                {{ u.used }} de {{ u.max }} · te quedan {{ u.max - u.used }}
+              }
+            </p>
+          </article>
+        }
+      </div>
+    </section>
+    <section class="ui-card p-5">
+      <h2 class="m-0 text-lg font-semibold">Incluido en tu acceso actual</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Facturas, boletas y notas
+          electrónicas
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />PDF, XML y CDR
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Clientes, productos y reportes
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon name="circle-check" [size]="17" class="text-ok" />Usuarios y permisos por
+          empresa
+        </p>
+        <p class="m-0 flex gap-2 text-sm">
+          <app-icon
+            [name]="plan.allowsApi ? 'circle-check' : 'circle'"
+            [size]="17"
+            [class.text-ok]="plan.allowsApi"
+          />API pública: {{ plan.allowsApi ? 'incluida' : 'no incluida' }}
+        </p>
+      </div>
+    </section>
+    @if (renewalNotice() && expirationDays() !== null) {
+      <div class="ui-alert is-warn" role="status">
+        <app-icon name="triangle-alert" [size]="18" /><span class="flex-1"
+          ><strong class="block"
+            >Tu plan {{ expirationText(expirationDays() ?? 0) }} ({{
+              dueDate(plan.endDate ?? '')
+            }})</strong
+          >
+          @if (renewable()) {
+            Renuévalo ahora: el nuevo período empieza cuando termine el actual y no pierdes días.
+          } @else {
+            Tu plan es a medida: pide una nueva propuesta en "Plan a medida" para renovarlo.
+          }
+        </span>
+        <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="renew()">
+          {{ renewable() ? 'Renovar ahora' : 'Ir a plan a medida' }}
+        </button>
+      </div>
+    }
+    @if (plan.status === 'Suspended') {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="18" /><span
+          >Tu plan está suspendido mientras revisamos una incidencia con un pago. Escríbenos a
+          soporte si necesitas ayuda.</span
+        >
+      </div>
+    }
+    @if (plan.status === 'Test') {
+      <div class="ui-alert is-info">
+        <app-icon name="info" [size]="18" /><span
+          >Revisa los límites de tu acceso y elige el plan que se ajuste a tus empresas y volumen de
+          comprobantes cuando esté disponible.</span
+        >
+      </div>
+    }
+    <section class="ui-card scroll-mt-20 p-5" id="planes" aria-labelledby="planes-titulo">
+      <header class="flex flex-wrap items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="m-0 text-lg font-semibold" id="planes-titulo">Elige tu plan</h2>
+          <p class="m-0 mt-1 text-sm text-muted">
+            Toca un plan para elegirlo. Precios en soles; el pago anual equivale a pagar diez meses.
+          </p>
+        </div>
+        <div
+          class="flex gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="group"
+          aria-label="Forma de pago"
+        >
+          <button
+            type="button"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!annualPeriod()"
+            [class.ui-btn-ghost]="annualPeriod()"
+            (click)="changePeriod(false)"
+          >
+            Mensual
+          </button>
+          <button
+            type="button"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="annualPeriod()"
+            [class.ui-btn-ghost]="!annualPeriod()"
+            (click)="changePeriod(true)"
+          >
+            Anual · 2 meses gratis
+          </button>
+        </div>
+      </header>
+      <div
+        class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+        role="radiogroup"
+        aria-labelledby="planes-titulo"
+      >
+        @for (item of plans(); track item.code) {
+          @let current = isCurrent(item);
+          @let chosen = selected() === item.code;
+          <article
+            class="relative flex flex-col rounded-xl border-2 p-4 transition-colors"
+            [class.border-line]="!chosen && !current"
+            [class.border-ok]="current && !chosen"
+            [class.border-primary]="chosen"
+            [class.bg-primary-soft]="chosen"
+            [class.bg-ok-bg]="current && !chosen"
+            [class.cursor-pointer]="selectable(item)"
+            [attr.role]="selectable(item) ? 'radio' : null"
+            [attr.aria-checked]="selectable(item) ? chosen : null"
+            [attr.tabindex]="selectable(item) ? 0 : null"
+            (click)="select(item)"
+            (keydown.enter)="select(item)"
+            (keydown.space)="$event.preventDefault(); select(item)"
+          >
+            @if (current) {
+              <span
+                class="absolute -top-3 left-3 rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold border border-line"
+                >Tu plan</span
+              >
+            } @else if (item.recommended) {
+              <span
+                class="absolute -top-3 right-3 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-on-primary"
+                >Recomendado</span
+              >
+            }
+            <div class="flex items-start gap-2">
+              <h3 class="m-0 flex-1 text-lg font-semibold">{{ planName(item) }}</h3>
+              @if (selectable(item)) {
+                <app-icon
+                  [name]="chosen ? 'circle-check' : 'circle'"
+                  [size]="20"
+                  [class.text-primary]="chosen"
+                  [class.text-dim]="!chosen"
+                />
+              }
+            </div>
+            <p class="mt-1 min-h-10 text-sm text-muted">{{ item.description }}</p>
+            <p class="my-4 font-display text-2xl font-semibold">
+              @if (item.monthlyPrice === 0) {
+                Gratis
+              } @else if (annualPeriod()) {
+                S/ {{ item.annualPrice | number: '1.2-2'
+                }}<span class="text-sm font-normal text-muted"> / año</span>
+              } @else {
+                S/ {{ item.monthlyPrice | number: '1.2-2'
+                }}<span class="text-sm font-normal text-muted"> / mes</span>
+              }
+            </p>
+            <ul class="m-0 list-none space-y-2 p-0 text-sm">
+              @for (benefit of item.benefits; track benefit) {
+                <li class="flex gap-2">
+                  <app-icon name="circle-check" [size]="16" class="shrink-0 text-ok" />{{
+                    benefit
+                  }}
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+      @if (chosenPlan(); as chosen) {
+        @if (!isCurrent(chosen)) {
+          <div
+            class="sticky bottom-2 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary bg-surface p-3 shadow-lg"
+            aria-live="polite"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="text-sm text-muted">Elegiste</div>
+              <strong>
+                {{ planName(chosen) }} ·
+                @if (annualPeriod()) {
+                  S/ {{ chosen.annualPrice | number: '1.2-2' }} al año
+                } @else {
+                  S/ {{ chosen.monthlyPrice | number: '1.2-2' }} al mes
+                }
+              </strong>
+            </div>
+            <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="proceed()">
+              Continuar<app-icon name="arrow-right" [size]="16" />
+            </button>
+          </div>
+        }
+      }
+    </section>
+    <app-orders />
+    <app-custom-plan
+      [plans]="plans()"
+      [currentPlan]="plan.code"
+      [activePlan]="plan.status === 'Active'"
+      (createdOrder)="createdOrder()"
+      (choosePlan)="chooseFromMeasure($event)"
+    />
+  </div>
+  <app-checkout
+    [(isOpen)]="checkoutOpen"
+    [plans]="plans()"
+    [status]="plan"
+    (createdOrder)="createdOrder()"
+  />
+} @else {
+  <div class="ui-empty">Cargando estado de tu plan…</div>
+}

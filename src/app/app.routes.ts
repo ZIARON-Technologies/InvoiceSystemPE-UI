@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
 
 import {
-  apiPublicaGuard,
+  publicApiGuard,
   authGuard,
-  eleccionEmpresaGuard,
-  permisoGuard,
+  companyChoiceGuard,
+  permissionGuard,
 } from './core/guards/auth.guard';
-import { PERMISOS } from './core/models/permisos';
+import { PERMISSIONS } from './core/models/permissions';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 /**
@@ -17,18 +17,18 @@ import { MainLayoutComponent } from './layout/main-layout/main-layout.component'
  */
 export const routes: Routes = [
   {
-    path: 'facturacion-electronica',
+    path: 'electronic-invoicing',
     loadComponent: () =>
-      import('./features/publico/components/landing-facturacion/landing-facturacion.component').then(
-        (m) => m.LandingFacturacionComponent,
+      import('./features/public/components/billing-landing/billing-landing.component').then(
+        (m) => m.BillingLandingComponent,
       ),
     data: { title: 'InvoiceSystem · Facturación electrónica' },
   },
   {
-    path: 'comprobantes-compartidos/:token',
+    path: 'shared-documents/:token',
     loadComponent: () =>
-      import('./features/ventas/components/comprobante-compartido/comprobante-compartido.component').then(
-        (m) => m.ComprobanteCompartidoComponent,
+      import('./features/sales/components/shared-document/shared-document.component').then(
+        (m) => m.SharedDocumentComponent,
       ),
     data: { title: 'Comprobante electrónico compartido' },
   },
@@ -39,34 +39,34 @@ export const routes: Routes = [
   },
   // Direcciones anteriores
   { path: 'login', redirectTo: 'auth/login' },
-  { path: 'recuperar-clave', redirectTo: 'auth/recovery' },
-  { path: 'empresas/nueva', redirectTo: 'elegir-empresa/nueva', pathMatch: 'full' },
+  { path: 'recover-password', redirectTo: 'auth/recovery' },
+  { path: 'companies/new', redirectTo: 'choose-company/new', pathMatch: 'full' },
   {
-    path: 'elegir-empresa/nueva',
+    path: 'choose-company/new',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
-        (m) => m.AsistenteInicioComponent,
+      import('./features/companies/components/setup-wizard/setup-wizard.component').then(
+        (m) => m.SetupWizardComponent,
       ),
-    data: { title: 'Registrar empresa', puedeCancelar: true },
+    data: { title: 'Registrar empresa', canCancel: true },
   },
   {
     // A pantalla completa, sin menú: tras iniciar sesión (si tiene varias empresas) y al cambiar de empresa.
-    path: 'elegir-empresa',
-    canActivate: [eleccionEmpresaGuard],
+    path: 'choose-company',
+    canActivate: [companyChoiceGuard],
     loadComponent: () =>
-      import('./features/empresas/components/elegir-empresa/elegir-empresa.component').then(
-        (m) => m.ElegirEmpresaComponent,
+      import('./features/companies/components/choose-company/choose-company.component').then(
+        (m) => m.ChooseCompanyComponent,
       ),
     data: { title: 'Elige tu empresa' },
   },
   {
     // Asistente de inicio: la empresa es obligatoria (no se muestra el panel hasta tenerla); series y certificado no.
-    path: 'bienvenida/empresa',
+    path: 'welcome/company',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
-        (m) => m.AsistenteInicioComponent,
+      import('./features/companies/components/setup-wizard/setup-wizard.component').then(
+        (m) => m.SetupWizardComponent,
       ),
     data: { title: 'Registra tu primera empresa' },
   },
@@ -75,111 +75,111 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+      { path: '', pathMatch: 'full', redirectTo: 'start' },
       {
-        path: 'inicio',
+        path: 'start',
         loadChildren: () =>
           import('./features/dashboard/dashboard.routes').then((m) => m.dashboardRoutes),
       },
       {
-        path: 'perfil',
-        loadChildren: () => import('./features/perfil/perfil.routes').then((m) => m.perfilRoutes),
+        path: 'my-profile',
+        loadChildren: () => import('./features/my-profile/my-profile.routes').then((m) => m.routeRole),
       },
       {
         path: '',
         loadChildren: () =>
-          import('./features/empresas/empresas.routes').then((m) => m.empresasRoutes),
+          import('./features/companies/companies.routes').then((m) => m.routeCompanies),
       },
       {
-        path: 'ventas',
-        loadChildren: () => import('./features/ventas/ventas.routes').then((m) => m.ventasRoutes),
+        path: 'sales',
+        loadChildren: () => import('./features/sales/sales.routes').then((m) => m.routeSales),
       },
       {
-        path: 'catalogos',
+        path: 'catalogs',
         loadChildren: () =>
-          import('./features/catalogos/catalogos.routes').then((m) => m.catalogosRoutes),
+          import('./features/catalogs/catalogs.routes').then((m) => m.routeCatalogs),
       },
       {
-        path: 'reportes',
+        path: 'reports',
         children: [
           {
-            path: 'ventas',
-            canActivate: [permisoGuard(PERMISOS.reportesVer)],
+            path: 'sales',
+            canActivate: [permissionGuard(PERMISSIONS.viewReports)],
             loadComponent: () =>
-              import('./features/reportes/components/ventas/reporte-ventas.component').then(
-                (m) => m.ReporteVentasComponent,
+              import('./features/reports/components/sales/sales-report.component').then(
+                (m) => m.SalesReportComponent,
               ),
           },
         ],
       },
       {
-        path: 'configuracion',
+        path: 'settings',
         children: [
           {
             path: 'series',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            canActivate: [permissionGuard(PERMISSIONS.companyEdit)],
             loadComponent: () =>
               import('./features/series/components/series/series.component').then(
                 (m) => m.SeriesComponent,
               ),
           },
           {
-            path: 'certificado',
-            canActivate: [permisoGuard(PERMISOS.empresaCredenciales)],
+            path: 'certificate',
+            canActivate: [permissionGuard(PERMISSIONS.credentialCompany)],
             loadComponent: () =>
-              import('./features/empresas/components/certificado/certificado.component').then(
-                (m) => m.CertificadoComponent,
+              import('./features/companies/components/certificate/certificate.component').then(
+                (m) => m.CertificateComponent,
               ),
           },
           {
-            path: 'inicio-guiado',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            path: 'guided-setup',
+            canActivate: [permissionGuard(PERMISSIONS.companyEdit)],
             loadComponent: () =>
-              import('./features/empresas/components/configuracion-guiada/configuracion-guiada.component').then(
-                (m) => m.ConfiguracionGuiadaComponent,
+              import('./features/companies/components/guided-settings/guided-settings.component').then(
+                (m) => m.GuidedSettingsComponent,
               ),
           },
           {
             path: 'api-keys',
-            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar), apiPublicaGuard],
+            canActivate: [permissionGuard(PERMISSIONS.integrationsManage), publicApiGuard],
             loadComponent: () =>
-              import('./features/integraciones/components/api-keys/api-keys.component').then(
+              import('./features/integrations/components/api-keys/api-keys.component').then(
                 (m) => m.ApiKeysComponent,
               ),
           },
           {
             path: 'webhooks',
-            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar)],
+            canActivate: [permissionGuard(PERMISSIONS.integrationsManage)],
             loadComponent: () =>
-              import('./features/integraciones/components/webhooks/webhooks.component').then(
+              import('./features/integrations/components/webhooks/webhooks.component').then(
                 (m) => m.WebhooksComponent,
               ),
           },
           {
             path: 'plan',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            canActivate: [permissionGuard(PERMISSIONS.companyEdit)],
             loadComponent: () =>
-              import('./features/suscripciones/components/plan/plan.component').then(
+              import('./features/subscriptions/components/plan/plan.component').then(
                 (m) => m.PlanComponent,
               ),
           },
         ],
       },
       {
-        path: 'seguridad',
+        path: 'security',
         loadChildren: () =>
-          import('./features/seguridad/seguridad.routes').then((m) => m.seguridadRoutes),
+          import('./features/security/security.routes').then((m) => m.routeSecurity),
       },
       {
-        path: 'plataforma',
+        path: 'platform',
         loadChildren: () =>
-          import('./features/plataforma/plataforma.routes').then((m) => m.plataformaRoutes),
+          import('./features/platform/platform.routes').then((m) => m.routePlatform),
       },
       {
         path: '**',
         loadComponent: () =>
-          import('./features/errores/components/no-encontrado/no-encontrado.component').then(
-            (m) => m.NoEncontradoComponent,
+          import('./features/errors/components/not-found/not-found.component').then(
+            (m) => m.NotFoundComponent,
           ),
         data: { title: 'Página no encontrada' },
       },

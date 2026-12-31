@@ -1,0 +1,423 @@
+<section class="ui-card" aria-labelledby="seguridad-titulo">
+  <div class="ui-card-header">
+    <span class="ui-kpi-icon"><app-icon name="shield-check" [size]="17" /></span>
+    <div class="min-w-0 flex-1">
+      <h2 class="ui-card-title" id="seguridad-titulo">Seguridad de tu cuenta</h2>
+      <div class="ui-card-subtitle">{{ subtitle() }}</div>
+      @if (status() && level().text) {
+        <span class="ui-status mt-2 sm:hidden!" [class]="level().class">{{ level().text }}</span>
+      }
+    </div>
+    @if (status() && level().text) {
+      <span class="ui-status hidden! shrink-0 sm:inline-flex!" [class]="level().class">{{
+        level().text
+      }}</span>
+    }
+  </div>
+
+  @if (loading() && !status()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="20" class="ui-spin" />Revisando tu protección…
+    </div>
+  } @else if (loadError(); as message) {
+    <div class="p-[1.15rem]">
+      <div class="ui-alert is-err">
+        <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
+        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else if (status(); as e) {
+    <ul class="m-0 flex list-none flex-col p-0">
+      <!-- Correo confirmado -->
+      <li class="flex flex-col gap-3 border-b border-line p-[1.15rem] sm:flex-row sm:items-center">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full"
+          [class]="e.emailConfirmed ? 'bg-ok-bg text-ok' : 'bg-warn-bg text-warn'"
+          ><app-icon [name]="e.emailConfirmed ? 'circle-check' : 'mail'" [size]="18"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <strong class="block">
+            Correo electrónico
+            <span
+              class="ui-status ml-1 align-middle"
+              [class]="e.emailConfirmed ? 'is-ok' : 'is-warn'"
+              >{{ e.emailConfirmed ? 'Confirmado' : 'Sin confirmar' }}</span
+            >
+          </strong>
+          <span class="text-sm text-muted">
+            @if (e.emailConfirmed) {
+              Tu correo está verificado: por ahí te llegará la ayuda para recuperar tu cuenta.
+            } @else if (e.availableEmail) {
+              Confírmalo para poder recuperar tu cuenta si olvidas tu contraseña.
+            } @else {
+              Aún sin confirmar. La confirmación por correo se activará pronto.
+            }
+          </span>
+        </div>
+        @if (!e.emailConfirmed && e.availableEmail) {
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="ui-btn ui-btn-primary ui-btn-sm"
+              (click)="verifying.set('email')"
+            >
+              <app-icon name="key-round" [size]="16" />Confirmar con código
+            </button>
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              [disabled]="resending()"
+              (click)="resendConfirmation()"
+            >
+              <app-icon name="send" [size]="16" />Enviar enlace
+            </button>
+          </div>
+        }
+      </li>
+
+      <!-- Verificación en dos pasos -->
+      <li class="flex flex-col gap-3 border-b border-line p-[1.15rem] sm:flex-row sm:items-center">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full"
+          [class]="e.mfaEnabled ? 'bg-ok-bg text-ok' : 'bg-surface-2 text-muted'"
+          ><app-icon [name]="e.mfaEnabled ? 'shield-check' : 'shield'" [size]="18"
+        /></span>
+        <div class="min-w-0 flex-1">
+          <strong class="block">
+            Verificación en dos pasos
+            @if (e.mfaEnabled) {
+              <span class="ui-status is-ok ml-1 align-middle">Activa</span>
+            } @else {
+              <span class="ui-status is-info ml-1 align-middle">Recomendada</span>
+            }
+          </strong>
+          <span class="text-sm text-muted">
+            @if (e.mfaEnabled) {
+              Al iniciar sesión te pedimos el código de tu aplicación de autenticación.
+            } @else {
+              Además de tu contraseña, un código de Microsoft Authenticator, Google Authenticator u
+              otra aplicación. Toma un minuto.
+            }
+          </span>
+        </div>
+        @if (e.mfaEnabled) {
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="openDeactivate()">
+            Desactivar
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="ui-btn ui-btn-primary ui-btn-sm"
+            [disabled]="processing()"
+            (click)="startActivation()"
+          >
+            @if (processing()) {
+              <app-icon name="loader-circle" [size]="16" class="ui-spin" />
+            } @else {
+              <app-icon name="shield-check" [size]="16" />
+            }
+            Activar
+          </button>
+        }
+      </li>
+
+      <!-- Códigos de recuperación -->
+      @if (e.mfaEnabled) {
+        <li
+          class="flex flex-col gap-3 border-b border-line p-[1.15rem] sm:flex-row sm:items-center"
+        >
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-full"
+            [class]="fewCodes() ? 'bg-warn-bg text-warn' : 'bg-ok-bg text-ok'"
+            ><app-icon name="key-round" [size]="18"
+          /></span>
+          <div class="min-w-0 flex-1">
+            <strong class="block">Códigos de recuperación</strong>
+            <span class="text-sm text-muted">
+              Te quedan {{ e.availableRecoveryCodes }}
+              {{ e.availableRecoveryCodes === 1 ? 'código' : 'códigos' }}.
+              @if (fewCodes()) {
+                Genera nuevos para no quedarte sin acceso si pierdes tu teléfono.
+              } @else {
+                Sirven para entrar si no tienes tu teléfono.
+              }
+            </span>
+          </div>
+          <button
+            type="button"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="fewCodes()"
+            [class.ui-btn-ghost]="!fewCodes()"
+            (click)="openRegenerate()"
+          >
+            <app-icon name="rotate-ccw" [size]="16" />Generar nuevos
+          </button>
+        </li>
+      }
+
+      <!-- Celular de respaldo (código por SMS o llamada): solo se muestra cuando hay un proveedor de mensajes
+           configurado; mientras tanto no aparece ni aquí ni en la configuración guiada. -->
+      @if (e.phoneChannels.length > 0) {
+        <li class="flex flex-col gap-3 p-[1.15rem] sm:flex-row sm:items-center">
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-full"
+            [class]="e.phoneVerified ? 'bg-ok-bg text-ok' : 'bg-surface-2 text-muted'"
+            ><app-icon name="phone" [size]="18"
+          /></span>
+          <div class="min-w-0 flex-1">
+            <strong class="block">
+              Celular de respaldo
+              @if (e.phoneVerified) {
+                <span class="ui-status is-ok ml-1 align-middle">Verificado</span>
+              } @else if (e.registeredPhone) {
+                <span class="ui-status is-warn ml-1 align-middle">Sin verificar</span>
+              }
+            </strong>
+            <span class="text-sm text-muted">
+              @if (e.phoneVerified) {
+                Tu celular {{ e.maskedPhone }} está verificado: si no tienes tu aplicación,
+                te podemos enviar un código ahí al iniciar sesión.
+              } @else if (e.registeredPhone) {
+                Verifica tu celular {{ e.maskedPhone }} para usarlo como respaldo. Nunca
+                reemplaza a tu aplicación de autenticación.
+              } @else {
+                Agrega tu celular en tus datos para usarlo como respaldo (código por mensaje o
+                llamada). Nunca reemplazará a tu aplicación de autenticación.
+              }
+            </span>
+          </div>
+          @if (e.registeredPhone && !e.phoneVerified) {
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              (click)="verifying.set('celular')"
+            >
+              <app-icon name="phone" [size]="16" />Verificar
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<app-verify-contact
+  [isOpen]="verifying() !== null"
+  (isOpenChange)="!$event && verifying.set(null)"
+  [type]="verifying() ?? 'email'"
+  [phone]="status()?.maskedPhone ?? null"
+  [channels]="status()?.phoneChannels ?? []"
+  (verified)="load()"
+/>
+
+<app-modal
+  [isOpen]="window()"
+  (isOpenChange)="onChangeWindow($event)"
+  [title]="windowTitle()"
+  [width]="step() === 'qr' ? 'lg' : 'md'"
+>
+  @if (step() === 'codes') {
+    <div class="flex flex-col gap-4">
+      <div class="ui-alert is-warn" role="status">
+        <app-icon name="triangle-alert" [size]="17" />
+        <span
+          ><strong>Solo los verás esta vez.</strong> Cada código sirve una vez para entrar si
+          pierdes o cambias tu teléfono. Guárdalos fuera de este equipo (en un gestor de contraseñas
+          o impresos).</span
+        >
+      </div>
+      <ul class="ui-codigos" aria-label="Códigos de recuperación">
+        @for (code of codes(); track code) {
+          <li>{{ code }}</li>
+        }
+      </ul>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="copyCodes()">
+          <app-icon name="copy" [size]="16" />Copiar
+        </button>
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadCodes()">
+          <app-icon name="download" [size]="16" />Descargar .txt
+        </button>
+      </div>
+      <label class="ui-check">
+        <input
+          type="checkbox"
+          [checked]="saved()"
+          (change)="saved.set($any($event.target).checked); windowError.set(null)"
+        />
+        Ya guardé mis códigos en un lugar seguro
+      </label>
+      @if (windowError(); as message) {
+        <p class="ui-field-error m-0">{{ message }}</p>
+      }
+    </div>
+  } @else {
+    <form id="form-mfa" class="flex flex-col gap-4" novalidate (submit)="proceed($event)">
+      @if (step() === 'qr' && settings(); as c) {
+        <ol class="m-0 flex list-none flex-col gap-4 p-0">
+          <li>
+            <strong class="block">1. Instala una aplicación de autenticación</strong>
+            <span class="text-sm text-muted"
+              >Microsoft Authenticator o Google Authenticator (gratuitas en tu tienda de
+              aplicaciones). Si ya tienes una, úsala.</span
+            >
+          </li>
+          <li class="flex flex-col gap-3">
+            <div>
+              <strong class="block">2. Escanea este código QR</strong>
+              <span class="text-sm text-muted"
+                >En la aplicación, toca «Agregar cuenta» y apunta la cámara al código.</span
+              >
+            </div>
+            <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <div class="ui-qr shrink-0">
+                <img
+                  [src]="c.qrPng"
+                  width="208"
+                  height="208"
+                  [alt]="
+                    'Código QR para agregar ' + appName + ' a tu aplicación de autenticación'
+                  "
+                />
+              </div>
+              <div class="flex min-w-0 flex-1 flex-col gap-2 self-stretch">
+                <span class="text-sm text-muted"
+                  >¿No puedes escanearlo? Elige «Escribir la clave» y copia esta clave:</span
+                >
+                <div class="ui-secret text-[0.95rem]!">
+                  <span class="min-w-0 flex-1">{{ c.manualKey }}</span>
+                  <button
+                    type="button"
+                    class="ui-icon-btn shrink-0"
+                    aria-label="Copiar la clave"
+                    (click)="copy(c.manualKey.replaceAll(' ', ''), 'Copiamos la clave.')"
+                  >
+                    <app-icon name="copy" [size]="16" />
+                  </button>
+                </div>
+                <span class="text-xs text-dim"
+                  >Tipo: basada en tiempo · 6 dígitos. Este código vence a las
+                  {{ c.expires | date: 'HH:mm' }}; si pasa, vuelve a empezar.</span
+                >
+              </div>
+            </div>
+          </li>
+          <li>
+            <strong class="block">3. Escribe el código que muestra la aplicación</strong>
+          </li>
+        </ol>
+      } @else if (step() === 'regenerate') {
+        <p class="m-0 text-muted">
+          Escribe el código de 6 dígitos de tu aplicación. Los códigos de recuperación que tenías
+          dejarán de funcionar.
+        </p>
+      } @else if (step() === 'deactivate') {
+        <div class="ui-alert is-warn">
+          <app-icon name="shield-alert" [size]="17" />
+          <span
+            >Tu cuenta quedará protegida solo con la contraseña. Te recomendamos mantener la
+            verificación activa.</span
+          >
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="mfa-clave">Tu contraseña</label>
+          <div class="ui-input-wrap">
+            <app-icon name="lock" [size]="18" />
+            <input
+              id="mfa-clave"
+              class="ui-input pr-11"
+              autocomplete="current-password"
+              [type]="passwordView() ? 'text' : 'password'"
+              [formControl]="form.controls.currentPassword"
+              [class.is-invalid]="fieldError('currentPassword')"
+            />
+            <button
+              type="button"
+              class="ui-input-action"
+              [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+              [attr.aria-pressed]="passwordView()"
+              (click)="passwordView.set(!passwordView())"
+            >
+              <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
+            </button>
+          </div>
+          @if (fieldError('currentPassword'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          }
+        </div>
+      }
+
+      <div class="ui-field">
+        <label class="ui-label" for="mfa-codigo">
+          {{
+            step() === 'deactivate'
+              ? 'Código de tu aplicación o de recuperación'
+              : 'Código de 6 dígitos'
+          }}
+        </label>
+        <div class="ui-input-wrap">
+          <app-icon name="key-round" [size]="18" />
+          <input
+            id="mfa-codigo"
+            class="ui-input font-mono tracking-[0.25em]"
+            autocomplete="one-time-code"
+            spellcheck="false"
+            [attr.inputmode]="step() === 'deactivate' ? 'text' : 'numeric'"
+            [attr.maxlength]="step() === 'deactivate' ? 11 : 7"
+            placeholder="000000"
+            [formControl]="form.controls.code"
+            [class.is-invalid]="fieldError('code')"
+          />
+        </div>
+        @if (fieldError('code'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        } @else if (step() === 'qr') {
+          <p class="ui-field-help">
+            Si no lo acepta, revisa que la hora de tu teléfono esté en automático.
+          </p>
+        }
+      </div>
+
+      @if (windowError(); as message) {
+        <div class="ui-alert is-err" role="alert">
+          <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
+        </div>
+      }
+    </form>
+  }
+
+  <ng-container pie>
+    @if (step() === 'codes') {
+      <button type="button" class="ui-btn ui-btn-primary" (click)="finish()">Listo</button>
+    } @else {
+      <button type="button" class="ui-btn ui-btn-ghost" (click)="onChangeWindow(false)">
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        form="form-mfa"
+        class="ui-btn"
+        [class.ui-btn-primary]="step() !== 'deactivate'"
+        [class.ui-btn-danger]="step() === 'deactivate'"
+        [disabled]="processing()"
+      >
+        @if (processing()) {
+          <app-icon name="loader-circle" [size]="16" class="ui-spin" />
+        }
+        @switch (step()) {
+          @case ('qr') {
+            Activar
+          }
+          @case ('regenerate') {
+            Generar códigos
+          }
+          @default {
+            Desactivar
+          }
+        }
+      </button>
+    }
+  </ng-container>
+</app-modal>

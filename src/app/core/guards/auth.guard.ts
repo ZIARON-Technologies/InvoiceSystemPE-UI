@@ -1,74 +1,74 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
-import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from '../services/auth/auth.service';
+import { AuthService, PATH_CHOOSE_COMPANY, AUTH_PATHS } from '../services/auth/auth.service';
 import { ToastService } from '../services/ui/toast.service';
-import { CapacidadesPlanService } from '../services/suscripcion/capacidades-plan.service';
-import { AccesoPlataformaService } from '../services/plataforma/acceso-plataforma.service';
+import { PlanCapacitiesService } from '../services/subscription/plan-capacities.service';
+import { PlatformAccessService } from '../services/platform/platform-access.service';
 
 /** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
-export const RUTA_REGISTRAR_EMPRESA = '/elegir-empresa/nueva';
+export const PATH_REGISTER_COMPANY = '/choose-company/new';
 /** Primera empresa obligatoria: pantalla completa, sin el panel de operación. */
-export const RUTA_PRIMERA_EMPRESA = '/bienvenida/empresa';
+export const FIRST_COMPANY_PATH = '/welcome/company';
 
 /**
  * Pantallas con sesión: sin sesión lleva al inicio de sesión y recuerda (en memoria, no en la URL) a
  * dónde se iba, para abrirlo después de entrar.
  */
-export const authGuard: CanActivateFn = (_ruta, estado) => {
+export const authGuard: CanActivateFn = (_path, status) => {
   const auth = inject(AuthService);
-  if (!auth.autenticado()) {
-    auth.recordarDestino(estado.url);
-    return inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  if (!auth.authenticated()) {
+    auth.rememberDestination(status.url);
+    return inject(Router).createUrlTree([AUTH_PATHS.login]);
   }
   // Con contraseña temporal, lo único que puede hacer es cambiarla.
-  if (auth.debeCambiarClave()) {
-    return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
+  if (auth.mustChangePassword()) {
+    return inject(Router).createUrlTree([AUTH_PATHS.changePassword]);
   }
   // Una cuenta sin empresas no puede abrir el panel ni registrar comprobantes todavía.
-  if (auth.totalEmpresas() === 0 && !estado.url.startsWith(RUTA_PRIMERA_EMPRESA)) {
-    return inject(Router).createUrlTree([RUTA_PRIMERA_EMPRESA]);
+  if (auth.companiesTotal() === 0 && !status.url.startsWith(FIRST_COMPANY_PATH)) {
+    return inject(Router).createUrlTree([FIRST_COMPANY_PATH]);
   }
   // Con varias empresas, primero elige con cuál trabajar (registrar otra sí se puede).
-  if (auth.debeElegirEmpresa() && !estado.url.startsWith(RUTA_REGISTRAR_EMPRESA)) {
-    auth.recordarDestino(estado.url);
-    return inject(Router).createUrlTree([RUTA_ELEGIR_EMPRESA]);
+  if (auth.mustChooseCompany() && !status.url.startsWith(PATH_REGISTER_COMPANY)) {
+    auth.rememberDestination(status.url);
+    return inject(Router).createUrlTree([PATH_CHOOSE_COMPANY]);
   }
   return true;
 };
 
 /** "Elige tu empresa": solo con sesión y si el usuario tiene al menos una empresa. */
-export const eleccionEmpresaGuard: CanActivateFn = () => {
+export const companyChoiceGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  if (!auth.autenticado()) {
-    return inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  if (!auth.authenticated()) {
+    return inject(Router).createUrlTree([AUTH_PATHS.login]);
   }
-  if (auth.debeCambiarClave()) {
-    return inject(Router).createUrlTree([RUTAS_AUTH.cambiarClave]);
+  if (auth.mustChangePassword()) {
+    return inject(Router).createUrlTree([AUTH_PATHS.changePassword]);
   }
-  return auth.totalEmpresas() > 0 ? true : inject(Router).createUrlTree([RUTA_PRIMERA_EMPRESA]);
+  return auth.companiesTotal() > 0 ? true : inject(Router).createUrlTree([FIRST_COMPANY_PATH]);
 };
 
 /** Inicio de sesión, registro y recuperación: con sesión abierta lleva directo al inicio. */
-export const invitadoGuard: CanActivateFn = () =>
-  inject(AuthService).autenticado() ? inject(Router).createUrlTree(['/inicio']) : true;
+export const invitedGuard: CanActivateFn = () =>
+  inject(AuthService).authenticated() ? inject(Router).createUrlTree(['/start']) : true;
 
 /** Segundo paso del inicio de sesión: solo si la contraseña ya se validó y hay un desafío pendiente. */
-export const segundoFactorGuard: CanActivateFn = () => {
+export const secondFactorGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  if (auth.autenticado()) {
-    return inject(Router).createUrlTree(['/inicio']);
+  if (auth.authenticated()) {
+    return inject(Router).createUrlTree(['/start']);
   }
-  return auth.segundoFactorPendiente() ? true : inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  return auth.pendingSecondFactor() ? true : inject(Router).createUrlTree([AUTH_PATHS.login]);
 };
 
 /** Cambio de contraseña temporal: solo con sesión y si de verdad la tiene que cambiar. */
-export const cambioClaveGuard: CanActivateFn = () => {
+export const passwordChangeGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  if (!auth.autenticado()) {
-    return inject(Router).createUrlTree([RUTAS_AUTH.login]);
+  if (!auth.authenticated()) {
+    return inject(Router).createUrlTree([AUTH_PATHS.login]);
   }
-  return auth.debeCambiarClave() ? true : inject(Router).createUrlTree(['/inicio']);
+  return auth.mustChangePassword() ? true : inject(Router).createUrlTree(['/start']);
 };
 
 /**
@@ -76,43 +76,43 @@ export const cambioClaveGuard: CanActivateFn = () => {
  * Sin el permiso vuelve al inicio con un aviso. La API vuelve a comprobarlo en cada llamada.
  */
 /** Exige al menos uno de los permisos indicados en la empresa activa. */
-export const permisoGuard =
-  (...permisos: string[]): CanActivateFn =>
+export const permissionGuard =
+  (...permissions: string[]): CanActivateFn =>
   () => {
     const auth = inject(AuthService);
-    if (permisos.some((permiso) => auth.tienePermiso(permiso))) {
+    if (permissions.some((permission) => auth.hasPermission(permission))) {
       return true;
     }
-    inject(ToastService).mostrar(
+    inject(ToastService).show(
       'Tu perfil no tiene acceso a esa opción. Pídeselo al administrador de la empresa.',
       'err',
     );
-    return inject(Router).createUrlTree(['/inicio']);
+    return inject(Router).createUrlTree(['/start']);
   };
 
 /**
  * Pantallas de plataforma: solo con el permiso de plataforma vigente (consultado a la API). No reemplaza la
  * comprobación del servidor, que además exige confirmar la identidad con MFA.
  */
-export const permisoPlataformaGuard =
-  (permiso: string): CanActivateFn =>
+export const platformPermissionGuard =
+  (permission: string): CanActivateFn =>
   async () => {
-    if (await inject(AccesoPlataformaService).tiene(permiso)) {
+    if (await inject(PlatformAccessService).has(permission)) {
       return true;
     }
-    inject(ToastService).mostrar('No tienes acceso a esa opción de plataforma.', 'err');
-    return inject(Router).createUrlTree(['/inicio']);
+    inject(ToastService).show('No tienes acceso a esa opción de plataforma.', 'err');
+    return inject(Router).createUrlTree(['/start']);
   };
 
 /** La API pública se habilita únicamente para planes que la incluyen. */
-export const apiPublicaGuard: CanActivateFn = async () => {
-  const capacidades = inject(CapacidadesPlanService);
-  if (await capacidades.puedeUsarApi()) {
+export const publicApiGuard: CanActivateFn = async () => {
+  const capacities = inject(PlanCapacitiesService);
+  if (await capacities.canUseApi()) {
     return true;
   }
-  inject(ToastService).mostrar(
+  inject(ToastService).show(
     'Tu plan actual no incluye integraciones por API pública. Puedes revisar las opciones disponibles.',
     'info',
   );
-  return inject(Router).createUrlTree(['/configuracion/plan']);
+  return inject(Router).createUrlTree(['/settings/plan']);
 };

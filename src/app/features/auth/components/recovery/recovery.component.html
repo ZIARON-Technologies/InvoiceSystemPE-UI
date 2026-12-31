@@ -5,20 +5,20 @@
   </p>
 </div>
 
-@if (completado()) {
+@if (completed()) {
   <div class="ui-alert is-ok" role="status">
     <app-icon name="circle-check" [size]="17" />
     <span><strong>Contraseña actualizada.</strong> Ya puedes iniciar sesión con la nueva.</span>
   </div>
-  <a [routerLink]="rutas.login" class="ui-btn ui-btn-primary ui-btn-lg w-full"
+  <a [routerLink]="paths.login" class="ui-btn ui-btn-primary ui-btn-lg w-full"
     >Iniciar sesión <app-icon name="arrow-right" [size]="18"
   /></a>
-} @else if (enviadoA(); as destino) {
-  @if (medio() === 'enlace') {
+} @else if (aSent(); as destination) {
+  @if (method() === 'link') {
     <div class="ui-alert is-ok" role="status">
       <app-icon name="circle-check" [size]="17" />
       <span>
-        <strong>Revisa tu correo.</strong> Si <strong>{{ destino }}</strong> tiene una cuenta, en
+        <strong>Revisa tu correo.</strong> Si <strong>{{ destination }}</strong> tiene una cuenta, en
         unos minutos recibirá el enlace. Mira también la carpeta de correo no deseado.
       </span>
     </div>
@@ -26,15 +26,15 @@
     <div class="ui-alert is-ok" role="status">
       <app-icon name="mail" [size]="17" />
       <span>
-        Si <strong>{{ destino }}</strong> tiene una cuenta, le enviamos un código de 6 dígitos.
+        Si <strong>{{ destination }}</strong> tiene una cuenta, le enviamos un código de 6 dígitos.
         Escríbelo aquí junto con tu contraseña nueva.
       </span>
     </div>
     <form
       class="flex flex-col gap-4"
       novalidate
-      [formGroup]="restablecer"
-      (submit)="guardar($event)"
+      [formGroup]="reset"
+      (submit)="save($event)"
     >
       <div class="ui-field">
         <label class="ui-label" for="codigo">Código del correo</label>
@@ -43,15 +43,15 @@
           <input
             id="codigo"
             class="ui-input font-mono tracking-[0.3em]"
-            formControlName="codigo"
+            formControlName="code"
             inputmode="numeric"
             autocomplete="one-time-code"
             placeholder="000000"
             maxlength="7"
-            [class.is-invalid]="errorRestablecer('codigo')"
+            [class.is-invalid]="errorReset('code')"
           />
         </div>
-        @if (errorRestablecer('codigo'); as e) {
+        @if (errorReset('code'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         } @else {
           <p class="ui-field-help">Vence en unos minutos y solo admite pocos intentos.</p>
@@ -64,31 +64,31 @@
           <input
             id="claveNueva"
             class="ui-input pr-11"
-            formControlName="claveNueva"
+            formControlName="newPassword"
             autocomplete="new-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="errorRestablecer('claveNueva')"
+            [type]="passwordView() ? 'text' : 'password'"
+            [class.is-invalid]="errorReset('newPassword')"
           />
           <button
             type="button"
             class="ui-input-action"
-            [attr.aria-label]="verClave() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
-            [attr.aria-pressed]="verClave()"
-            (click)="verClave.set(!verClave())"
+            [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+            [attr.aria-pressed]="passwordView()"
+            (click)="passwordView.set(!passwordView())"
           >
-            <app-icon [name]="verClave() ? 'eye-off' : 'eye'" [size]="18" />
+            <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
           </button>
         </div>
         <ul class="ui-reglas">
-          @for (regla of reglas; track regla.texto; let i = $index) {
-            <li [class.is-ok]="cumplidas()[i]">
-              <app-icon [name]="cumplidas()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
-                regla.texto
+          @for (rule of rules; track rule.text; let i = $index) {
+            <li [class.is-ok]="met()[i]">
+              <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
+                rule.text
               }}
             </li>
           }
         </ul>
-        @if (errorRestablecer('claveNueva'); as e) {
+        @if (errorReset('newPassword'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         }
       </div>
@@ -99,23 +99,23 @@
           <input
             id="confirmacion"
             class="ui-input"
-            formControlName="confirmacion"
+            formControlName="confirmation"
             autocomplete="new-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="errorRestablecer('confirmacion')"
+            [type]="passwordView() ? 'text' : 'password'"
+            [class.is-invalid]="errorReset('confirmation')"
           />
         </div>
-        @if (errorRestablecer('confirmacion'); as e) {
+        @if (errorReset('confirmation'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         }
       </div>
-      @if (errorApi(); as mensaje) {
+      @if (errorApi(); as message) {
         <div class="ui-alert is-err" role="alert">
-          <app-icon name="circle-alert" [size]="17" /><span>{{ mensaje }}</span>
+          <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
         </div>
       }
-      <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="guardando()">
-        @if (guardando()) {
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="saving()">
+        @if (saving()) {
           <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
         } @else {
           Guardar contraseña <app-icon name="arrow-right" [size]="18" />
@@ -123,7 +123,7 @@
       </button>
     </form>
   }
-  @if (!correoActivo()) {
+  @if (!activeEmail()) {
     <div class="ui-alert is-info">
       <app-icon name="info" [size]="17" />
       <span>
@@ -132,11 +132,11 @@
       </span>
     </div>
   }
-  <button type="button" class="ui-link self-start text-left" (click)="otraVez()">
+  <button type="button" class="ui-link self-start text-left" (click)="otherTime()">
     ¿No llegó? Revisa el correo o pide otro
   </button>
 } @else {
-  <form class="flex flex-col gap-4" novalidate (submit)="enviar($event)">
+  <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
     <div class="ui-field">
       <label class="ui-label" for="correo">Correo electrónico</label>
       <div class="ui-input-wrap">
@@ -149,16 +149,16 @@
           autocomplete="username"
           autocapitalize="off"
           spellcheck="false"
-          [formControl]="correo"
-          [class.is-invalid]="invalido()"
-          [attr.aria-invalid]="invalido()"
-          [attr.aria-describedby]="invalido() ? 'correo-error' : null"
+          [formControl]="email"
+          [class.is-invalid]="invalid()"
+          [attr.aria-invalid]="invalid()"
+          [attr.aria-describedby]="invalid() ? 'correo-error' : null"
         />
       </div>
-      @if (invalido()) {
+      @if (invalid()) {
         <p class="ui-field-error" id="correo-error">
           {{
-            correo.hasError('required')
+            email.hasError('required')
               ? 'Escribe tu correo.'
               : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
           }}
@@ -172,8 +172,8 @@
         <input
           type="radio"
           name="medio"
-          [checked]="medio() === 'enlace'"
-          (change)="medio.set('enlace')"
+          [checked]="method() === 'link'"
+          (change)="method.set('link')"
         />
         Enviarme un enlace para crear una contraseña nueva
       </label>
@@ -181,8 +181,8 @@
         <input
           type="radio"
           name="medio"
-          [checked]="medio() === 'codigo'"
-          (change)="medio.set('codigo')"
+          [checked]="method() === 'code'"
+          (change)="method.set('code')"
         />
         Enviarme un código de 6 dígitos para escribirlo aquí
       </label>
@@ -195,19 +195,19 @@
       </div>
     }
 
-    <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="enviando()">
-      @if (enviando()) {
+    <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="sending()">
+      @if (sending()) {
         <app-icon name="loader-circle" [size]="18" class="ui-spin" />
         Enviando…
       } @else {
-        {{ medio() === 'codigo' ? 'Enviar código' : 'Enviar enlace' }}
+        {{ method() === 'code' ? 'Enviar código' : 'Enviar enlace' }}
       }
     </button>
   </form>
 }
 
-@if (!completado()) {
-  <a [routerLink]="rutas.login" class="ui-link inline-flex items-center gap-1.5 self-start">
+@if (!completed()) {
+  <a [routerLink]="paths.login" class="ui-link inline-flex items-center gap-1.5 self-start">
     <app-icon name="arrow-left" [size]="16" />
     Volver a iniciar sesión
   </a>

@@ -10,16 +10,16 @@ import {
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { PerfilApi } from '../../../../core/services/api/perfil.api';
+import { RoleApi } from '../../../../core/services/api/my-profile.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
-import { mensajeDeError } from '../../../../core/utils/errores-api';
-import { aplicarErroresApi, errorCampo } from '../../../../core/utils/formularios';
-import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
+import { errorMessage } from '../../../../core/utils/api-errors';
+import { applyErrorsApi, fieldError } from '../../../../core/utils/forms';
+import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-function reglasClave(control: AbstractControl<string>): ValidationErrors | null {
-  return claveValida(control.value ?? '') ? null : { reglas: true };
+function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
+  return validPassword(control.value ?? '') ? null : { rules: true };
 }
 
 /**
@@ -33,12 +33,12 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
     <div>
       <h1 class="auth-title">Crea tu contraseña</h1>
       <p class="auth-subtitle">
-        Hola, {{ auth.usuario()?.nombres }}. Entraste con una contraseña temporal; crea una propia
+        Hola, {{ auth.user()?.names }}. Entraste con una contraseña temporal; crea una propia
         para continuar. Solo tú la sabrás.
       </p>
     </div>
 
-    <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="guardar()">
+    <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-field">
         <label class="ui-label" for="claveActual">Contraseña temporal</label>
         <div class="ui-input-wrap">
@@ -46,13 +46,13 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
           <input
             id="claveActual"
             class="ui-input"
-            formControlName="claveActual"
+            formControlName="currentPassword"
             autocomplete="current-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="error('claveActual')"
+            [type]="passwordView() ? 'text' : 'password'"
+            [class.is-invalid]="error('currentPassword')"
           />
         </div>
-        @if (error('claveActual'); as e) {
+        @if (error('currentPassword'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         }
       </div>
@@ -64,32 +64,32 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
           <input
             id="claveNueva"
             class="ui-input pr-11"
-            formControlName="claveNueva"
+            formControlName="newPassword"
             autocomplete="new-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="error('claveNueva')"
+            [type]="passwordView() ? 'text' : 'password'"
+            [class.is-invalid]="error('newPassword')"
             aria-describedby="reglas-clave"
           />
           <button
             type="button"
             class="ui-input-action"
-            [attr.aria-label]="verClave() ? 'Ocultar las contraseñas' : 'Ver las contraseñas'"
-            [attr.aria-pressed]="verClave()"
-            (click)="verClave.set(!verClave())"
+            [attr.aria-label]="passwordView() ? 'Ocultar las contraseñas' : 'Ver las contraseñas'"
+            [attr.aria-pressed]="passwordView()"
+            (click)="passwordView.set(!passwordView())"
           >
-            <app-icon [name]="verClave() ? 'eye-off' : 'eye'" [size]="18" />
+            <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
           </button>
         </div>
         <ul class="ui-reglas" id="reglas-clave">
-          @for (regla of reglas; track regla.texto; let i = $index) {
-            <li [class.is-ok]="cumplidas()[i]">
-              <app-icon [name]="cumplidas()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
-                regla.texto
+          @for (rule of rules; track rule.text; let i = $index) {
+            <li [class.is-ok]="met()[i]">
+              <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
+                rule.text
               }}
             </li>
           }
         </ul>
-        @if (error('claveNueva'); as e) {
+        @if (error('newPassword'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         }
       </div>
@@ -101,19 +101,19 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
           <input
             id="confirmacion"
             class="ui-input"
-            formControlName="confirmacion"
+            formControlName="confirmation"
             autocomplete="new-password"
-            [type]="verClave() ? 'text' : 'password'"
-            [class.is-invalid]="error('confirmacion')"
+            [type]="passwordView() ? 'text' : 'password'"
+            [class.is-invalid]="error('confirmation')"
           />
         </div>
-        @if (error('confirmacion'); as e) {
+        @if (error('confirmation'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         }
       </div>
 
-      <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="guardando()">
-        @if (guardando()) {
+      <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="saving()">
+        @if (saving()) {
           <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
         } @else {
           Guardar y continuar <app-icon name="arrow-right" [size]="18" />
@@ -124,7 +124,7 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
     <button
       type="button"
       class="ui-link self-center border-0 bg-transparent p-0 cursor-pointer"
-      (click)="auth.cerrarSesion()"
+      (click)="auth.signOut()"
     >
       Salir sin cambiarla
     </button>
@@ -134,64 +134,64 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 })
 export class ChangePasswordComponent {
   protected readonly auth = inject(AuthService);
-  private readonly api = inject(PerfilApi);
+  private readonly api = inject(RoleApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly reglas = REGLAS_CLAVE;
-  protected readonly verClave = signal(false);
-  protected readonly guardando = signal(false);
-  protected readonly enviado = signal(false);
+  protected readonly rules = PASSWORD_RULES;
+  protected readonly passwordView = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly sent = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
-    claveActual: ['', Validators.required],
-    claveNueva: ['', [Validators.required, reglasClave]],
-    confirmacion: ['', Validators.required],
+    currentPassword: ['', Validators.required],
+    newPassword: ['', [Validators.required, passwordRules]],
+    confirmation: ['', Validators.required],
   });
-  private readonly claveNueva = toSignal(this.form.controls.claveNueva.valueChanges, {
+  private readonly newPassword = toSignal(this.form.controls.newPassword.valueChanges, {
     initialValue: '',
   });
-  protected readonly cumplidas = computed(() =>
-    this.reglas.map((r) => r.cumple(this.claveNueva())),
+  protected readonly met = computed(() =>
+    this.rules.map((r) => r.meets(this.newPassword())),
   );
 
-  protected error(campo: 'claveActual' | 'claveNueva' | 'confirmacion'): string | null {
-    const { claveNueva, confirmacion } = this.form.controls;
+  protected error(field: 'currentPassword' | 'newPassword' | 'confirmation'): string | null {
+    const { newPassword, confirmation } = this.form.controls;
     if (
-      campo === 'confirmacion' &&
-      confirmacion.value !== '' &&
-      claveNueva.value !== confirmacion.value &&
-      (confirmacion.touched || this.enviado())
+      field === 'confirmation' &&
+      confirmation.value !== '' &&
+      newPassword.value !== confirmation.value &&
+      (confirmation.touched || this.sent())
     ) {
       return 'Las contraseñas no coinciden.';
     }
-    return errorCampo(this.form.controls[campo], this.enviado(), {
+    return fieldError(this.form.controls[field], this.sent(), {
       required:
-        campo === 'claveActual'
+        field === 'currentPassword'
           ? 'Escribe la contraseña temporal.'
           : 'Escribe la contraseña nueva.',
-      reglas: 'La contraseña aún no cumple las reglas.',
+      rules: 'La contraseña aún no cumple las reglas.',
     });
   }
 
-  protected async guardar(): Promise<void> {
-    this.enviado.set(true);
-    const { claveActual, claveNueva, confirmacion } = this.form.getRawValue();
-    if (this.form.invalid || claveNueva !== confirmacion || this.guardando()) {
+  protected async save(): Promise<void> {
+    this.sent.set(true);
+    const { currentPassword, newPassword, confirmation } = this.form.getRawValue();
+    if (this.form.invalid || newPassword !== confirmation || this.saving()) {
       return;
     }
-    this.guardando.set(true);
+    this.saving.set(true);
     try {
-      await firstValueFrom(this.api.cambiarClave({ claveActual, claveNueva }));
+      await firstValueFrom(this.api.changePassword({ currentPassword, newPassword }));
       // Sesión nueva, ya sin la marca de contraseña temporal y con los permisos de su empresa.
-      await firstValueFrom(this.auth.renovar());
-      this.toast.mostrar('Listo. Ya tienes tu propia contraseña.', 'ok');
-      void this.router.navigateByUrl(this.auth.tomarDestino());
+      await firstValueFrom(this.auth.renew());
+      this.toast.show('Listo. Ya tienes tu propia contraseña.', 'ok');
+      void this.router.navigateByUrl(this.auth.takeDestination());
     } catch (error) {
-      this.guardando.set(false);
-      if (!aplicarErroresApi(this.form, error)) {
-        this.toast.mostrar(mensajeDeError(error), 'err');
+      this.saving.set(false);
+      if (!applyErrorsApi(this.form, error)) {
+        this.toast.show(errorMessage(error), 'err');
       }
     }
   }

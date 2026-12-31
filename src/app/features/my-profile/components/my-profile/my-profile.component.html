@@ -1,0 +1,231 @@
+@if (loading()) {
+  <div class="ui-card ui-empty">
+    <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando tus datos…
+  </div>
+} @else if (loadError(); as message) {
+  <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="17" />{{ message }}</div>
+} @else if (role(); as p) {
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+    <!-- Datos personales -->
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <span class="app-avatar size-11! text-sm!" aria-hidden="true">{{ initial() }}</span>
+        <div class="min-w-0 flex-1">
+          <h2 class="ui-card-title">Datos personales</h2>
+          <div class="ui-card-subtitle truncate">{{ p.email }}</div>
+        </div>
+      </div>
+      <form
+        class="flex flex-col gap-4 p-[1.15rem]"
+        novalidate
+        [formGroup]="data"
+        (ngSubmit)="saveData()"
+      >
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="ui-field sm:col-span-2">
+            <label class="ui-label" for="nombres">Nombres</label>
+            <input
+              id="nombres"
+              class="ui-input"
+              formControlName="names"
+              autocomplete="given-name"
+              [class.is-invalid]="error('names')"
+            />
+            @if (error('names'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="apellido-paterno">Apellido paterno</label>
+            <input
+              id="apellido-paterno"
+              class="ui-input"
+              formControlName="paternalSurname"
+              autocomplete="family-name"
+              [class.is-invalid]="error('paternalSurname')"
+            />
+            @if (error('paternalSurname'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="apellido-materno">Apellido materno</label>
+            <input
+              id="apellido-materno"
+              class="ui-input"
+              formControlName="maternalSurname"
+              autocomplete="off"
+              [class.is-invalid]="error('maternalSurname')"
+            />
+            @if (error('maternalSurname'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="correo">Correo electrónico</label>
+          <div class="ui-input-wrap">
+            <app-icon name="mail" [size]="18" />
+            <input id="correo" class="ui-input" [value]="p.email" disabled />
+          </div>
+          <p class="ui-field-help">
+            Es tu usuario para iniciar sesión.
+            @if (!p.emailConfirmed) {
+              Aún no está confirmado: revisa «Seguridad de tu cuenta».
+            }
+          </p>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="telefono"
+            >Celular <span class="font-normal text-dim">(opcional)</span></label
+          >
+          <div class="ui-input-wrap">
+            <app-icon name="phone" [size]="18" />
+            <input
+              id="telefono"
+              type="tel"
+              class="ui-input"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="987 654 321"
+              [class.is-invalid]="error('phone')"
+            />
+          </div>
+          @if (error('phone'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          } @else {
+            <p class="ui-field-help">
+              Para que el equipo de soporte pueda ubicarte si lo necesitas.
+            </p>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-dim">
+            Cuenta creada el {{ p.createdAt | date: 'dd/MM/yyyy' }}
+          </span>
+          <button
+            type="submit"
+            class="ui-btn ui-btn-primary"
+            [disabled]="saving() || data.pristine"
+          >
+            @if (saving()) {
+              <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+            } @else {
+              <app-icon name="save" [size]="17" />Guardar cambios
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Contraseña -->
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <span class="ui-kpi-icon"><app-icon name="key-round" [size]="17" /></span>
+        <div class="min-w-0 flex-1">
+          <h2 class="ui-card-title">Contraseña</h2>
+          <div class="ui-card-subtitle">Al cambiarla se cierra tu sesión en los demás equipos.</div>
+        </div>
+      </div>
+      <form
+        class="flex flex-col gap-4 p-[1.15rem]"
+        novalidate
+        [formGroup]="password"
+        (ngSubmit)="changePassword()"
+      >
+        <div class="ui-field">
+          <label class="ui-label" for="claveActual">Contraseña actual</label>
+          <div class="ui-input-wrap">
+            <app-icon name="lock" [size]="18" />
+            <input
+              id="claveActual"
+              class="ui-input"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+              [type]="passwordView() ? 'text' : 'password'"
+              [class.is-invalid]="passwordError('currentPassword')"
+            />
+          </div>
+          @if (passwordError('currentPassword'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="claveNueva">Contraseña nueva</label>
+          <div class="ui-input-wrap">
+            <app-icon name="lock" [size]="18" />
+            <input
+              id="claveNueva"
+              class="ui-input pr-11"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              [type]="passwordView() ? 'text' : 'password'"
+              [class.is-invalid]="passwordError('newPassword')"
+              aria-describedby="reglas-clave"
+            />
+            <button
+              type="button"
+              class="ui-input-action"
+              [attr.aria-label]="passwordView() ? 'Ocultar las contraseñas' : 'Ver las contraseñas'"
+              [attr.aria-pressed]="passwordView()"
+              (click)="passwordView.set(!passwordView())"
+            >
+              <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
+            </button>
+          </div>
+          <ul class="ui-reglas" id="reglas-clave">
+            @for (rule of rules; track rule.text; let i = $index) {
+              <li [class.is-ok]="met()[i]">
+                <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
+                  rule.text
+                }}
+              </li>
+            }
+          </ul>
+          @if (passwordError('newPassword'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="confirmacion">Repite la contraseña nueva</label>
+          <div class="ui-input-wrap">
+            <app-icon name="lock" [size]="18" />
+            <input
+              id="confirmacion"
+              class="ui-input"
+              formControlName="confirmation"
+              autocomplete="new-password"
+              [type]="passwordView() ? 'text' : 'password'"
+              [class.is-invalid]="passwordError('confirmation')"
+            />
+          </div>
+          @if (passwordError('confirmation'); as e) {
+            <p class="ui-field-error">{{ e }}</p>
+          }
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="ui-btn ui-btn-primary" [disabled]="changing()">
+            @if (changing()) {
+              <app-icon name="loader-circle" [size]="17" class="ui-spin" />Cambiando…
+            } @else {
+              Cambiar contraseña
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="mt-4">
+    <app-account-security />
+  </div>
+  <div class="mt-4">
+    <app-account-activity />
+  </div>
+}

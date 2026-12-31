@@ -2,9 +2,9 @@ import { Injectable, inject } from '@angular/core';
 
 import { AlertService, AlertType } from './alert.service';
 
-export type TipoToast = 'info' | 'ok' | 'err';
+export type ToastType = 'info' | 'ok' | 'err';
 
-const TIPOS: Record<TipoToast, AlertType> = { ok: 'success', err: 'error', info: 'info' };
+const TYPES: Record<ToastType, AlertType> = { ok: 'success', err: 'error', info: 'info' };
 
 /**
  * Notificaciones breves que no interrumpen (se cierran solas), abajo a la derecha. Para confirmar que algo
@@ -13,9 +13,9 @@ const TIPOS: Record<TipoToast, AlertType> = { ok: 'success', err: 'error', info:
  */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-  private readonly alertas = inject(AlertService);
+  private readonly alerts = inject(AlertService);
 
-  mostrar(texto: string, tipo: TipoToast = 'info', duracionMs = 4500): void {
-    void this.alertas.toast(TIPOS[tipo], undefined, '', texto, duracionMs);
+  show(text: string, type: ToastType = 'info', durationMs = 4500): void {
+    void this.alerts.toast(TYPES[type], undefined, '', text, durationMs);
   }
 }

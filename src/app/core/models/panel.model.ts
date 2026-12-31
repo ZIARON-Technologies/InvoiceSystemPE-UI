@@ -1,89 +1,89 @@
-import { EstadoComprobante, SituacionComprobante } from './comprobante.model';
+import { DocumentStatus, DocumentState } from './document.model';
 
 /** Datos reales del panel de la empresa activa. */
-export interface PanelEmpresa {
-  ventasHoy: number;
-  ventasMes: number;
-  emitidosHoy: number;
-  pendientes: number;
-  rechazados: number;
-  ventasSemana: VentaDiariaPanel[];
-  ultimosComprobantes: ComprobantePanel[];
-  alertas: AlertaPanel[];
+export interface CompanyPanel {
+  todaySales: number;
+  monthSales: number;
+  todayIssued: number;
+  pending: number;
+  rejected: number;
+  weekSales: PanelDailySale[];
+  lastDocuments: PanelDocument[];
+  alerts: PanelAlert[];
   /** Ventas netas en soles de ayer. */
-  ventasAyer?: number;
+  yesterdaySales?: number;
   /** Ventas netas del mes en dólares (aparte de los soles). */
-  ventasMesDolares?: number;
+  dollarsMonthSales?: number;
   /** Comprobantes aceptados del mes por tipo. */
-  porTipo?: { tipoDocumento: string; nombre: string; cantidad: number; total: number }[];
+  byType?: { documentType: string; name: string; quantity: number; total: number }[];
   /** Comprobantes anulados en el mes. */
-  anulados?: number;
+  voided?: number;
 }
 
-export interface VentaDiariaPanel {
-  fecha: string;
+export interface PanelDailySale {
+  date: string;
   total: number;
 }
-export interface ComprobantePanel {
-  idPublico: string;
-  tipoDocumento: string;
-  serieNumero: string;
-  fechaEmision: string;
-  clienteNombre: string;
-  clienteNumeroDocumento: string;
-  moneda: string;
+export interface PanelDocument {
+  publicId: string;
+  documentType: string;
+  seriesNumber: string;
+  issueDate: string;
+  customerName: string;
+  customerDocumentNumber: string;
+  currency: string;
   total: number;
-  estado: EstadoComprobante;
+  status: DocumentStatus;
   /** "Factura electrónica", "Nota de crédito electrónica"… */
-  tipoNombre?: string;
-  situacion?: SituacionComprobante | null;
+  nameType?: string;
+  state?: DocumentState | null;
 }
-export interface AlertaPanel {
-  tipo: 'error' | 'advertencia';
-  titulo: string;
-  mensaje: string;
-  ruta: string;
+export interface PanelAlert {
+  type: 'error' | 'warning';
+  title: string;
+  message: string;
+  path: string;
   titleCode?: string | null;
   messageCode?: string | null;
 }
-export interface ResumenEmpresaPanel {
-  idPublico: string;
+export interface CompanyPanelSummary {
+  publicId: string;
   ruc: string;
-  razonSocial: string;
-  ventasMes: number;
-  emitidos: number;
-  pendientes: number;
-  rechazados: number;
-  certificadoVence: string | null;
-  alertas: AlertaPanel[];
+  legalName: string;
+  monthSales: number;
+  issued: number;
+  pending: number;
+  rejected: number;
+  certificateExpiresAt: string | null;
+  alerts: PanelAlert[];
 }
-export interface ReporteVentas {
-  desde: string;
-  hasta: string;
-  totalAceptado: number;
-  emitidos: number;
-  pendientes: number;
-  rechazados: number;
-  comprobantes: FilaReporteVentas[];
+export interface SaleReport {
+  from: string;
+  until: string;
+  acceptedTotal: number;
+  issued: number;
+  pending: number;
+  rejected: number;
+  documents: SaleReportRow[];
   /** Ventas netas en dólares del período. */
-  totalDolares?: number;
-  anulados?: number;
+  dollarsTotal?: number;
+  voided?: number;
 }
-export interface FilaReporteVentas {
-  fecha: string;
-  tipoDocumento: string;
-  serieNumero: string;
-  cliente: string;
-  documentoCliente: string;
-  moneda: string;
+export interface SaleReportRow {
+  date: string;
+  documentType: string;
+  seriesNumber: string;
+  customer: string;
+  customerDocument: string;
+  currency: string;
   total: number;
-  estado: EstadoComprobante;
-  mensajeSunat: string;
-  idPublico?: string;
-  tipoNombre?: string;
-  estadoNombre?: string;
+  status: DocumentStatus;
+  sunatMessage: string;
+  publicId?: string;
+  nameType?: string;
+  nameStatus?: string;
   /** Importe que suma a las ventas: negativo en la nota de crédito; 0 si no fue aceptado. */
-  importeNeto?: number;
+  netAmount?: number;
   /** En una nota: el comprobante que modifica. */
-  documentoModificado?: string | null;
+  modifiedDocument?: string | null;
 }

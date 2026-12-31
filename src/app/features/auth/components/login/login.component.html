@@ -3,12 +3,12 @@
   <p class="auth-subtitle">Ingresa con tu correo para emitir y revisar tus comprobantes.</p>
 </div>
 
-@if (motivo() === 'vencida') {
+@if (reason() === 'expired') {
   <div class="ui-alert is-warn" role="status">
     <app-icon name="clock-3" [size]="17" />
     <span><strong>Tu sesión venció.</strong> Vuelve a ingresar para continuar.</span>
   </div>
-} @else if (motivo() === 'reemplazada') {
+} @else if (reason() === 'replaced') {
   <div class="ui-alert is-warn" role="status">
     <app-icon name="circle-alert" [size]="17" />
     <span
@@ -18,7 +18,7 @@
   </div>
 }
 
-<form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="ingresar()">
+<form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="enter()">
   <div class="ui-field">
     <label class="ui-label" for="correo">Correo electrónico</label>
     <div class="ui-input-wrap">
@@ -27,20 +27,20 @@
         id="correo"
         type="email"
         class="ui-input"
-        formControlName="correo"
+        formControlName="email"
         placeholder="nombre@empresa.pe"
         autocomplete="username"
         autocapitalize="off"
         spellcheck="false"
-        [class.is-invalid]="invalido('correo')"
-        [attr.aria-invalid]="invalido('correo')"
-        [attr.aria-describedby]="invalido('correo') ? 'correo-error' : null"
+        [class.is-invalid]="invalid('email')"
+        [attr.aria-invalid]="invalid('email')"
+        [attr.aria-describedby]="invalid('email') ? 'correo-error' : null"
       />
     </div>
-    @if (invalido('correo')) {
+    @if (invalid('email')) {
       <p class="ui-field-error" id="correo-error">
         {{
-          form.controls.correo.hasError('required')
+          form.controls.email.hasError('required')
             ? 'Escribe tu correo.'
             : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
         }}
@@ -51,50 +51,50 @@
   <div class="ui-field">
     <div class="flex items-baseline justify-between gap-3">
       <label class="ui-label" for="clave">Contraseña</label>
-      <a [routerLink]="rutas.recuperar" class="ui-link text-[0.82rem]">¿La olvidaste?</a>
+      <a [routerLink]="paths.recover" class="ui-link text-[0.82rem]">¿La olvidaste?</a>
     </div>
     <div class="ui-input-wrap">
       <app-icon name="lock" [size]="18" />
       <input
         id="clave"
         class="ui-input pr-11"
-        formControlName="clave"
+        formControlName="password"
         placeholder="Tu contraseña"
         autocomplete="current-password"
-        [type]="verClave() ? 'text' : 'password'"
-        [class.is-invalid]="invalido('clave')"
-        [attr.aria-invalid]="invalido('clave')"
-        [attr.aria-describedby]="invalido('clave') ? 'clave-error' : null"
+        [type]="passwordView() ? 'text' : 'password'"
+        [class.is-invalid]="invalid('password')"
+        [attr.aria-invalid]="invalid('password')"
+        [attr.aria-describedby]="invalid('password') ? 'clave-error' : null"
       />
       <button
         type="button"
         class="ui-input-action"
-        [attr.aria-label]="verClave() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
-        [attr.aria-pressed]="verClave()"
-        (click)="verClave.set(!verClave())"
+        [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+        [attr.aria-pressed]="passwordView()"
+        (click)="passwordView.set(!passwordView())"
       >
-        <app-icon [name]="verClave() ? 'eye-off' : 'eye'" [size]="18" />
+        <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
       </button>
     </div>
-    @if (invalido('clave')) {
+    @if (invalid('password')) {
       <p class="ui-field-error" id="clave-error">Escribe tu contraseña.</p>
     }
   </div>
 
   <label class="ui-check">
-    <input type="checkbox" formControlName="recordar" />
+    <input type="checkbox" formControlName="remember" />
     Recordar mi correo en este equipo
   </label>
 
-  @if (error(); as mensaje) {
+  @if (error(); as message) {
     <div class="ui-alert is-err" role="alert">
       <app-icon name="circle-alert" [size]="17" />
-      <span>{{ mensaje }}</span>
+      <span>{{ message }}</span>
     </div>
   }
 
-  <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="enviando()">
-    @if (enviando()) {
+  <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="sending()">
+    @if (sending()) {
       <app-icon name="loader-circle" [size]="18" class="ui-spin" />
       Ingresando…
     } @else {
@@ -106,5 +106,5 @@
 
 <p class="m-0 text-center text-muted">
   ¿Aún no tienes cuenta?
-  <a [routerLink]="rutas.registro" class="ui-link">Crea tu cuenta</a>
+  <a [routerLink]="paths.record" class="ui-link">Crea tu cuenta</a>
 </p>

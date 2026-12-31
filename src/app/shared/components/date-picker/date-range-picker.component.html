@@ -6,14 +6,14 @@
     title="Rangos rápidos"
     aria-label="Rangos rápidos"
     aria-haspopup="menu"
-    [attr.aria-expanded]="menuAbierto()"
-    [class.is-activo]="menuAbierto()"
+    [attr.aria-expanded]="openMenu()"
+    [class.is-activo]="openMenu()"
     [disabled]="isDisabled()"
-    (click)="alternarMenu()"
+    (click)="toggleMenu()"
   >
     <app-icon name="zap" [size]="16" />
   </button>
-  @if (menuAbierto()) {
+  @if (openMenu()) {
     <div class="ui-picker-menu" role="menu" tabindex="-1" (keydown)="moverEnMenu($event)">
       @for (item of presetItems(); track item.label) {
         <button

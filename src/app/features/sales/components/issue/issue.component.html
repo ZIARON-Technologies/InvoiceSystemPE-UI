@@ -1,0 +1,933 @@
+@if (result(); as document) {
+  <!-- Resultado de la emisión -->
+  <section class="ui-card mx-auto max-w-3xl">
+    @if (message(); as m) {
+      <div class="flex items-start gap-3 border-b border-line p-[1.15rem]" role="status">
+        <span
+          [class]="
+            m.notice === 'ok'
+              ? 'grid size-10 shrink-0 place-items-center rounded-full bg-ok-bg text-ok'
+              : m.notice === 'err'
+                ? 'grid size-10 shrink-0 place-items-center rounded-full bg-err-bg text-err'
+                : 'grid size-10 shrink-0 place-items-center rounded-full bg-info-bg text-info'
+          "
+        >
+          <app-icon [name]="m.notice === 'ok' ? 'circle-check' : 'circle-alert'" [size]="22" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="m-0 text-lg font-semibold">{{ m.title }}</h2>
+          <p class="m-0 text-[0.9rem] text-muted">{{ m.text }}</p>
+        </div>
+      </div>
+    }
+    <div class="p-[1.15rem]">
+      <app-document-detail
+        [document]="document"
+        (updated)="updateResult($event)"
+      />
+    </div>
+    <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
+      <button
+        #emitirOtro
+        type="button"
+        class="ui-btn ui-btn-primary max-sm:w-full"
+        (click)="newItem()"
+      >
+        <app-icon name="file-plus-2" [size]="17" />Emitir otro comprobante
+      </button>
+      <a
+        class="ui-btn ui-btn-ghost max-sm:w-full"
+        [routerLink]="
+          document.documentType === '01'
+            ? '/sales/documents/invoices'
+            : '/sales/documents/receipts'
+        "
+      >
+        Ver mis comprobantes
+      </a>
+    </div>
+  </section>
+} @else {
+  <form
+    #formElement
+    class="ui-compact grid items-start gap-4 lg:grid-cols-[minmax(17rem,2fr)_minmax(0,3.3fr)]"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="issue()"
+    (keydown.enter)="onPressEnter($event)"
+    (keydown.control.enter)="onPressEnter($event)"
+    (keydown.meta.enter)="onPressEnter($event)"
+  >
+    <!-- Columna izquierda: comprobante y cliente -->
+    <section class="ui-card flex flex-col gap-4 p-[1.15rem]">
+      @if (company(); as e) {
+        <!-- Para quien trabaja con varias empresas: deja claro a nombre de quién se emite -->
+        <p class="m-0 flex items-center gap-1.5 text-xs text-muted">
+          <app-icon name="building-2" [size]="14" />
+          <span class="min-w-0"
+            >Emites como <strong class="text-text">{{ e.legalName }}</strong> · RUC
+            {{ e.ruc }}</span
+          >
+        </p>
+      }
+      @if (noteSource(); as source) {
+        <div class="ui-alert is-info" role="status">
+          <app-icon name="info" [size]="18" />Estás emitiendo una nota sobre
+          {{ source.seriesNumber }}.
+        </div>
+        <label class="block text-sm font-medium" for="motivo-nota">Sustento de la nota</label>
+        <label class="mt-3 block text-sm font-medium" for="motivo-nota-codigo">Motivo SUNAT</label>
+        <select
+          id="motivo-nota-codigo"
+          class="ui-select mt-1 w-full"
+          formControlName="codeNoteReason"
+        >
+          <option value="">Elige el motivo</option>
+          @for (reason of noteReasons(); track reason.code) {
+            <option [value]="reason.code">{{ reason.code }} · {{ reason.description }}</option>
+          }
+        </select>
+        <textarea
+          id="motivo-nota"
+          class="ui-input min-h-20 w-full"
+          maxlength="500"
+          formControlName="noteReason"
+          placeholder="Describe el motivo de la nota."
+        ></textarea>
+      }
+      <!-- En una nota el tipo ya está decidido (crédito o débito): cambiarlo aquí perdería la nota. -->
+      @if (!isNote()) {
+        <div
+          class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="radiogroup"
+          aria-label="Tipo de comprobante"
+        >
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!isInvoice()"
+            [class.ui-btn-ghost]="isInvoice()"
+            [attr.aria-checked]="!isInvoice()"
+            (click)="changeType('03')"
+          >
+            Boleta electrónica
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="isInvoice()"
+            [class.ui-btn-ghost]="!isInvoice()"
+            [attr.aria-checked]="isInvoice()"
+            (click)="changeType('01')"
+          >
+            Factura electrónica
+          </button>
+        </div>
+      }
+
+      @if (withoutCertificate()) {
+        <div class="ui-alert is-warn" role="alert">
+          <app-icon name="shield-alert" [size]="18" />
+          <div>
+            Tu empresa aún no tiene el certificado digital y la clave SOL: sin ellos no podemos
+            enviar tus comprobantes a SUNAT.
+            <a class="ui-link" routerLink="/settings/certificate">Configúralo aquí</a>.
+          </div>
+        </div>
+      }
+
+      @if (!seriesLoading() && typeSeries().length === 0) {
+        <div class="ui-alert is-warn" role="alert">
+          <app-icon name="circle-alert" [size]="18" />
+          <div>
+            Aún no tienes una serie activa para {{ missingSeriesName() }}.
+            @if (canCreateSeries()) {
+              <a class="ui-link" routerLink="/settings/series">Créala aquí</a>.
+            } @else {
+              Pide a un administrador que la cree.
+            }
+          </div>
+        </div>
+      }
+
+      <!-- El número no se elige ni se envía: la API lo asigna al emitir (sin saltos ni duplicados). -->
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3">
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-serie">Serie</label>
+          <select
+            id="emitir-serie"
+            class="ui-select font-mono"
+            formControlName="series"
+            [class.is-invalid]="errorSeries()"
+          >
+            @for (s of typeSeries(); track s.code) {
+              <option [value]="s.code">{{ s.code }}</option>
+            }
+          </select>
+          @if (errorSeries(); as message) {
+            <p class="ui-field-error">{{ message }}</p>
+          }
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-numero">Número</label>
+          <input
+            id="emitir-numero"
+            class="ui-input font-mono"
+            disabled
+            [value]="referentialNumber()"
+            title="Es el siguiente número de la serie. El número final se asigna al emitir: si otra persona emite antes con esta serie, a este comprobante le toca el siguiente."
+            aria-describedby="emitir-numero-ayuda"
+          />
+          <span id="emitir-numero-ayuda" class="text-[0.7rem] text-dim">
+            Referencial: se confirma al emitir.
+          </span>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-moneda">Moneda</label>
+          <select id="emitir-moneda" class="ui-select" formControlName="currency">
+            @for (m of currencies; track m.code) {
+              <option [value]="m.code">{{ m.name }} ({{ m.symbol }})</option>
+            }
+          </select>
+        </div>
+        <!-- Fecha de emisión: hoy por defecto; se puede elegir hasta 3 días atrás (plazo de SUNAT) -->
+        <div class="ui-field">
+          <label class="ui-label" for="emitir-fecha">Fecha de emisión</label>
+          <app-date-picker
+            inputId="emitir-fecha"
+            formControlName="issueDate"
+            [minDate]="minDate"
+            [maxDate]="today"
+            [clearable]="false"
+            [invalid]="!!dateError()"
+            [errorMessages]="dateMessages"
+          />
+          @if (dateError(); as message) {
+            <p class="ui-field-error">{{ message }}</p>
+          } @else if (form.controls.issueDate.value !== today) {
+            <span class="text-[0.7rem] text-dim">Venta de un día anterior.</span>
+          }
+        </div>
+      </div>
+
+      <!-- Forma de pago (solo factura): al contado o al crédito con cuotas -->
+      @if (isInvoice()) {
+        <div class="flex flex-col gap-2">
+          <span class="ui-label" id="emitir-forma-pago">Forma de pago</span>
+          <div
+            class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+            role="radiogroup"
+            aria-labelledby="emitir-forma-pago"
+          >
+            <button
+              type="button"
+              role="radio"
+              class="ui-btn ui-btn-sm"
+              [class.ui-btn-primary]="!atCredit()"
+              [class.ui-btn-ghost]="atCredit()"
+              [attr.aria-checked]="!atCredit()"
+              (click)="changePaymentTerms('Cash')"
+            >
+              Contado
+            </button>
+            <button
+              type="button"
+              role="radio"
+              class="ui-btn ui-btn-sm"
+              [class.ui-btn-primary]="atCredit()"
+              [class.ui-btn-ghost]="!atCredit()"
+              [attr.aria-checked]="atCredit()"
+              (click)="changePaymentTerms('Credit')"
+            >
+              Crédito
+            </button>
+          </div>
+
+          @if (atCredit()) {
+            <div class="flex flex-col gap-2" formArrayName="installments">
+              <div
+                class="grid grid-cols-[1.75rem_minmax(0,0.9fr)_minmax(0,1.4fr)_1.75rem] gap-2 text-[0.74rem] font-semibold text-dim"
+                aria-hidden="true"
+              >
+                <span>N.º</span><span class="text-right">Monto</span><span>Vence</span><span></span>
+              </div>
+              @for (installment of installments.controls; track installment; let i = $index) {
+                <div
+                  class="grid grid-cols-[1.75rem_minmax(0,0.9fr)_minmax(0,1.4fr)_1.75rem] items-start gap-2"
+                  [formGroupName]="i"
+                >
+                  <span class="self-center text-[0.85rem] text-muted">{{ i + 1 }}</span>
+                  <div class="ui-field">
+                    <label class="sr-only" [for]="'cuota-monto-' + i"
+                      >Monto de la cuota {{ i + 1 }}</label
+                    >
+                    <input
+                      inputmode="decimal"
+                      autocomplete="off"
+                      class="ui-input text-right"
+                      formControlName="amount"
+                      [id]="'cuota-monto-' + i"
+                      [class.is-invalid]="installmentError(i, 'amount')"
+                      (focus)="select($event)"
+                      (blur)="formatInstallment(i)"
+                    />
+                    @if (installmentError(i, 'amount'); as message) {
+                      <p class="ui-field-error">{{ message }}</p>
+                    }
+                  </div>
+                  <div class="ui-field">
+                    <label class="sr-only" [for]="'cuota-vence-' + i"
+                      >Vencimiento de la cuota {{ i + 1 }}</label
+                    >
+                    <app-date-picker
+                      formControlName="dueDate"
+                      [inputId]="'cuota-vence-' + i"
+                      [minDate]="expirationMin()"
+                      [clearable]="false"
+                      [showToday]="false"
+                      [showErrors]="false"
+                      [invalid]="!!installmentError(i, 'dueDate')"
+                    />
+                    @if (installmentError(i, 'dueDate'); as message) {
+                      <p class="ui-field-error">{{ message }}</p>
+                    }
+                  </div>
+                  <div class="flex h-[2.2rem] items-center justify-end">
+                    @if (installments.length > 1) {
+                      <button
+                        type="button"
+                        class="ui-icon-btn is-danger"
+                        tabindex="-1"
+                        [attr.aria-label]="'Quitar la cuota ' + (i + 1)"
+                        (click)="removeInstallment(i)"
+                      >
+                        <app-icon name="trash-2" [size]="16" />
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="ui-btn ui-btn-ghost ui-btn-sm"
+                  (click)="addInstallment()"
+                >
+                  <app-icon name="plus" [size]="15" />Agregar cuota
+                </button>
+                <span class="ml-auto text-[0.8rem] text-dim">
+                  En cuotas: {{ installmentSum() | currency: 'PEN' : symbol() }} de
+                  {{ pendingNet() | currency: 'PEN' : symbol() }}
+                </span>
+              </div>
+              @if (installmentsError(); as message) {
+                <p class="ui-field-error">{{ message }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Operación de la factura: exportación, detracción, percepción, retención y anticipo -->
+      @if (isInvoice()) {
+        <div class="flex flex-col gap-3 border-t border-line pt-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-operacion">Tipo de operación</label>
+              <select
+                id="emitir-operacion"
+                class="ui-select"
+                formControlName="operationType"
+                (change)="onChangeOperation()"
+              >
+                @for (o of operationTypes; track o.code) {
+                  <option [value]="o.code">{{ o.name }}</option>
+                }
+              </select>
+            </div>
+            @if (!enSoles()) {
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-tipo-cambio">Tipo de cambio (S/ por US$)</label>
+                <input
+                  id="emitir-tipo-cambio"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="3.750"
+                  formControlName="exchangeRate"
+                  [class.is-invalid]="operationError('exchangeRate')"
+                  (focus)="select($event)"
+                />
+                @if (operationError('exchangeRate'); as message) {
+                  <p class="ui-field-error">{{ message }}</p>
+                }
+              </div>
+            }
+          </div>
+          @if (export()) {
+            <p class="m-0 text-xs text-dim">
+              Exportación: los ítems van sin IGV y el cliente es del exterior (pasaporte, carné de
+              extranjería o documento de su país).
+            </p>
+          }
+
+          @if (withDetraction()) {
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-codigo">Bien o servicio</label>
+                <select
+                  id="emitir-det-codigo"
+                  class="ui-select"
+                  formControlName="detractionCode"
+                  [class.is-invalid]="operationError('detractionCode')"
+                >
+                  <option value="">Elige…</option>
+                  @for (b of detractionGoods(); track b.code) {
+                    <option [value]="b.code">{{ b.code }} · {{ b.description }}</option>
+                  }
+                </select>
+                @if (operationError('detractionCode'); as message) {
+                  <p class="ui-field-error">{{ message }}</p>
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-porcentaje">%</label>
+                <input
+                  id="emitir-det-porcentaje"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="12"
+                  formControlName="detractionPercentage"
+                  [class.is-invalid]="operationError('detractionPercentage')"
+                  (focus)="select($event)"
+                />
+              </div>
+            </div>
+            @if (operationError('detractionPercentage'); as message) {
+              <p class="ui-field-error -mt-2">{{ message }}</p>
+            }
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-cuenta">Cuenta de detracciones</label>
+                <input
+                  id="emitir-det-cuenta"
+                  class="ui-input font-mono"
+                  autocomplete="off"
+                  maxlength="30"
+                  placeholder="00-000-000000"
+                  formControlName="accountDetraction"
+                  [class.is-invalid]="operationError('accountDetraction')"
+                />
+                @if (operationError('accountDetraction'); as message) {
+                  <p class="ui-field-error">{{ message }}</p>
+                } @else {
+                  <span class="text-[0.7rem] text-dim"
+                    >Tu cuenta en el Banco de la Nación. Guárdala en «Datos de la empresa».</span
+                  >
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-medio">Medio de pago</label>
+                <select
+                  id="emitir-det-medio"
+                  class="ui-select"
+                  formControlName="detractionPaymentMethod"
+                >
+                  @for (m of paymentMethods(); track m.code) {
+                    <option [value]="m.code">{{ m.description }}</option>
+                  } @empty {
+                    <option value="001">Depósito en cuenta</option>
+                  }
+                </select>
+              </div>
+            </div>
+            @if (detractionAmount() !== null) {
+              <p class="m-0 text-[0.8rem] text-muted">
+                Detracción:
+                <strong class="text-text">{{ detractionAmount() | currency: 'PEN' : 'S/ ' }}</strong>
+                (el cliente la deposita en tu cuenta del Banco de la Nación).
+              </p>
+            }
+          }
+
+          @if (withPerception()) {
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-percepcion">Régimen de percepción</label>
+              <select id="emitir-percepcion" class="ui-select" formControlName="perceptionCode">
+                @for (r of perceptionRegimes; track r.code) {
+                  <option [value]="r.code">{{ r.name }}</option>
+                }
+              </select>
+              @if (perceptionAmount() !== null) {
+                <span class="text-[0.8rem] text-muted"
+                  >Percepción: {{ perceptionAmount() | currency: 'PEN' : 'S/ ' }} · Solo al
+                  contado.</span
+                >
+              }
+            </div>
+          }
+
+          @if (operation() === '0101') {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="igvWithholding" />
+              El cliente es agente de retención (retiene el {{ withholdingRate }} % del IGV)
+            </label>
+            @if (operationError('igvWithholding'); as message) {
+              <p class="ui-field-error -mt-2">{{ message }}</p>
+            } @else if (withWithholding()) {
+              <span class="-mt-2 text-[0.8rem] text-muted"
+                >Retención: {{ withholdingAmount() | currency: 'PEN' : symbol() }}</span
+              >
+            }
+          }
+          @if (chosenPrepayments().length === 0) {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="isPrepayment" />
+              Es una factura por un anticipo recibido
+            </label>
+          }
+        </div>
+      }
+
+      <!-- Cliente -->
+      <div class="flex flex-col gap-3 border-t border-line pt-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Cliente</h2>
+          @if (!isInvoice()) {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="withCustomer" />
+              Identificar al cliente
+            </label>
+          }
+        </div>
+
+        @if (!withCustomer()) {
+          <p class="m-0 text-[0.84rem] text-dim">
+            Se emitirá a «Clientes varios» (permitido hasta S/ 700). Marca «Identificar al cliente»
+            si te pide la boleta a su nombre.
+          </p>
+        } @else {
+          <div
+            [class]="
+              isInvoice() && !export()
+                ? 'grid gap-3'
+                : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'
+            "
+          >
+            @if (!isInvoice() || export()) {
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-cli-tipo">Documento</label>
+                <select id="emitir-cli-tipo" class="ui-select" formControlName="typeCustomer">
+                  @for (t of customerDocuments(); track t.code) {
+                    <option [value]="t.code">
+                      {{ t.code === '4' ? 'C. ext.' : t.name }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-cli-num">
+                {{ isInvoice() && !export() ? 'RUC del cliente' : 'Número' }}
+              </label>
+              <div class="ui-input-wrap">
+                <input
+                  id="emitir-cli-num"
+                  class="ui-input pr-9 font-mono"
+                  autocomplete="off"
+                  formControlName="numberCustomer"
+                  [attr.inputmode]="
+                    customerDocumentType() === '1' || customerDocumentType() === '6'
+                      ? 'numeric'
+                      : 'text'
+                  "
+                  [class.is-invalid]="numberError()"
+                  [placeholder]="isInvoice() && !export() ? '20123456789' : ''"
+                  (blur)="queryDocument()"
+                />
+                <span class="absolute top-1/2 right-2.5 -translate-y-1/2 text-dim">
+                  @switch (query().type) {
+                    @case ('searching') {
+                      <app-icon name="loader-circle" [size]="16" class="ui-spin" />
+                    }
+                    @case ('found') {
+                      <app-icon name="circle-check" [size]="16" class="text-ok" />
+                    }
+                    @default {
+                      <app-icon name="search" [size]="16" />
+                    }
+                  }
+                </span>
+              </div>
+              @if (numberError(); as message) {
+                <p class="ui-field-error">{{ message }}</p>
+              }
+            </div>
+          </div>
+          @switch (query().type) {
+            @case ('found') {
+              @let c = query();
+              @if (c.type === 'found') {
+                <p class="m-0 -mt-1 text-xs text-dim">
+                  {{ c.source }}.
+                  @if (c.notice) {
+                    <span class="text-warn">{{ c.notice }}</span>
+                  }
+                </p>
+              }
+              @if (lastSale(); as v) {
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs"
+                >
+                  <app-icon name="history" [size]="15" class="text-dim" />
+                  <span class="min-w-0 flex-1">
+                    Última compra: <strong>{{ v.seriesNumber }}</strong> del
+                    {{ shortDate(v.issueDate.slice(0, 10)) }} · {{ v.items.length }}
+                    {{ v.items.length === 1 ? 'ítem' : 'ítems' }}
+                  </span>
+                  <button
+                    type="button"
+                    class="ui-btn ui-btn-ghost ui-btn-sm"
+                    (click)="repeatLastSale()"
+                  >
+                    <app-icon name="copy" [size]="14" />Repetir ítems
+                  </button>
+                </div>
+              }
+            }
+            @case ('no-encontrado') {
+              @let c = query();
+              @if (c.type === 'no-encontrado') {
+                <p class="m-0 -mt-1 text-xs text-dim">{{ c.message }}</p>
+              }
+            }
+            @default {
+              <p class="m-0 -mt-1 text-xs text-dim">
+                Escribe el número y pulsa Enter: buscamos en tus clientes y en
+                {{ customerDocumentType() === '1' ? 'RENIEC' : 'SUNAT' }}.
+              </p>
+            }
+          }
+          <div class="ui-field relative">
+            <label class="ui-label" for="emitir-cli-nombre">
+              {{ isRuc() ? 'Razón social' : 'Nombre' }}
+            </label>
+            <input
+              id="emitir-cli-nombre"
+              class="ui-input"
+              autocomplete="off"
+              formControlName="customerName"
+              [class.is-invalid]="nameError()"
+              (input)="searchByName($event)"
+              (blur)="closeSuggestions()"
+            />
+            @if (suggestions().length > 0) {
+              <ul class="ui-suggest" role="listbox" aria-label="Clientes registrados">
+                @for (s of suggestions(); track s.publicId) {
+                  <li role="option" [attr.aria-selected]="false" (mousedown)="chooseCustomer(s)">
+                    <span>{{ s.name }}</span>
+                    <small>{{ shortType[s.documentType] }} {{ s.documentNumber }}</small>
+                  </li>
+                }
+              </ul>
+            }
+            @if (nameError(); as message) {
+              <p class="ui-field-error">{{ message }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="emitir-cli-dir">
+              Dirección <span class="font-normal text-dim">(opcional)</span>
+            </label>
+            <input
+              id="emitir-cli-dir"
+              class="ui-input"
+              autocomplete="off"
+              formControlName="customerAddress"
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Anticipos del cliente que se descuentan en esta factura -->
+      @if (isInvoice() && !isPrepayment() && !export()) {
+        <div class="flex flex-col gap-2 border-t border-line pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Anticipos</h2>
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              [disabled]="prepaymentSearching()"
+              (click)="searchPrepayments()"
+            >
+              <app-icon
+                [name]="prepaymentSearching() ? 'loader-circle' : 'search'"
+                [size]="15"
+                [class.ui-spin]="prepaymentSearching()"
+              />Buscar anticipos del cliente
+            </button>
+          </div>
+          @if (availablePrepayments(); as list) {
+            @for (a of list; track a.publicId) {
+              <label class="ui-check">
+                <input
+                  type="checkbox"
+                  [checked]="chosenPrepayment(a.publicId)"
+                  (change)="togglePrepayment(a.publicId)"
+                />
+                <span
+                  >{{ a.seriesNumber }} ·
+                  {{ a.issueDate.slice(0, 10).split('-').reverse().join('/') }} ·
+                  {{ a.total | currency: 'PEN' : symbol() }}</span
+                >
+              </label>
+            } @empty {
+              <p class="m-0 text-[0.84rem] text-dim">
+                Este cliente no tiene facturas de anticipo pendientes de descontar en esta moneda.
+              </p>
+            }
+          } @else {
+            <p class="m-0 text-[0.84rem] text-dim">
+              Si el cliente pagó un adelanto con una factura de anticipo, descuéntalo aquí.
+            </p>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Columna derecha: productos, total y emitir -->
+    <section
+      class="ui-card flex flex-col gap-3 p-[1.15rem] lg:sticky lg:top-4"
+      formArrayName="items"
+    >
+      <div class="flex flex-wrap items-baseline gap-x-3">
+        <h2 class="m-0 text-[0.95rem] font-semibold">Productos o servicios</h2>
+        <span class="text-xs text-dim"
+          >Precio con IGV · Enter en el precio agrega otro · Ctrl+Enter emite</span
+        >
+      </div>
+
+      @if (frequent().length > 0) {
+        <div
+          class="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Lo que más vendes"
+        >
+          <span class="mr-1 text-xs text-dim">Lo que más vendes:</span>
+          @for (f of frequent(); track f.description) {
+            <button
+              type="button"
+              class="ui-chip"
+              [attr.aria-label]="
+                'Agregar ' + f.description + ' a ' + (f.unitPrice | number: '1.2-2')
+              "
+              (click)="addFrequent(f)"
+            >
+              <app-icon name="plus" [size]="12" />{{ f.description }}
+              <span class="text-dim">{{ f.unitPrice | number: '1.2-2' }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Encabezado de columnas (tablet y escritorio) -->
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
+        aria-hidden="true"
+      >
+        <span>Descripción</span><span class="text-right">Cant.</span
+        ><span class="text-right">Precio</span><span class="text-right">Desc.</span><span>IGV</span>
+        <span class="text-right">Total</span><span></span>
+      </div>
+
+      @if (products().length) {
+        <datalist id="emitir-productos">
+          @for (product of products(); track product.publicId) {
+            <option [value]="product.description">
+              {{ product.code }} · {{ product.unitPrice | number: '1.2-2' }}
+            </option>
+          }
+        </datalist>
+      }
+      @for (item of items.controls; track item; let i = $index) {
+        <div
+          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
+          [formGroupName]="i"
+        >
+          <div class="ui-field col-span-2 md:col-span-1">
+            <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
+            <input
+              class="ui-input"
+              autocomplete="off"
+              placeholder="Qué vendes (o código del producto)"
+              formControlName="description"
+              [id]="'item-desc-' + i"
+              [attr.list]="products().length ? 'emitir-productos' : null"
+              (change)="completeProduct(i)"
+              [class.is-invalid]="errorItem(i, 'description')"
+            />
+            @if (errorItem(i, 'description'); as message) {
+              <p class="ui-field-error">{{ message }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-cant-' + i">Cantidad</label>
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              formControlName="quantity"
+              [id]="'item-cant-' + i"
+              [class.is-invalid]="errorItem(i, 'quantity')"
+              (focus)="select($event)"
+              (blur)="format(i, 'quantity')"
+            />
+            @if (errorItem(i, 'quantity'); as message) {
+              <p class="ui-field-error">{{ message }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-precio-' + i">Precio</label>
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              formControlName="price"
+              [id]="'item-precio-' + i"
+              [class.is-invalid]="errorItem(i, 'price')"
+              (focus)="select($event)"
+              (blur)="format(i, 'price')"
+            />
+            @if (errorItem(i, 'price'); as message) {
+              <p class="ui-field-error">{{ message }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-desc-monto-' + i"
+              >Descuento <span class="font-normal text-dim">(opcional)</span></label
+            >
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              placeholder="0.00"
+              title="Descuento de la línea, con IGV (lo que el cliente deja de pagar)"
+              formControlName="discount"
+              [id]="'item-desc-monto-' + i"
+              [class.is-invalid]="discountError(i)"
+              (focus)="select($event)"
+              (blur)="format(i, 'discount')"
+            />
+            @if (discountError(i); as message) {
+              <p class="ui-field-error">{{ message }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-igv-' + i">IGV</label>
+            <select class="ui-select" formControlName="affectation" [id]="'item-igv-' + i">
+              @for (a of itemAffectations(); track a.code) {
+                <option [value]="a.code">{{ a.name }}</option>
+              }
+            </select>
+          </div>
+          <span
+            class="self-center text-right text-[0.88rem] font-medium whitespace-nowrap max-md:self-end max-md:pb-2"
+          >
+            {{ lineTotal(i) | currency: 'PEN' : symbol() }}
+          </span>
+          <div class="flex items-center justify-end max-md:col-span-2 md:h-[2.2rem]">
+            @if (items.length > 1) {
+              <button
+                type="button"
+                class="ui-icon-btn is-danger"
+                tabindex="-1"
+                [attr.aria-label]="'Quitar el ítem ' + (i + 1)"
+                (click)="removeItem(i)"
+              >
+                <app-icon name="trash-2" [size]="16" />
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="ui-btn ui-btn-ghost ui-btn-sm self-start"
+        (click)="addItem()"
+      >
+        <app-icon name="plus" [size]="15" />Agregar otro
+      </button>
+
+      <!-- Total y emitir -->
+      <div class="mt-1 flex flex-col gap-3 border-t border-line pt-3">
+        <dl
+          class="m-0 ml-auto grid w-full max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.88rem]"
+        >
+          @if (totals().discounts > 0) {
+            <dt class="text-dim">Descuentos</dt>
+            <dd class="m-0 text-right">
+              −{{ totals().discounts | currency: 'PEN' : symbol() }}
+            </dd>
+          }
+          <dt class="text-dim">Subtotal</dt>
+          <dd class="m-0 text-right">{{ totals().base | currency: 'PEN' : symbol() }}</dd>
+          <dt class="text-dim">IGV (18%)</dt>
+          <dd class="m-0 text-right">{{ igvAPay() | currency: 'PEN' : symbol() }}</dd>
+          @if (chosenPrepayments().length > 0) {
+            <dt class="text-dim">Precio de venta</dt>
+            <dd class="m-0 text-right">{{ totals().total | currency: 'PEN' : symbol() }}</dd>
+            <dt class="text-dim">Anticipos</dt>
+            <dd class="m-0 text-right">
+              −{{ totals().total - totalAPay() | currency: 'PEN' : symbol() }}
+            </dd>
+          }
+          <dt class="text-base font-semibold">Total</dt>
+          <dd class="m-0 text-right text-base font-semibold">
+            {{ totalAPay() | currency: 'PEN' : symbol() }}
+          </dd>
+          @if (isInvoice() && atCredit() && pendingNet() < totalAPay()) {
+            <dt class="text-dim">Neto pendiente</dt>
+            <dd class="m-0 text-right">{{ pendingNet() | currency: 'PEN' : symbol() }}</dd>
+          }
+        </dl>
+
+        @if (errors().length > 0) {
+          <div class="ui-alert is-err" role="alert">
+            <app-icon name="circle-alert" [size]="18" />
+            <div>
+              @for (e of errors(); track e) {
+                <div>{{ e }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <span class="text-xs text-dim max-sm:hidden">Ctrl + Enter para emitir</span>
+          <button
+            type="submit"
+            class="ui-btn ui-btn-primary max-sm:w-full"
+            [disabled]="issuing() || typeSeries().length === 0"
+          >
+            <app-icon
+              [name]="issuing() ? 'loader-circle' : 'send'"
+              [size]="17"
+              [class.ui-spin]="issuing()"
+            />
+            {{
+              issuing()
+                ? 'Enviando a SUNAT…'
+                : isInvoice()
+                  ? 'Emitir factura electrónica'
+                  : 'Emitir boleta electrónica'
+            }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </form>
+}

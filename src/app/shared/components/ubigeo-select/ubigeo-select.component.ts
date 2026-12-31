@@ -13,13 +13,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
-import { Ubigeo } from '../../../core/models/empresa.model';
-import { EmpresasApi } from '../../../core/services/api/empresas.api';
+import { Ubigeo } from '../../../core/models/company.model';
+import { CompaniesApi } from '../../../core/services/api/companies.api';
 import { IconComponent } from '../icon/icon.component';
 
 /** "MIRAFLORES · LIMA, LIMA" */
-export function textoUbigeo(u: Ubigeo): string {
-  return `${u.distrito} · ${u.provincia}, ${u.departamento}`;
+export function ubigeoText(u: Ubigeo): string {
+  return `${u.district} · ${u.province}, ${u.department}`;
 }
 
 /**
@@ -41,9 +41,9 @@ export function textoUbigeo(u: Ubigeo): string {
   template: `
     <div class="ui-input-wrap">
       <app-icon
-        [name]="buscando() ? 'loader-circle' : 'map-pin'"
+        [name]="searching() ? 'loader-circle' : 'map-pin'"
         [size]="18"
-        [class.ui-spin]="buscando()"
+        [class.ui-spin]="searching()"
       />
       <input
         class="ui-input"
@@ -52,33 +52,33 @@ export function textoUbigeo(u: Ubigeo): string {
         aria-autocomplete="list"
         placeholder="Escribe el distrito. Ejemplo: Miraflores"
         [id]="inputId()"
-        [class.is-invalid]="invalido()"
-        [attr.aria-invalid]="invalido()"
-        [attr.aria-expanded]="abierto()"
+        [class.is-invalid]="invalid()"
+        [attr.aria-invalid]="invalid()"
+        [attr.aria-expanded]="isOpen()"
         [attr.aria-controls]="inputId() + '-lista'"
-        [disabled]="deshabilitado()"
-        [value]="texto()"
-        (input)="alEscribir($event)"
-        (keydown)="alTeclear($event)"
-        (blur)="alSalir()"
+        [disabled]="disabled()"
+        [value]="text()"
+        (input)="onWrite($event)"
+        (keydown)="onType($event)"
+        (blur)="onExit()"
       />
-      @if (abierto() && opciones().length > 0) {
+      @if (isOpen() && options().length > 0) {
         <ul
           class="ui-suggest ui-scroll"
-          [class.ui-suggest-up]="abreArriba()"
+          [class.ui-suggest-up]="opensUp()"
           role="listbox"
           [id]="inputId() + '-lista'"
         >
-          @for (opcion of opciones(); track opcion.codigo; let i = $index) {
+          @for (option of options(); track option.code; let i = $index) {
             <li
               role="option"
-              [class.is-senalada]="i === senalada()"
-              [attr.aria-selected]="i === senalada()"
-              (mouseenter)="senalada.set(i)"
-              (mousedown)="$event.preventDefault(); elegir(opcion)"
+              [class.is-senalada]="i === flagged()"
+              [attr.aria-selected]="i === flagged()"
+              (mouseenter)="flagged.set(i)"
+              (mousedown)="$event.preventDefault(); choose(option)"
             >
-              <span class="font-semibold">{{ opcion.distrito }}</span>
-              <small>{{ opcion.provincia }}, {{ opcion.departamento }} · {{ opcion.codigo }}</small>
+              <span class="font-semibold">{{ option.district }}</span>
+              <small>{{ option.province }}, {{ option.department }} · {{ option.code }}</small>
             </li>
           }
         </ul>
@@ -89,141 +89,141 @@ export function textoUbigeo(u: Ubigeo): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UbigeoSelectComponent implements ControlValueAccessor {
-  private readonly api = inject(EmpresasApi);
+  private readonly api = inject(CompaniesApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly inputId = input('ubigeo');
   /** Ubigeo ya guardado (al editar), para mostrar su nombre. */
-  readonly inicial = input<Ubigeo | null>(null);
-  readonly invalido = input(false);
+  readonly initial = input<Ubigeo | null>(null);
+  readonly invalid = input(false);
 
-  protected readonly texto = signal('');
-  protected readonly opciones = signal<Ubigeo[]>([]);
-  protected readonly abierto = signal(false);
-  protected readonly buscando = signal(false);
-  protected readonly senalada = signal(0);
-  protected readonly deshabilitado = signal(false);
+  protected readonly text = signal('');
+  protected readonly options = signal<Ubigeo[]>([]);
+  protected readonly isOpen = signal(false);
+  protected readonly searching = signal(false);
+  protected readonly flagged = signal(0);
+  protected readonly disabled = signal(false);
   /** Abre sobre el campo cuando el pie de la ventana no deja espacio para las sugerencias. */
-  protected readonly abreArriba = signal(false);
+  protected readonly opensUp = signal(false);
 
-  private codigo: string | null = null;
-  private elegido: Ubigeo | null = null;
-  private alCambiar: (valor: string | null) => void = () => undefined;
-  private alTocar: () => void = () => undefined;
-  private readonly busqueda$ = new Subject<string>();
+  private code: string | null = null;
+  private chosen: Ubigeo | null = null;
+  private onChange: (value: string | null) => void = () => undefined;
+  private onTouch: () => void = () => undefined;
+  private readonly search$ = new Subject<string>();
 
   constructor() {
     // El nombre del ubigeo guardado puede llegar después del valor (al cargar una empresa).
     effect(() => {
-      const inicial = this.inicial();
-      if (inicial && inicial.codigo === this.codigo) {
-        this.elegido = inicial;
-        this.texto.set(textoUbigeo(inicial));
+      const initial = this.initial();
+      if (initial && initial.code === this.code) {
+        this.chosen = initial;
+        this.text.set(ubigeoText(initial));
       }
     });
 
-    this.busqueda$
+    this.search$
       .pipe(
         debounceTime(200),
         distinctUntilChanged(),
-        switchMap((texto) => {
-          if (texto.trim().length < 2) {
+        switchMap((text) => {
+          if (text.trim().length < 2) {
             return of([]);
           }
-          this.buscando.set(true);
-          return this.api.buscarUbigeos(texto).pipe(catchError(() => of([])));
+          this.searching.set(true);
+          return this.api.searchUbigeos(text).pipe(catchError(() => of([])));
         }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe((opciones) => {
-        this.buscando.set(false);
-        this.opciones.set(opciones);
-        this.senalada.set(0);
-        this.actualizarPosicion(opciones.length);
-        this.abierto.set(opciones.length > 0);
+      .subscribe((options) => {
+        this.searching.set(false);
+        this.options.set(options);
+        this.flagged.set(0);
+        this.updatePosition(options.length);
+        this.isOpen.set(options.length > 0);
       });
   }
 
-  writeValue(codigo: string | null): void {
-    this.codigo = codigo || null;
-    const inicial = this.inicial();
-    if (inicial && inicial.codigo === this.codigo) {
-      this.elegido = inicial;
-      this.texto.set(textoUbigeo(inicial));
-    } else if (!this.codigo) {
-      this.elegido = null;
-      this.texto.set('');
+  writeValue(code: string | null): void {
+    this.code = code || null;
+    const initial = this.initial();
+    if (initial && initial.code === this.code) {
+      this.chosen = initial;
+      this.text.set(ubigeoText(initial));
+    } else if (!this.code) {
+      this.chosen = null;
+      this.text.set('');
     }
   }
 
-  registerOnChange(fn: (valor: string | null) => void): void {
-    this.alCambiar = fn;
+  registerOnChange(fn: (value: string | null) => void): void {
+    this.onChange = fn;
   }
 
   registerOnTouched(fn: () => void): void {
-    this.alTocar = fn;
+    this.onTouch = fn;
   }
 
-  setDisabledState(deshabilitado: boolean): void {
-    this.deshabilitado.set(deshabilitado);
+  setDisabledState(disabled: boolean): void {
+    this.disabled.set(disabled);
   }
 
-  protected alEscribir(event: Event): void {
-    const texto = (event.target as HTMLInputElement).value;
-    this.texto.set(texto);
+  protected onWrite(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.text.set(text);
     // Mientras escribe no hay distrito elegido; si sale sin elegir, se restaura el anterior.
-    if (this.codigo) {
-      this.codigo = null;
-      this.alCambiar(null);
+    if (this.code) {
+      this.code = null;
+      this.onChange(null);
     }
-    this.busqueda$.next(texto);
+    this.search$.next(text);
   }
 
-  protected alTeclear(event: KeyboardEvent): void {
-    const total = this.opciones().length;
-    if (!this.abierto() || total === 0) {
+  protected onType(event: KeyboardEvent): void {
+    const total = this.options().length;
+    if (!this.isOpen() || total === 0) {
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const paso = event.key === 'ArrowDown' ? 1 : -1;
-      this.senalada.update((i) => (i + paso + total) % total);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.flagged.update((i) => (i + step + total) % total);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      this.elegir(this.opciones()[this.senalada()]);
+      this.choose(this.options()[this.flagged()]);
     } else if (event.key === 'Escape') {
       event.stopPropagation();
-      this.abierto.set(false);
+      this.isOpen.set(false);
     }
   }
 
-  protected alSalir(): void {
-    this.abierto.set(false);
-    this.alTocar();
-    if (!this.codigo && this.elegido) {
-      this.codigo = this.elegido.codigo;
-      this.texto.set(textoUbigeo(this.elegido));
-      this.alCambiar(this.codigo);
+  protected onExit(): void {
+    this.isOpen.set(false);
+    this.onTouch();
+    if (!this.code && this.chosen) {
+      this.code = this.chosen.code;
+      this.text.set(ubigeoText(this.chosen));
+      this.onChange(this.code);
     }
   }
 
-  protected elegir(ubigeo: Ubigeo): void {
-    this.codigo = ubigeo.codigo;
-    this.elegido = ubigeo;
-    this.texto.set(textoUbigeo(ubigeo));
-    this.abierto.set(false);
-    this.alCambiar(ubigeo.codigo);
+  protected choose(ubigeo: Ubigeo): void {
+    this.code = ubigeo.code;
+    this.chosen = ubigeo;
+    this.text.set(ubigeoText(ubigeo));
+    this.isOpen.set(false);
+    this.onChange(ubigeo.code);
     this.host.nativeElement.querySelector('input')?.focus();
   }
 
   /** Elige la dirección del desplegable sin dejar resultados ocultos detrás del pie de página. */
-  private actualizarPosicion(cantidadOpciones: number): void {
-    const rectangulo = this.host.nativeElement.getBoundingClientRect();
-    const altoVentana = globalThis.visualViewport?.height ?? globalThis.innerHeight;
-    const espacioAbajo = altoVentana - rectangulo.bottom;
-    const espacioArriba = rectangulo.top;
-    const altoLista = Math.min(272, cantidadOpciones * 54 + 10);
+  private updatePosition(optionQuantity: number): void {
+    const rect = this.host.nativeElement.getBoundingClientRect();
+    const windowHigh = globalThis.visualViewport?.height ?? globalThis.innerHeight;
+    const downSpace = windowHigh - rect.bottom;
+    const upSpace = rect.top;
+    const listHigh = Math.min(272, optionQuantity * 54 + 10);
 
-    this.abreArriba.set(espacioAbajo < altoLista && espacioArriba > espacioAbajo);
+    this.opensUp.set(downSpace < listHigh && upSpace > downSpace);
   }
 }

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
 
-import { DatosSerie, Serie, TipoSerie, numeroCompleto } from '../../../../core/models/serie.model';
+import { DocumentSeriesData, Series, TypeSeries, completeNumber } from '../../../../core/models/series.model';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
-import { mensajeDeError } from '../../../../core/utils/errores-api';
-import { aplicarErroresApi, errorCampo } from '../../../../core/utils/formularios';
+import { errorMessage } from '../../../../core/utils/api-errors';
+import { applyErrorsApi, fieldError } from '../../../../core/utils/forms';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
@@ -22,16 +22,16 @@ export class SeriesComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly numeroCompleto = numeroCompleto;
-  protected readonly series = signal<Serie[]>([]);
-  protected readonly tipos = signal<TipoSerie[]>([]);
-  protected readonly cargando = signal(true);
+  protected readonly completeNumber = completeNumber;
+  protected readonly series = signal<Series[]>([]);
+  protected readonly types = signal<TypeSeries[]>([]);
+  protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
-  protected readonly abierto = signal(false);
-  protected readonly guardando = signal(false);
-  protected readonly enviado = signal(false);
+  protected readonly isOpen = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly sent = signal(false);
   /** Ejemplo de código según el tipo: la primera letra la fija SUNAT (F, B, T o V). */
-  protected readonly ejemploSerie: Record<string, string> = {
+  protected readonly exampleSeries: Record<string, string> = {
     '01': 'F001',
     '03': 'B001',
     '07': 'F001',
@@ -40,93 +40,93 @@ export class SeriesComponent {
     '31': 'V001',
   };
   protected readonly form = this.fb.nonNullable.group({
-    tipoDocumento: ['', Validators.required],
-    codigo: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{4}$/)]],
-    ultimoNumero: [0, [Validators.required, Validators.min(0), Validators.max(99999998)]],
+    documentType: ['', Validators.required],
+    code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{4}$/)]],
+    lastNumber: [0, [Validators.required, Validators.min(0), Validators.max(99999998)]],
   });
 
   constructor() {
-    this.recargar();
+    this.reload();
   }
 
-  protected recargar(): void {
-    this.cargando.set(true);
+  protected reload(): void {
+    this.loading.set(true);
     this.error.set(null);
-    this.api.listar().subscribe({
+    this.api.list().subscribe({
       next: (series) => {
         this.series.set(series);
-        this.cargando.set(false);
+        this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(mensajeDeError(error, 'No pudimos cargar las series.'));
-        this.cargando.set(false);
+        this.error.set(errorMessage(error, 'No pudimos cargar las series.'));
+        this.loading.set(false);
       },
     });
-    this.api.tiposDocumento().subscribe({ next: (tipos) => this.tipos.set(tipos) });
+    this.api.documentTypes().subscribe({ next: (types) => this.types.set(types) });
   }
 
-  protected abrir(): void {
-    this.form.reset({ tipoDocumento: '', codigo: '', ultimoNumero: 0 });
-    this.enviado.set(false);
-    this.abierto.set(true);
+  protected open(): void {
+    this.form.reset({ documentType: '', code: '', lastNumber: 0 });
+    this.sent.set(false);
+    this.isOpen.set(true);
   }
 
-  protected async guardar(): Promise<void> {
-    this.enviado.set(true);
-    if (this.form.invalid || this.guardando()) return;
-    const valor = this.form.getRawValue();
-    const datos: DatosSerie = { ...valor, codigo: valor.codigo.trim().toUpperCase() };
-    const confirmado = await this.confirm.preguntar({
-      titulo: '¿Crear la serie?',
-      mensaje: `Se creará la serie ${datos.codigo}. Después ya no podrás cambiar su código.`,
-      aceptar: 'Sí, crear serie',
+  protected async save(): Promise<void> {
+    this.sent.set(true);
+    if (this.form.invalid || this.saving()) return;
+    const value = this.form.getRawValue();
+    const data: DocumentSeriesData = { ...value, code: value.code.trim().toUpperCase() };
+    const confirmed = await this.confirm.ask({
+      title: '¿Crear la serie?',
+      message: `Se creará la serie ${data.code}. Después ya no podrás cambiar su código.`,
+      accept: 'Sí, crear serie',
     });
-    if (!confirmado) return;
-    this.guardando.set(true);
-    this.api.crear(datos).subscribe({
-      next: (serie) => {
-        this.guardando.set(false);
-        this.abierto.set(false);
-        const tipo = serie.tipoDocumentoNombre.toLowerCase();
-        const siguiente = numeroCompleto(serie.codigo, serie.siguienteNumero);
-        this.toast.mostrar(
-          serie.ultimoNumero > 0
-            ? `Serie ${serie.codigo} creada. Tu próxima ${tipo} será la ${siguiente}.`
-            : `Serie ${serie.codigo} creada. Tu primera ${tipo} será la ${siguiente}.`,
+    if (!confirmed) return;
+    this.saving.set(true);
+    this.api.create(data).subscribe({
+      next: (series) => {
+        this.saving.set(false);
+        this.isOpen.set(false);
+        const type = series.nameDocumentType.toLowerCase();
+        const next = completeNumber(series.code, series.numberNext);
+        this.toast.show(
+          series.lastNumber > 0
+            ? `Serie ${series.code} creada. Tu próxima ${type} será la ${next}.`
+            : `Serie ${series.code} creada. Tu primera ${type} será la ${next}.`,
           'ok',
         );
-        this.recargar();
+        this.reload();
       },
       error: (error: unknown) => {
-        this.guardando.set(false);
-        if (!aplicarErroresApi(this.form, error)) this.toast.mostrar(mensajeDeError(error), 'err');
+        this.saving.set(false);
+        if (!applyErrorsApi(this.form, error)) this.toast.show(errorMessage(error), 'err');
       },
     });
   }
 
-  protected alternar(serie: Serie): void {
-    this.api.cambiarEstado(serie, !serie.activo).subscribe({
-      next: (actualizada) => {
+  protected toggle(series: Series): void {
+    this.api.changeStatus(series, !series.active).subscribe({
+      next: (updated) => {
         this.series.update((items) =>
           items.map((s) =>
-            s.codigo === actualizada.codigo && s.tipoDocumento === actualizada.tipoDocumento
-              ? actualizada
+            s.code === updated.code && s.documentType === updated.documentType
+              ? updated
               : s,
           ),
         );
-        this.toast.mostrar(
-          actualizada.activo
-            ? `Serie ${actualizada.codigo} activada.`
-            : `Serie ${actualizada.codigo} desactivada.`,
+        this.toast.show(
+          updated.active
+            ? `Serie ${updated.code} activada.`
+            : `Serie ${updated.code} desactivada.`,
           'ok',
         );
       },
-      error: (error: unknown) => this.toast.mostrar(mensajeDeError(error), 'err'),
+      error: (error: unknown) => this.toast.show(errorMessage(error), 'err'),
     });
   }
 
-  protected errorCampo(nombre: 'tipoDocumento' | 'codigo' | 'ultimoNumero'): string | null {
-    return errorCampo(this.form.controls[nombre], this.enviado(), {
+  protected fieldError(name: 'documentType' | 'code' | 'lastNumber'): string | null {
+    return fieldError(this.form.controls[name], this.sent(), {
       required: 'Este dato es obligatorio.',
       pattern: 'Escribe cuatro letras o números.',
       min: 'Debe ser 0 o mayor.',

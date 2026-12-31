@@ -16,9 +16,9 @@ import { MenuItem } from '../../core/models/ui/menu.model';
 import { LayoutService } from '../../core/services/ui/layout.service';
 import { PageService } from '../../core/services/ui/page.service';
 import { AuthService } from '../../core/services/auth/auth.service';
-import { CapacidadesPlanService } from '../../core/services/suscripcion/capacidades-plan.service';
-import { AccesoPlataformaService } from '../../core/services/plataforma/acceso-plataforma.service';
-import { caminoHasta, filtrarMenu, menuPermitido, rutasDelMenu } from '../../core/utils/menu.utils';
+import { PlanCapacitiesService } from '../../core/services/subscription/plan-capacities.service';
+import { PlatformAccessService } from '../../core/services/platform/platform-access.service';
+import { pathUntil, filterMenu, allowedMenu, menuPaths } from '../../core/utils/menu.utils';
 import { BrandComponent } from '../../shared/components/brand/brand.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
@@ -36,7 +36,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   templateUrl: './sidebar.component.html',
   host: {
     class: 'app-sidebar',
-    '[attr.aria-hidden]': 'layout.esMovil() && !layout.panelAbierto() ? "true" : null',
+    '[attr.aria-hidden]': 'layout.isMobile() && !layout.isPanelOpen() ? "true" : null',
     '(document:keydown)': 'onDocumentKeydown($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,37 +46,37 @@ export class SidebarComponent {
   private readonly page = inject(PageService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
-  private readonly capacidadesPlan = inject(CapacidadesPlanService);
-  private readonly plataforma = inject(AccesoPlataformaService);
+  private readonly planCapacities = inject(PlanCapacitiesService);
+  private readonly platform = inject(PlatformAccessService);
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
-  protected readonly filtro = signal('');
-  protected readonly filtrando = computed(() => this.filtro().trim().length > 0);
+  protected readonly filter = signal('');
+  protected readonly filtering = computed(() => this.filter().trim().length > 0);
   /** Menú según los permisos del usuario en la empresa activa. */
-  private readonly permitido = computed(() => {
-    const permisos = this.auth.permisos();
+  private readonly allowed = computed(() => {
+    const permissions = this.auth.permissions();
     // Los permisos de plataforma no dependen de la empresa: se consultan aparte.
-    const plataforma = this.plataforma.permisos();
-    const empresa = this.auth.empresa();
-    return menuPermitido(MENU, (p) => permisos.has(p) || plataforma.has(p), {
-      permiteApi: this.capacidadesPlan.permiteApi(),
-      esPropietario: !!empresa?.esPropietario,
-      configuracionCompleta: !!empresa?.configuracionCompleta,
+    const platform = this.platform.permissions();
+    const company = this.auth.company();
+    return allowedMenu(MENU, (p) => permissions.has(p) || platform.has(p), {
+      allowsApi: this.planCapacities.allowsApi(),
+      isOwner: !!company?.isOwner,
+      completeSettings: !!company?.completeSettings,
     });
   });
   protected readonly menu = computed<MenuItem[]>(() =>
-    filtrarMenu(this.permitido(), this.filtro()),
+    filterMenu(this.allowed(), this.filter()),
   );
-  private readonly rutasVisibles = computed(() => rutasDelMenu(this.menu()));
+  private readonly visiblePaths = computed(() => menuPaths(this.menu()));
 
   /** Ids de las secciones y grupos abiertos por el usuario. */
-  private readonly abiertos = signal<ReadonlySet<string>>(new Set());
+  private readonly open = signal<ReadonlySet<string>>(new Set());
   /** Ids de las opciones que contienen la pantalla actual. */
-  private readonly ancestrosActivos = computed(
+  private readonly activeAncestors = computed(
     () =>
       new Set(
-        caminoHasta(MENU, this.page.url$())
+        pathUntil(MENU, this.page.url$())
           .slice(0, -1)
           .map((i) => i.id),
       ),
@@ -85,63 +85,63 @@ export class SidebarComponent {
   constructor() {
     // Al navegar: abrir el camino a la pantalla actual y cerrar el panel en móvil.
     effect(() => {
-      const ancestros = this.ancestrosActivos();
-      this.abiertos.update((actual) => new Set([...actual, ...ancestros]));
+      const ancestors = this.activeAncestors();
+      this.open.update((current) => new Set([...current, ...ancestors]));
     });
   }
 
-  protected estaAbierto(item: MenuItem): boolean {
-    return this.filtrando() || this.abiertos().has(item.id);
+  protected isOpen(item: MenuItem): boolean {
+    return this.filtering() || this.open().has(item.id);
   }
 
-  protected contieneActiva(item: MenuItem): boolean {
-    return this.ancestrosActivos().has(item.id);
+  protected containsActive(item: MenuItem): boolean {
+    return this.activeAncestors().has(item.id);
   }
 
-  protected alternar(item: MenuItem): void {
-    this.abiertos.update((actual) => {
-      const nuevo = new Set(actual);
-      if (nuevo.has(item.id)) {
-        nuevo.delete(item.id);
+  protected toggle(item: MenuItem): void {
+    this.open.update((current) => {
+      const newItem = new Set(current);
+      if (newItem.has(item.id)) {
+        newItem.delete(item.id);
       } else {
-        nuevo.add(item.id);
+        newItem.add(item.id);
       }
-      return nuevo;
+      return newItem;
     });
   }
 
-  protected alElegirPantalla(): void {
-    this.filtro.set('');
-    this.layout.cerrarPanel();
+  protected onChooseScreen(): void {
+    this.filter.set('');
+    this.layout.closePanel();
   }
 
-  protected onFiltroInput(event: Event): void {
-    this.filtro.set((event.target as HTMLInputElement).value);
+  protected inputFilterOn(event: Event): void {
+    this.filter.set((event.target as HTMLInputElement).value);
   }
 
-  protected onFiltroKeydown(event: KeyboardEvent): void {
+  protected onFilterKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
-      const primera = this.rutasVisibles()[0];
-      if (primera) {
+      const first = this.visiblePaths()[0];
+      if (first) {
         event.preventDefault();
-        void this.router.navigateByUrl(primera);
-        this.alElegirPantalla();
+        void this.router.navigateByUrl(first);
+        this.onChooseScreen();
         this.searchInput()?.nativeElement.blur();
       }
     } else if (event.key === 'Escape') {
-      this.filtro.set('');
+      this.filter.set('');
     }
   }
 
   protected onDocumentKeydown(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      if (this.layout.esMovil()) {
-        this.layout.abrirPanel();
+      if (this.layout.isMobile()) {
+        this.layout.openPanel();
       }
       setTimeout(() => this.searchInput()?.nativeElement.focus());
-    } else if (event.key === 'Escape' && this.layout.panelAbierto()) {
-      this.layout.cerrarPanel();
+    } else if (event.key === 'Escape' && this.layout.isPanelOpen()) {
+      this.layout.closePanel();
     }
   }
 }

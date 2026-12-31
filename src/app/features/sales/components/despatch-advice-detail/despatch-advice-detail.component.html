@@ -1,0 +1,224 @@
+@let g = despatchAdvice();
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-base font-semibold">{{ number() }}</span>
+    <span [class]="'ui-status ' + currentView().class">{{ currentView().text }}</span>
+    <span class="text-xs text-dim">{{ typeName() }}</span>
+  </div>
+
+  @if (g.sunatMessage) {
+    <div
+      class="ui-alert"
+      [class]="
+        currentView().class === 'is-err' ? 'is-err' : currentView().class === 'is-ok' ? 'is-ok' : 'is-info'
+      "
+      role="status"
+    >
+      <app-icon [name]="currentView().class === 'is-ok' ? 'circle-check' : 'info'" [size]="17" />
+      <span
+        >{{ g.sunatMessage }}
+        @if (g.sunatCode) {
+          <span class="text-dim">(código {{ g.sunatCode }})</span>
+        }
+      </span>
+    </div>
+  } @else if (g.status === 'Draft') {
+    <div class="ui-alert is-warn" role="status">
+      <app-icon name="triangle-alert" [size]="17" />
+      <span>La guía está registrada, pero todavía no se envió a SUNAT.</span>
+    </div>
+  }
+
+  <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+    <div>
+      <dt class="text-xs text-dim">Inicio del traslado</dt>
+      <dd class="m-0">{{ g.transferStartDate | date: 'dd/MM/yyyy' }}</dd>
+    </div>
+    @if (g.transferReason) {
+      <div>
+        <dt class="text-xs text-dim">Motivo</dt>
+        <dd class="m-0">{{ reason(g.transferReason) }}</dd>
+      </div>
+    }
+    @if (g.transportMode) {
+      <div>
+        <dt class="text-xs text-dim">Transporte</dt>
+        <dd class="m-0">{{ mode(g.transportMode) }}</dd>
+      </div>
+    }
+    <div>
+      <dt class="text-xs text-dim">Peso bruto</dt>
+      <dd class="m-0">{{ g.grossWeight | number: '1.0-3' }} {{ weightUnit().toLowerCase() }}</dd>
+    </div>
+    @if (g.reasonDescription) {
+      <div>
+        <dt class="text-xs text-dim">Detalle del motivo</dt>
+        <dd class="m-0">{{ g.reasonDescription }}</dd>
+      </div>
+    }
+    @if (g.freightPayer) {
+      <div>
+        <dt class="text-xs text-dim">Paga el flete</dt>
+        <dd class="m-0">{{ g.freightPayer === 'Tercero' ? 'Un tercero' : 'El remitente' }}</dd>
+      </div>
+    }
+    @if (g.lM1Vehicle) {
+      <div>
+        <dt class="text-xs text-dim">Vehículo</dt>
+        <dd class="m-0">Auto o moto (M1 o L)</dd>
+      </div>
+    }
+    @for (p of parts(); track p.title) {
+      <div class="sm:col-span-2">
+        <dt class="text-xs text-dim">{{ p.title }}</dt>
+        <dd class="m-0 break-words">
+          {{ p.part.name }}
+          <span class="text-dim"
+            >· {{ shortType[p.part.documentType] ?? p.part.documentType }}
+            {{ p.part.documentNumber }}</span
+          >
+        </dd>
+      </div>
+    }
+    @for (point of [g.departure, g.arrival]; track $index) {
+      <div>
+        <dt class="text-xs text-dim">
+          {{ $index === 0 ? 'Punto de partida' : 'Punto de llegada' }}
+        </dt>
+        <dd class="m-0 break-words">
+          {{ point.address }} <span class="text-dim">({{ point.ubigeo }})</span>
+          @if (point.establishmentCode) {
+            <div class="text-xs text-dim">Establecimiento {{ point.establishmentCode }}</div>
+          }
+        </dd>
+      </div>
+    }
+    @if (g.carrier; as t) {
+      <div class="sm:col-span-2">
+        <dt class="text-xs text-dim">Transportista</dt>
+        <dd class="m-0 break-words">
+          {{ t.legalName }}
+          <span class="text-dim"
+            >· RUC {{ t.ruc }}
+            @if (t.mtcRecord) {
+              · MTC {{ t.mtcRecord }}
+            }
+          </span>
+        </dd>
+      </div>
+    }
+    @if (g.vehiclePlate) {
+      <div>
+        <dt class="text-xs text-dim">Vehículo</dt>
+        <dd class="m-0 font-mono">{{ g.vehiclePlate }}</dd>
+      </div>
+    }
+    @if (g.driver; as c) {
+      <div>
+        <dt class="text-xs text-dim">Conductor</dt>
+        <dd class="m-0 break-words">
+          {{ c.names }} {{ c.surnames }}
+          <span class="text-dim"
+            >· {{ shortType[c.documentType] ?? 'Doc.' }} {{ c.documentNumber }} · Lic.
+            {{ c.license }}</span
+          >
+        </dd>
+      </div>
+    }
+    @if (g.documents.length > 0) {
+      <div class="sm:col-span-2">
+        <dt class="text-xs text-dim">Documentos relacionados</dt>
+        @for (d of g.documents; track $index) {
+          <dd class="m-0 break-words">
+            {{ relatedType(d.documentType) }} {{ d.number }}
+            @if (d.issuerRuc) {
+              <span class="text-dim">· RUC {{ d.issuerRuc }}</span>
+            }
+          </dd>
+        }
+      </div>
+    }
+    @if (g.observations) {
+      <div class="sm:col-span-2">
+        <dt class="text-xs text-dim">Observaciones</dt>
+        <dd class="m-0 break-words">{{ g.observations }}</dd>
+      </div>
+    }
+    @if (g.submissionDate) {
+      <div>
+        <dt class="text-xs text-dim">Enviada a SUNAT</dt>
+        <dd class="m-0">{{ g.submissionDate | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+    }
+  </dl>
+
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th>Bien trasladado</th>
+          <th>Unidad</th>
+          <th class="text-right">Cantidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of g.items; track $index) {
+          <tr>
+            <td>
+              {{ item.description }}
+              @if (item.code) {
+                <div class="text-xs text-dim">Código {{ item.code }}</div>
+              }
+            </td>
+            <td>{{ item.unitOfMeasure }}</td>
+            <td class="text-right">{{ item.quantity | number: '1.0-3' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flex flex-wrap gap-2">
+    @if (canSend()) {
+      <button
+        type="button"
+        class="ui-btn ui-btn-primary max-sm:w-full"
+        [disabled]="sending()"
+        (click)="send()"
+      >
+        <app-icon
+          [name]="sending() ? 'loader-circle' : 'send'"
+          [size]="16"
+          [class.ui-spin]="sending()"
+        />
+        {{ waitingSunat() ? 'Consultar a SUNAT' : 'Enviar a SUNAT' }}
+      </button>
+    }
+    <button
+      type="button"
+      class="ui-btn ui-btn-ghost max-sm:flex-1"
+      [disabled]="downloadingPdf()"
+      (click)="downloadPdf('A4')"
+    >
+      <app-icon name="file-text" [size]="16" />PDF A4
+    </button>
+    <button
+      type="button"
+      class="ui-btn ui-btn-ghost max-sm:flex-1"
+      [disabled]="downloadingPdf()"
+      (click)="downloadPdf('Ticket')"
+    >
+      <app-icon name="receipt-text" [size]="16" />Ticket
+    </button>
+    @if (g.hasXml) {
+      <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="download('xml')">
+        <app-icon name="file-code-2" [size]="16" />XML
+      </button>
+    }
+    @if (g.hasCdr) {
+      <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="download('cdr')">
+        <app-icon name="download" [size]="16" />CDR
+      </button>
+    }
+  </div>
+</div>

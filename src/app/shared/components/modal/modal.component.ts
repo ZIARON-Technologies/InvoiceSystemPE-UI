@@ -26,25 +26,25 @@ import { IconComponent } from '../icon/icon.component';
   imports: [IconComponent],
   template: `
     <dialog
-      #dialogo
+      #dialog
       class="ui-modal"
-      [class.is-lg]="ancho() === 'lg'"
-      [class.is-sm]="ancho() === 'sm'"
-      [attr.aria-labelledby]="idTitulo"
-      (close)="abierto.set(false)"
+      [class.is-lg]="width() === 'lg'"
+      [class.is-sm]="width() === 'sm'"
+      [attr.aria-labelledby]="idTitle"
+      (close)="isOpen.set(false)"
     >
       <div class="ui-modal-head">
         <div class="min-w-0 flex-1">
-          <h2 class="ui-modal-title" [id]="idTitulo">{{ titulo() }}</h2>
-          @if (subtitulo()) {
-            <p class="m-0 mt-1 text-[0.84rem] text-dim">{{ subtitulo() }}</p>
+          <h2 class="ui-modal-title" [id]="idTitle">{{ title() }}</h2>
+          @if (subtitle()) {
+            <p class="m-0 mt-1 text-[0.84rem] text-dim">{{ subtitle() }}</p>
           }
         </div>
         <button
           type="button"
           class="ui-icon-btn -mt-1 -mr-2"
           aria-label="Cerrar"
-          (click)="cerrar()"
+          (click)="close()"
         >
           <app-icon name="x" [size]="18" />
         </button>
@@ -57,37 +57,37 @@ import { IconComponent } from '../icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalComponent {
-  private static siguiente = 1;
+  private static next = 1;
 
-  readonly abierto = model(false);
-  readonly titulo = input.required<string>();
-  readonly subtitulo = input<string>();
-  readonly ancho = input<'sm' | 'md' | 'lg'>('md');
+  readonly isOpen = model(false);
+  readonly title = input.required<string>();
+  readonly subtitle = input<string>();
+  readonly width = input<'sm' | 'md' | 'lg'>('md');
 
-  protected readonly idTitulo = `modal-titulo-${ModalComponent.siguiente++}`;
-  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  protected readonly idTitle = `modal-titulo-${ModalComponent.next++}`;
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
     effect(() => {
-      const dialogo = this.dialogo().nativeElement;
-      if (this.abierto() && !dialogo.open) {
+      const dialog = this.dialog().nativeElement;
+      if (this.isOpen() && !dialog.open) {
         // jsdom (pruebas) no implementa showModal.
-        if (typeof dialogo.showModal === 'function') {
-          dialogo.showModal();
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
         } else {
-          dialogo.setAttribute('open', '');
+          dialog.setAttribute('open', '');
         }
-      } else if (!this.abierto() && dialogo.open) {
-        if (typeof dialogo.close === 'function') {
-          dialogo.close();
+      } else if (!this.isOpen() && dialog.open) {
+        if (typeof dialog.close === 'function') {
+          dialog.close();
         } else {
-          dialogo.removeAttribute('open');
+          dialog.removeAttribute('open');
         }
       }
     });
   }
 
-  cerrar(): void {
-    this.abierto.set(false);
+  close(): void {
+    this.isOpen.set(false);
   }
 }

@@ -10,15 +10,15 @@ import {
 
 import { Router, RouterLink } from '@angular/router';
 
-import { PERMISOS } from '../../core/models/permisos';
-import { AuthService, RUTA_ELEGIR_EMPRESA } from '../../core/services/auth/auth.service';
+import { PERMISSIONS } from '../../core/models/permissions';
+import { AuthService, PATH_CHOOSE_COMPANY } from '../../core/services/auth/auth.service';
 import { LayoutService } from '../../core/services/ui/layout.service';
 import { SessionService } from '../../core/services/ui/session.service';
-import { ModoTema, ThemeService } from '../../core/services/ui/theme.service';
+import { ThemeMode, ThemeService } from '../../core/services/ui/theme.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { IconName } from '../../shared/components/icon/icons';
 
-type Desplegable = 'tema' | 'usuario';
+type Dropdown = 'tema' | 'user';
 
 /**
  * Header: botón del menú y empresa activa a la izquierda; Emitir, tema, pantalla completa y
@@ -32,8 +32,8 @@ type Desplegable = 'tema' | 'usuario';
   host: {
     class: 'app-header',
     '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'abierto.set(null)',
-    '(document:fullscreenchange)': 'pantallaCompleta.set(!!document.fullscreenElement)',
+    '(document:keydown.escape)': 'isOpen.set(null)',
+    '(document:fullscreenchange)': 'completeScreen.set(!!document.fullscreenElement)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,43 +45,43 @@ export class HeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   /** El botón Emitir solo se muestra con el permiso de emitir. */
-  protected readonly puedeEmitir = computed(() =>
-    this.auth.tienePermiso(PERMISOS.comprobantesEmitir),
+  protected readonly canIssue = computed(() =>
+    this.auth.hasPermission(PERMISSIONS.documentsIssue),
   );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly abierto = signal<Desplegable | null>(null);
-  protected readonly pantallaCompleta = signal(false);
+  protected readonly isOpen = signal<Dropdown | null>(null);
+  protected readonly completeScreen = signal(false);
 
-  protected readonly modos: { valor: ModoTema; texto: string; icono: IconName }[] = [
-    { valor: 'claro', texto: 'Claro', icono: 'sun' },
-    { valor: 'oscuro', texto: 'Oscuro', icono: 'moon' },
-    { valor: 'auto', texto: 'Automático (sistema)', icono: 'monitor' },
+  protected readonly modes: { value: ThemeMode; text: string; icon: IconName }[] = [
+    { value: 'claro', text: 'Claro', icon: 'sun' },
+    { value: 'oscuro', text: 'Oscuro', icon: 'moon' },
+    { value: 'auto', text: 'Automático (sistema)', icon: 'monitor' },
   ];
 
-  protected alternar(cual: Desplegable, event: MouseEvent): void {
+  protected toggle(which: Dropdown, event: MouseEvent): void {
     event.stopPropagation();
-    this.abierto.update((actual) => (actual === cual ? null : cual));
+    this.isOpen.update((current) => (current === which ? null : which));
   }
 
   /** Abre "Elige tu empresa" (pantalla completa); al elegir o volver, regresa a la pantalla actual. */
-  protected cambiarEmpresa(): void {
-    this.abierto.set(null);
-    this.auth.recordarDestino(this.router.url);
-    void this.router.navigateByUrl(RUTA_ELEGIR_EMPRESA);
+  protected changeCompany(): void {
+    this.isOpen.set(null);
+    this.auth.rememberDestination(this.router.url);
+    void this.router.navigateByUrl(PATH_CHOOSE_COMPANY);
   }
 
-  protected cerrarSesion(): void {
-    this.abierto.set(null);
-    this.auth.cerrarSesion();
+  protected signOut(): void {
+    this.isOpen.set(null);
+    this.auth.signOut();
   }
 
-  protected elegirTema(modo: ModoTema): void {
-    this.theme.cambiar(modo);
-    this.abierto.set(null);
+  protected chooseTheme(mode: ThemeMode): void {
+    this.theme.change(mode);
+    this.isOpen.set(null);
   }
 
-  protected alternarPantallaCompleta(): void {
+  protected toggleCompleteScreen(): void {
     if (this.document.fullscreenElement) {
       void this.document.exitFullscreen();
     } else {
@@ -90,9 +90,9 @@ export class HeaderComponent {
   }
 
   protected onDocumentClick(event: MouseEvent): void {
-    const dentro = (event.target as HTMLElement | null)?.closest('[data-desplegable]');
-    if (!dentro || !this.host.nativeElement.contains(dentro)) {
-      this.abierto.set(null);
+    const inside = (event.target as HTMLElement | null)?.closest('[data-desplegable]');
+    if (!inside || !this.host.nativeElement.contains(inside)) {
+      this.isOpen.set(null);
     }
   }
 }

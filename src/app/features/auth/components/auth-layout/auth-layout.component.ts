@@ -4,14 +4,14 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
-import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
+import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.service';
 import { ThemeService } from '../../../../core/services/ui/theme.service';
 import { BrandComponent } from '../../../../shared/components/brand/brand.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import {
-  PasosInicioComponent,
-  pasosInicio,
-} from '../../../../shared/components/pasos-inicio/pasos-inicio.component';
+  StartStepsComponent,
+  startSteps,
+} from '../../../../shared/components/start-steps/start-steps.component';
 
 /**
  * Marco de las pantallas sin sesión (inicio de sesión, recuperar contraseña): panel de marca a la
@@ -19,20 +19,20 @@ import {
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, BrandComponent, IconComponent, PasosInicioComponent],
+  imports: [RouterOutlet, BrandComponent, IconComponent, StartStepsComponent],
   template: `
     <div class="auth-page">
       <aside class="auth-aside">
         <div appBrand></div>
 
-        @if (esRegistro()) {
+        @if (isRecord()) {
           <div>
             <p class="auth-aside-kicker">Empieza en minutos</p>
             <h2 class="auth-aside-title">
               Cuatro pasos y<br />
               <em>empiezas a facturar.</em>
             </h2>
-            <app-pasos-inicio [pasos]="pasosRegistro" />
+            <app-start-steps [steps]="recordSteps" />
             <p class="auth-aside-nota">
               <app-icon name="monitor" [size]="16" />Funciona en el navegador de tu computadora,
               tablet o celular. No hay nada que instalar.
@@ -46,8 +46,8 @@ import {
               <em>siempre en regla con SUNAT.</em>
             </h2>
             <ul class="auth-aside-list">
-              @for (punto of puntos; track punto) {
-                <li><app-icon name="circle-check" [size]="19" />{{ punto }}</li>
+              @for (point of points; track point) {
+                <li><app-icon name="circle-check" [size]="19" />{{ point }}</li>
               }
             </ul>
           </div>
@@ -62,10 +62,10 @@ import {
           <button
             type="button"
             class="app-header-btn"
-            [attr.aria-label]="theme.esOscuro() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-            (click)="theme.cambiar(theme.esOscuro() ? 'claro' : 'oscuro')"
+            [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+            (click)="theme.change(theme.isDark() ? 'claro' : 'oscuro')"
           >
-            <app-icon [name]="theme.esOscuro() ? 'sun' : 'moon'" [size]="19" />
+            <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
           </button>
         </div>
 
@@ -74,7 +74,7 @@ import {
         </div>
 
         <div class="auth-foot">
-          <span>© {{ anio }} InvoiceSystem · v{{ version }}</span>
+          <span>© {{ year }} InvoiceSystem · v{{ version }}</span>
         </div>
       </main>
     </div>
@@ -84,7 +84,7 @@ import {
 export class AuthLayoutComponent {
   protected readonly theme = inject(ThemeService);
 
-  protected readonly anio = new Date().getFullYear();
+  protected readonly year = new Date().getFullYear();
   protected readonly version = environment.appVersion;
 
   private readonly router = inject(Router);
@@ -100,13 +100,13 @@ export class AuthLayoutComponent {
    * Crear cuenta (y confirmar el correo de la cuenta recién creada) muestra los pasos para empezar; las demás
    * pantallas, lo que ofrece el sistema.
    */
-  protected readonly esRegistro = computed(
+  protected readonly isRecord = computed(
     () =>
-      this.url().startsWith(RUTAS_AUTH.registro) ||
-      (this.url().startsWith(RUTAS_AUTH.confirmarCorreo) && this.auth.confirmandoRegistro()),
+      this.url().startsWith(AUTH_PATHS.record) ||
+      (this.url().startsWith(AUTH_PATHS.confirmEmail) && this.auth.recordConfirming()),
   );
 
-  protected readonly puntos = [
+  protected readonly points = [
     'Facturas, boletas, notas y guías de remisión, con PDF A4 o ticket de 80 mm listo para imprimir.',
     'El estado en SUNAT de cada comprobante a la vista; reintentos y resúmenes diarios van solos.',
     'Varias empresas y usuarios en una sola cuenta, cada uno con sus permisos.',
@@ -114,5 +114,5 @@ export class AuthLayoutComponent {
   ];
 
   /** Al crear la cuenta se está en el primer paso; los demás siguen en el asistente de inicio. */
-  protected readonly pasosRegistro = pasosInicio(0);
+  protected readonly recordSteps = startSteps(0);
 }

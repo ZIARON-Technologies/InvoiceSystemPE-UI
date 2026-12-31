@@ -1,0 +1,115 @@
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <div>
+      <h2 class="m-0 text-lg font-semibold">Resúmenes y bajas</h2>
+      <p class="m-0 text-sm text-dim">
+        Anulaciones enviadas a SUNAT: las facturas y sus notas van en una comunicación de baja; las
+        boletas y sus notas, en un resumen diario.
+      </p>
+    </div>
+    <button type="button" class="ui-btn ui-btn-ghost" [disabled]="loading()" (click)="reload()">
+      <app-icon name="rotate-ccw" [size]="16" />Actualizar
+    </button>
+  </div>
+  <div class="ui-toolbar flex-wrap">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por comprobante (F001-3) o identificador (RC-…)"
+        aria-label="Buscar resúmenes y bajas"
+        [value]="search()"
+        (input)="filter('search', $event)"
+      />
+    </label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Tipo"
+      [value]="type()"
+      (change)="filter('type', $event)"
+    >
+      <option value="">Todos los tipos</option>
+      <option value="RC">Resumen diario</option>
+      <option value="RA">Comunicación de baja</option>
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado"
+      [value]="status()"
+      (change)="filter('status', $event)"
+    >
+      <option value="">Todos los estados</option>
+      <option value="EnProceso">En proceso</option>
+      <option value="Aceptado">Aceptados</option>
+      <option value="Rechazado">Rechazados</option>
+    </select>
+  </div>
+  @if (error(); as message) {
+    <div class="ui-empty"><app-icon name="circle-alert" [size]="24" />{{ message }}</div>
+  } @else if (!loading() && batches().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="files" [size]="28" /><strong>Aún no tienes resúmenes ni bajas</strong>Cuando
+      anules un comprobante aceptado, aparecerá aquí.
+    </div>
+  } @else if (visibles().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="files" [size]="28" /><strong>Sin resultados</strong>No hay resúmenes ni bajas
+      con esos filtros.
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="clear()">
+        Quitar filtros
+      </button>
+    </div>
+  } @else {
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Identificador</th>
+            <th>Comprobantes</th>
+            <th>Solicitado</th>
+            <th>Ticket SUNAT</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (batch of visibles(); track batch.identifier) {
+            <tr>
+              <td>{{ label(batch) }}</td>
+              <td class="font-mono">{{ batch.identifier }}</td>
+              <td>
+                @for (c of batch.documents ?? []; track c.seriesNumber) {
+                  <div class="whitespace-nowrap">
+                    <span class="mr-1 text-dim">{{ shortType(c.documentType) }}</span>
+                    <span class="font-mono font-medium">{{ c.seriesNumber }}</span>
+                  </div>
+                }
+              </td>
+              <td class="whitespace-nowrap">
+                {{ batch.requestDate ?? batch.generationDate | date: 'dd/MM/yyyy HH:mm' }}
+                @if (batch.responseDate) {
+                  <div class="text-xs text-dim">
+                    Respuesta: {{ batch.responseDate | date: 'dd/MM/yyyy HH:mm' }}
+                  </div>
+                }
+              </td>
+              <td class="font-mono text-xs">{{ batch.ticket ?? '—' }}</td>
+              <td>
+                <span
+                  class="ui-status"
+                  [class.is-ok]="batch.status === 'Accepted'"
+                  [class.is-err]="batch.status === 'Rejected' || batch.status === 'SubmissionError'"
+                  [class.is-info]="batch.status === 'Generated' || batch.status === 'Sent'"
+                  >{{ statusText(batch) }}</span
+                >
+                @if (message(batch); as text) {
+                  <div class="mt-1 text-xs text-dim">{{ text }}</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

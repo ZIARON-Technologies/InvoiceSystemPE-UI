@@ -2,22 +2,22 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { etiquetasSituacion, vistaEstado } from '../../../../core/models/comprobante.model';
-import { PanelEmpresa, ResumenEmpresaPanel } from '../../../../core/models/panel.model';
-import { PERMISOS } from '../../../../core/models/permisos';
-import { CertificadoApi } from '../../../../core/services/api/certificado.api';
+import { statusLabels, statusView } from '../../../../core/models/document.model';
+import { CompanyPanel, CompanyPanelSummary } from '../../../../core/models/panel.model';
+import { PERMISSIONS } from '../../../../core/models/permissions';
+import { CertificateApi } from '../../../../core/services/api/certificate.api';
 import { PanelApi } from '../../../../core/services/api/panel.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { SessionService } from '../../../../core/services/ui/session.service';
-import { CapacidadesPlanService } from '../../../../core/services/suscripcion/capacidades-plan.service';
-import { mensajeDeError } from '../../../../core/utils/errores-api';
+import { PlanCapacitiesService } from '../../../../core/services/subscription/plan-capacities.service';
+import { errorMessage } from '../../../../core/utils/api-errors';
 import {
-  avisarRenovacion,
-  diasParaVencer,
-  fechaVencimiento,
-  textoVencimiento,
-} from '../../../../core/utils/renovacion';
+  notifyRenewal,
+  daysForExpire,
+  dueDate,
+  expirationText,
+} from '../../../../core/utils/renewal';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Panel principal alimentado por datos reales de la API. */
@@ -32,108 +32,108 @@ export class DashboardComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(PanelApi);
   private readonly seriesApi = inject(SeriesApi);
-  private readonly certificadoApi = inject(CertificadoApi);
-  private readonly capacidades = inject(CapacidadesPlanService);
+  private readonly certificateApi = inject(CertificateApi);
+  private readonly capacities = inject(PlanCapacitiesService);
 
-  protected readonly permisos = PERMISOS;
-  protected readonly vistaEstado = vistaEstado;
-  protected readonly etiquetasSituacion = etiquetasSituacion;
-  protected readonly rutas: Record<string, string> = {
-    '01': '/ventas/comprobantes/facturas',
-    '03': '/ventas/comprobantes/boletas',
-    '07': '/ventas/comprobantes/notas-credito',
-    '08': '/ventas/comprobantes/notas-debito',
+  protected readonly permissions = PERMISSIONS;
+  protected readonly statusView = statusView;
+  protected readonly statusLabels = statusLabels;
+  protected readonly paths: Record<string, string> = {
+    '01': '/sales/documents/invoices',
+    '03': '/sales/documents/receipts',
+    '07': '/sales/documents/credit-notes',
+    '08': '/sales/documents/debit-notes',
   };
-  protected readonly panel = signal<PanelEmpresa | null>(null);
-  protected readonly multiempresa = signal<ResumenEmpresaPanel[]>([]);
+  protected readonly panel = signal<CompanyPanel | null>(null);
+  protected readonly multicompany = signal<CompanyPanelSummary[]>([]);
   protected readonly error = signal<string | null>(null);
-  protected readonly cargando = signal(true);
-  protected readonly saludo = saludoSegunHora(new Date().getHours());
-  protected readonly semana = computed(() => {
-    const ventas = this.panel()?.ventasSemana ?? [];
-    const maximo = Math.max(...ventas.map((venta) => venta.total), 1);
-    return ventas.map((venta) => ({ ...venta, alto: Math.round((venta.total / maximo) * 100) }));
+  protected readonly loading = signal(true);
+  protected readonly greeting = greetingByHour(new Date().getHours());
+  protected readonly week = computed(() => {
+    const sales = this.panel()?.weekSales ?? [];
+    const max = Math.max(...sales.map((sale) => sale.total), 1);
+    return sales.map((sale) => ({ ...sale, high: Math.round((sale.total / max) * 100) }));
   });
 
   /**
    * Lo que falta para emitir (series de factura y boleta, certificado digital), para quien administra la empresa: lo
    * que se dejó para después en el asistente de inicio se recuerda aquí hasta completarlo.
    */
-  protected readonly faltantes = signal<string[]>([]);
+  protected readonly missing = signal<string[]>([]);
 
   /** Aviso de renovación para quien administra la empresa, desde 7 días antes del fin del período pagado. */
-  protected readonly renovacion = computed(() => {
-    const plan = this.capacidades.plan();
-    const dias = diasParaVencer(plan);
-    if (!plan?.fechaFin || !avisarRenovacion(dias) || !this.puede(PERMISOS.empresaEditar)) {
+  protected readonly renewal = computed(() => {
+    const plan = this.capacities.plan();
+    const days = daysForExpire(plan);
+    if (!plan?.endDate || !notifyRenewal(days) || !this.can(PERMISSIONS.companyEdit)) {
       return null;
     }
-    return { texto: textoVencimiento(dias), fecha: fechaVencimiento(plan.fechaFin) };
+    return { text: expirationText(days), date: dueDate(plan.endDate) };
   });
 
   constructor() {
-    this.revisarConfiguracion();
-    this.cargar();
+    this.reviewSettings();
+    this.load();
   }
 
-  /** La API manda la ruta de la alerta con su filtro ("/ventas/comprobantes/notas-credito?estado=Rechazado"). */
-  protected rutaAlerta(ruta: string): { ruta: string; query: Record<string, string> } {
-    const [camino, consulta] = ruta.split('?');
-    return { ruta: camino, query: Object.fromEntries(new URLSearchParams(consulta ?? '')) };
+  /** La API manda la ruta de la alerta con su filtro ("/sales/documents/credit-notes?status=Rejected"). */
+  protected alertPath(path: string): { path: string; query: Record<string, string> } {
+    const [trail, query] = path.split('?');
+    return { path: trail, query: Object.fromEntries(new URLSearchParams(query ?? '')) };
   }
 
-  protected puede(permiso: string): boolean {
-    return this.auth.tienePermiso(permiso);
+  protected can(permission: string): boolean {
+    return this.auth.hasPermission(permission);
   }
 
-  protected recargar(): void {
-    this.cargar();
+  protected reload(): void {
+    this.load();
   }
 
-  private cargar(): void {
-    this.cargando.set(true);
+  private load(): void {
+    this.loading.set(true);
     this.error.set(null);
-    this.api.obtenerEmpresa().subscribe({
+    this.api.getCompany().subscribe({
       next: (panel) => {
         this.panel.set(panel);
-        this.cargando.set(false);
+        this.loading.set(false);
       },
       error: (error) => {
-        this.error.set(mensajeDeError(error));
-        this.cargando.set(false);
+        this.error.set(errorMessage(error));
+        this.loading.set(false);
       },
     });
     this.api
-      .obtenerMultiempresa()
-      .subscribe({ next: (empresas) => this.multiempresa.set(empresas) });
+      .getMulticompany()
+      .subscribe({ next: (companies) => this.multicompany.set(companies) });
   }
 
-  private revisarConfiguracion(): void {
-    if (!this.session.empresaActiva() || !this.puede(PERMISOS.empresaEditar)) {
+  private reviewSettings(): void {
+    if (!this.session.activeCompany() || !this.can(PERMISSIONS.companyEdit)) {
       return;
     }
-    const faltan = new Set<string>();
-    const publicar = () => this.faltantes.set([...faltan]);
-    this.seriesApi.listar().subscribe({
+    const missing = new Set<string>();
+    const publish = () => this.missing.set([...missing]);
+    this.seriesApi.list().subscribe({
       next: (series) => {
-        const tipos = new Set(series.filter((s) => s.activo).map((s) => s.tipoDocumento));
-        if (!tipos.has('01') || !tipos.has('03')) faltan.add('las series de facturas y boletas');
-        publicar();
+        const types = new Set(series.filter((s) => s.active).map((s) => s.documentType));
+        if (!types.has('01') || !types.has('03')) missing.add('las series de facturas y boletas');
+        publish();
       },
     });
-    this.certificadoApi.obtener().subscribe({
+    this.certificateApi.get().subscribe({
       next: (c) => {
-        if (!c.configurada) faltan.add('el certificado digital y tu clave SOL');
-        publicar();
+        if (!c.configured) missing.add('el certificado digital y tu clave SOL');
+        publish();
       },
     });
   }
 }
 
 /** Saludo según la hora local. */
-export function saludoSegunHora(hora: number): string {
-  if (hora >= 5 && hora < 12) {
+export function greetingByHour(hour: number): string {
+  if (hour >= 5 && hour < 12) {
     return 'Buenos días';
   }
-  return hora >= 12 && hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  return hour >= 12 && hour < 19 ? 'Buenas tardes' : 'Buenas noches';
 }

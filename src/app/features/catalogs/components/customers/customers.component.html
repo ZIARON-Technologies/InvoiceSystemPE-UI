@@ -1,0 +1,315 @@
+<section class="ui-card">
+  <div class="ui-toolbar">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por RUC, DNI o nombre…"
+        aria-label="Buscar clientes"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </label>
+    <label class="ui-check">
+      <input type="checkbox" [checked]="includeInactive()" (change)="toggleInactive($event)" />
+      Ver desactivados
+    </label>
+    <span class="flex-1 max-sm:hidden"></span>
+    @if (canEdit()) {
+      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="open(null)">
+        <app-icon name="user-plus" [size]="17" />Nuevo cliente
+      </button>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ message }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (page(); as p) {
+    @if (p.items.length === 0) {
+      <div class="ui-empty">
+        <app-icon name="users" [size]="28" />
+        @if (search()) {
+          <strong>Sin resultados</strong>
+          No hay clientes que coincidan con «{{ search() }}».
+        } @else {
+          <strong>Aún no tienes clientes</strong>
+          Regístralos aquí o al emitir tu primera factura.
+          @if (canEdit()) {
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="open(null)">
+              <app-icon name="plus" [size]="15" />Registrar cliente
+            </button>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Tabla (tablet y escritorio) -->
+      <div class="ui-table-wrap max-md:hidden" [class.opacity-60]="loading()">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Documento</th>
+              <th>Nombre o razón social</th>
+              <th>Contacto</th>
+              <th>Estado</th>
+              @if (canEdit()) {
+                <th class="w-24"><span class="sr-only">Acciones</span></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of p.items; track c.publicId) {
+              <tr [class.opacity-60]="!c.active">
+                <td class="whitespace-nowrap">
+                  <span class="ui-tag mr-1.5">{{ shortType[c.documentType] }}</span>
+                  <span class="font-mono text-[0.82rem]">{{ c.documentNumber }}</span>
+                </td>
+                <td>
+                  <div class="font-medium">{{ c.name }}</div>
+                  @if (c.address) {
+                    <div class="max-w-md truncate text-xs text-dim">{{ c.address }}</div>
+                  }
+                </td>
+                <td class="text-[0.82rem]">
+                  <div class="truncate">{{ c.email ?? '—' }}</div>
+                  @if (c.phone) {
+                    <div class="text-xs text-dim">{{ c.phone }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="ui-status" [class.is-ok]="c.active" [class.is-err]="!c.active">
+                    {{ c.active ? 'Activo' : 'Desactivado' }}
+                  </span>
+                </td>
+                @if (canEdit()) {
+                  <td class="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      class="ui-icon-btn"
+                      title="Editar"
+                      [attr.aria-label]="'Editar a ' + c.name"
+                      (click)="open(c)"
+                    >
+                      <app-icon name="pencil" [size]="17" />
+                    </button>
+                    <button
+                      type="button"
+                      class="ui-icon-btn"
+                      [class.is-danger]="c.active"
+                      [title]="c.active ? 'Desactivar' : 'Activar'"
+                      [attr.aria-label]="(c.active ? 'Desactivar a ' : 'Activar a ') + c.name"
+                      (click)="changeStatus(c)"
+                    >
+                      <app-icon [name]="c.active ? 'ban' : 'rotate-ccw'" [size]="17" />
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Lista (celular) -->
+      <ul class="ui-list md:hidden" [class.opacity-60]="loading()">
+        @for (c of p.items; track c.publicId) {
+          <li [class.opacity-60]="!c.active">
+            <div class="min-w-0 flex-1">
+              <div class="truncate font-medium">{{ c.name }}</div>
+              <div class="mt-0.5 flex items-center gap-1.5 text-xs text-dim">
+                <span class="ui-tag">{{ shortType[c.documentType] }}</span>
+                <span class="font-mono">{{ c.documentNumber }}</span>
+                @if (!c.active) {
+                  <span class="ui-status is-err">Desactivado</span>
+                }
+              </div>
+            </div>
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="ui-icon-btn"
+                [attr.aria-label]="'Editar a ' + c.name"
+                (click)="open(c)"
+              >
+                <app-icon name="pencil" [size]="18" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (pagesTotal() > 1 || p.total > 0) {
+        <div class="ui-pager">
+          <span>{{ range() }}</span>
+          @if (pagesTotal() > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="p.pageNumber <= 1"
+                (click)="irA(p.pageNumber - 1)"
+              >
+                <app-icon name="chevron-left" [size]="16" />Anterior
+              </button>
+              <span class="px-2">Página {{ p.pageNumber }} de {{ pagesTotal() }}</span>
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="p.pageNumber >= pagesTotal()"
+                (click)="irA(p.pageNumber + 1)"
+              >
+                Siguiente<app-icon name="chevron-right" [size]="16" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando clientes…
+    </div>
+  }
+</section>
+
+<app-modal
+  [(isOpen)]="isOpen"
+  [title]="editing() ? 'Editar cliente' : 'Nuevo cliente'"
+  subtitle="Sus datos salen en las facturas y boletas que le emitas."
+>
+  <form
+    id="form-cliente"
+    class="flex flex-col gap-4"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <div class="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+      <div class="ui-field">
+        <label class="ui-label" for="cli-tipo">Documento</label>
+        <select id="cli-tipo" class="ui-select" formControlName="documentType">
+          @for (t of types; track t.code) {
+            <option [value]="t.code">{{ t.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="cli-numero">Número</label>
+        <input
+          id="cli-numero"
+          class="ui-input font-mono tracking-wide"
+          formControlName="documentNumber"
+          autocomplete="off"
+          [attr.inputmode]="
+            isRuc() || form.controls.documentType.value === '1' ? 'numeric' : 'text'
+          "
+          [placeholder]="
+            isRuc() ? '20123456789' : form.controls.documentType.value === '1' ? '45678901' : ''
+          "
+          [class.is-invalid]="numberError()"
+        />
+        @if (numberError(); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="cli-nombre">{{
+        isRuc() ? 'Razón social' : 'Nombres y apellidos'
+      }}</label>
+      <input
+        id="cli-nombre"
+        class="ui-input"
+        formControlName="name"
+        autocomplete="off"
+        [class.is-invalid]="error('name')"
+      />
+      @if (error('name'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="cli-direccion"
+        >Dirección <span class="font-normal text-dim">(opcional)</span></label
+      >
+      <input
+        id="cli-direccion"
+        class="ui-input"
+        formControlName="address"
+        autocomplete="off"
+        [class.is-invalid]="error('address')"
+      />
+      @if (error('address'); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="ui-field">
+        <label class="ui-label" for="cli-correo"
+          >Correo <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="cli-correo"
+          type="email"
+          class="ui-input"
+          formControlName="email"
+          autocomplete="off"
+          [class.is-invalid]="error('email')"
+        />
+        @if (error('email'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        } @else {
+          <p class="ui-field-help">Para enviarle sus comprobantes.</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="cli-telefono"
+          >Teléfono <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="cli-telefono"
+          type="tel"
+          class="ui-input"
+          formControlName="phone"
+          autocomplete="off"
+          [class.is-invalid]="error('phone')"
+        />
+        @if (error('phone'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+
+    @if (errorGeneral(); as message) {
+      <div class="ui-alert is-err" role="alert">
+        <app-icon name="circle-alert" [size]="17" />{{ message }}
+      </div>
+    }
+  </form>
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar
+    </button>
+    <button
+      type="submit"
+      form="form-cliente"
+      class="ui-btn ui-btn-primary"
+      [disabled]="saving()"
+    >
+      @if (saving()) {
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+      } @else {
+        <app-icon [name]="editing() ? 'save' : 'user-plus'" [size]="17" />{{
+          editing() ? 'Guardar cambios' : 'Registrar cliente'
+        }}
+      }
+    </button>
+  </ng-container>
+</app-modal>

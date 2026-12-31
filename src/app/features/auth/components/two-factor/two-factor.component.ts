@@ -4,16 +4,16 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { APP_NOMBRE } from '../../../../core/config/app.constants';
-import { CanalVerificacion, NOMBRE_CANAL } from '../../../../core/models/seguridad-cuenta.model';
-import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
-import { CODIGOS_ERROR, codigoDeError, mensajeDeError } from '../../../../core/utils/errores-api';
+import { APP_NAME } from '../../../../core/config/app.constants';
+import { VerificationChannel, CHANNEL_NAME } from '../../../../core/models/account-security.model';
+import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.service';
+import { ERROR_CODES, errorCode, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Código de la aplicación: 6 dígitos (se ignoran espacios). */
-const CODIGO_APP = /^\d{6}$/;
+const APP_CODE = /^\d{6}$/;
 /** Código de recuperación: 10 letras y números, con o sin guion. */
-const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
+const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
 
 /**
  * Segundo paso del inicio de sesión (/auth/two-factor). La contraseña ya se validó, pero todavía no hay sesión:
@@ -30,33 +30,33 @@ const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
       <span class="ui-kpi-icon mb-3"><app-icon name="shield-check" [size]="20" /></span>
       <h1 class="auth-title">Verificación en dos pasos</h1>
       <p class="auth-subtitle">
-        @if (conRecuperacion()) {
+        @if (withRecovery()) {
           Escribe uno de los códigos de recuperación que guardaste al activar la verificación. Cada
           código sirve una sola vez.
         } @else {
           Abre tu aplicación de autenticación (Microsoft Authenticator, Google Authenticator u otra)
-          y escribe el código de 6 dígitos de {{ nombreApp }}.
+          y escribe el código de 6 dígitos de {{ appName }}.
         }
       </p>
     </div>
 
-    @if (vencido(); as mensaje) {
+    @if (expired(); as message) {
       <div class="ui-alert is-warn" role="alert">
         <app-icon name="clock-3" [size]="17" />
-        <span>{{ mensaje }}</span>
+        <span>{{ message }}</span>
       </div>
-      <button type="button" class="ui-btn ui-btn-primary ui-btn-lg w-full" (click)="volver()">
+      <button type="button" class="ui-btn ui-btn-primary ui-btn-lg w-full" (click)="goBack()">
         <app-icon name="arrow-left" [size]="18" />Volver a iniciar sesión
       </button>
     } @else {
-      <form class="flex flex-col gap-4" novalidate (submit)="verificar($event)">
+      <form class="flex flex-col gap-4" novalidate (submit)="verify($event)">
         <div class="ui-field">
           <label class="ui-label" for="codigo">
-            {{ conRecuperacion() ? 'Código de recuperación' : 'Código de 6 dígitos' }}
+            {{ withRecovery() ? 'Código de recuperación' : 'Código de 6 dígitos' }}
           </label>
           <div class="ui-input-wrap">
-            <app-icon [name]="conRecuperacion() ? 'key-round' : 'lock'" [size]="18" />
-            @if (conRecuperacion()) {
+            <app-icon [name]="withRecovery() ? 'key-round' : 'lock'" [size]="18" />
+            @if (withRecovery()) {
               <input
                 id="codigo"
                 class="ui-input font-mono tracking-wider uppercase"
@@ -65,10 +65,10 @@ const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
                 autocapitalize="characters"
                 spellcheck="false"
                 maxlength="11"
-                [formControl]="codigo"
-                [class.is-invalid]="errorCampo()"
-                [attr.aria-invalid]="!!errorCampo()"
-                [attr.aria-describedby]="errorCampo() ? 'codigo-error' : 'codigo-ayuda'"
+                [formControl]="code"
+                [class.is-invalid]="fieldError()"
+                [attr.aria-invalid]="!!fieldError()"
+                [attr.aria-describedby]="fieldError() ? 'codigo-error' : 'codigo-ayuda'"
               />
             } @else {
               <input
@@ -78,36 +78,36 @@ const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 maxlength="7"
-                [formControl]="codigo"
-                [class.is-invalid]="errorCampo()"
-                [attr.aria-invalid]="!!errorCampo()"
-                [attr.aria-describedby]="errorCampo() ? 'codigo-error' : 'codigo-ayuda'"
-                (input)="alEscribir()"
+                [formControl]="code"
+                [class.is-invalid]="fieldError()"
+                [attr.aria-invalid]="!!fieldError()"
+                [attr.aria-describedby]="fieldError() ? 'codigo-error' : 'codigo-ayuda'"
+                (input)="onWrite()"
               />
             }
           </div>
-          @if (errorCampo(); as e) {
+          @if (fieldError(); as e) {
             <p class="ui-field-error" id="codigo-error">{{ e }}</p>
-          } @else if (expira(); as hora) {
+          } @else if (expires(); as hour) {
             <p class="ui-field-help" id="codigo-ayuda">
-              Por seguridad, este paso vence a las {{ hora | date: 'HH:mm' }}.
+              Por seguridad, este paso vence a las {{ hour | date: 'HH:mm' }}.
             </p>
           }
         </div>
 
-        @if (error(); as mensaje) {
+        @if (error(); as message) {
           <div class="ui-alert is-err" role="alert">
             <app-icon name="circle-alert" [size]="17" />
-            <span>{{ mensaje }}</span>
+            <span>{{ message }}</span>
           </div>
         }
 
         <button
           type="submit"
           class="ui-btn ui-btn-primary ui-btn-lg w-full"
-          [disabled]="enviando()"
+          [disabled]="sending()"
         >
-          @if (enviando()) {
+          @if (sending()) {
             <app-icon name="loader-circle" [size]="18" class="ui-spin" />
             Verificando…
           } @else {
@@ -117,37 +117,37 @@ const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
         </button>
       </form>
 
-      <button type="button" class="ui-link self-start text-left" (click)="cambiarModo()">
+      <button type="button" class="ui-link self-start text-left" (click)="changeMode()">
         {{
-          conRecuperacion()
+          withRecovery()
             ? 'Usar el código de mi aplicación'
             : '¿No tienes tu teléfono? Usa un código de recuperación'
         }}
       </button>
 
-      @if (auth.segundoFactorCelular(); as celular) {
-        @if (celularEnviado()) {
+      @if (auth.mobileSecondFactor(); as celular) {
+        @if (sentMobile()) {
           <div class="ui-alert is-info" role="status">
             <app-icon name="phone" [size]="17" />
             <span
-              >Enviamos un código a tu celular {{ celular.telefono }}. Escríbelo arriba como el de
+              >Enviamos un código a tu celular {{ celular.phone }}. Escríbelo arriba como el de
               la aplicación.</span
             >
           </div>
         } @else {
           <div class="flex flex-col gap-2">
             <span class="text-sm text-muted"
-              >¿Sin tu aplicación? Recibe un código en tu celular {{ celular.telefono }}:</span
+              >¿Sin tu aplicación? Recibe un código en tu celular {{ celular.phone }}:</span
             >
             <div class="flex flex-wrap gap-2">
-              @for (canal of celular.canales; track canal) {
+              @for (channel of celular.channels; track channel) {
                 <button
                   type="button"
                   class="ui-btn ui-btn-ghost ui-btn-sm"
-                  [disabled]="pidiendoCelular()"
-                  (click)="pedirAlCelular(canal)"
+                  [disabled]="requestingMobile()"
+                  (click)="requestOnMobile(channel)"
                 >
-                  <app-icon name="phone" [size]="16" />{{ nombreCanal[canal] }}
+                  <app-icon name="phone" [size]="16" />{{ channelName[channel] }}
                 </button>
               }
             </div>
@@ -156,11 +156,11 @@ const CODIGO_RECUPERACION = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
       }
     }
 
-    @if (!vencido()) {
+    @if (!expired()) {
       <a
-        [routerLink]="rutas.login"
+        [routerLink]="paths.login"
         class="ui-link inline-flex items-center gap-1.5 self-start"
-        (click)="auth.descartarSegundoFactor()"
+        (click)="auth.discardSecondFactor()"
       >
         <app-icon name="arrow-left" [size]="16" />
         Volver a iniciar sesión
@@ -174,121 +174,121 @@ export class TwoFactorComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly rutas = RUTAS_AUTH;
-  protected readonly nombreApp = APP_NOMBRE;
-  protected readonly codigo = new FormControl('', { nonNullable: true });
-  protected readonly conRecuperacion = signal(false);
-  protected readonly enviando = signal(false);
-  protected readonly intentado = signal(false);
+  protected readonly paths = AUTH_PATHS;
+  protected readonly appName = APP_NAME;
+  protected readonly code = new FormControl('', { nonNullable: true });
+  protected readonly withRecovery = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly attempted = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Mensaje cuando el paso ya no sirve (venció, intentos agotados o cuenta bloqueada). */
-  protected readonly vencido = signal<string | null>(null);
-  protected readonly expira = signal(this.auth.segundoFactorExpira());
-  protected readonly nombreCanal = NOMBRE_CANAL;
+  protected readonly expired = signal<string | null>(null);
+  protected readonly expires = signal(this.auth.secondFactorExpires());
+  protected readonly channelName = CHANNEL_NAME;
   /** El código de respaldo al celular se pide una sola vez por intento. */
-  protected readonly celularEnviado = signal(false);
-  protected readonly pidiendoCelular = signal(false);
+  protected readonly sentMobile = signal(false);
+  protected readonly requestingMobile = signal(false);
 
   /** Respaldo: un código al celular verificado (mensaje de texto o llamada). Se escribe en el mismo campo. */
-  protected pedirAlCelular(canal: CanalVerificacion): void {
-    if (this.pidiendoCelular()) {
+  protected requestOnMobile(channel: VerificationChannel): void {
+    if (this.requestingMobile()) {
       return;
     }
-    this.pidiendoCelular.set(true);
+    this.requestingMobile.set(true);
     this.error.set(null);
-    this.auth.pedirCodigoAlCelular(canal).subscribe({
+    this.auth.requestCodeOnMobile(channel).subscribe({
       next: () => {
-        this.pidiendoCelular.set(false);
-        this.celularEnviado.set(true);
-        if (this.conRecuperacion()) {
-          this.cambiarModo();
+        this.requestingMobile.set(false);
+        this.sentMobile.set(true);
+        if (this.withRecovery()) {
+          this.changeMode();
         } else {
-          queueMicrotask(() => document.getElementById('codigo')?.focus());
+          queueMicrotask(() => document.getElementById('code')?.focus());
         }
       },
       error: (error: unknown) => {
-        this.pidiendoCelular.set(false);
-        if (codigoDeError(error) === CODIGOS_ERROR.desafioVencido) {
-          this.auth.descartarSegundoFactor();
-          this.vencido.set(mensajeDeError(error));
+        this.requestingMobile.set(false);
+        if (errorCode(error) === ERROR_CODES.expiredChallenge) {
+          this.auth.discardSecondFactor();
+          this.expired.set(errorMessage(error));
           return;
         }
-        this.error.set(mensajeDeError(error));
+        this.error.set(errorMessage(error));
       },
     });
   }
 
-  protected errorCampo(): string | null {
-    if (!this.intentado()) {
+  protected fieldError(): string | null {
+    if (!this.attempted()) {
       return null;
     }
-    const valor = this.normalizado();
-    if (valor === '') {
-      return this.conRecuperacion()
+    const value = this.normalized();
+    if (value === '') {
+      return this.withRecovery()
         ? 'Escribe uno de tus códigos de recuperación.'
         : 'Escribe el código de 6 dígitos.';
     }
-    if (this.conRecuperacion()) {
-      return CODIGO_RECUPERACION.test(valor)
+    if (this.withRecovery()) {
+      return RECOVERY_CODE.test(value)
         ? null
         : 'El código de recuperación tiene 10 letras y números. Ejemplo: ABCDE-12345';
     }
-    return CODIGO_APP.test(valor) ? null : 'El código tiene 6 dígitos.';
+    return APP_CODE.test(value) ? null : 'El código tiene 6 dígitos.';
   }
 
   /** Al completar los 6 dígitos se verifica sin pulsar el botón. */
-  protected alEscribir(): void {
+  protected onWrite(): void {
     this.error.set(null);
-    if (CODIGO_APP.test(this.normalizado()) && !this.enviando()) {
-      this.enviar();
+    if (APP_CODE.test(this.normalized()) && !this.sending()) {
+      this.send();
     }
   }
 
-  protected cambiarModo(): void {
-    this.conRecuperacion.update((valor) => !valor);
-    this.codigo.reset();
-    this.intentado.set(false);
+  protected changeMode(): void {
+    this.withRecovery.update((value) => !value);
+    this.code.reset();
+    this.attempted.set(false);
     this.error.set(null);
-    queueMicrotask(() => document.getElementById('codigo')?.focus());
+    queueMicrotask(() => document.getElementById('code')?.focus());
   }
 
-  protected verificar(event: Event): void {
+  protected verify(event: Event): void {
     event.preventDefault();
-    this.enviar();
+    this.send();
   }
 
-  protected volver(): void {
-    this.auth.descartarSegundoFactor();
-    void this.router.navigate([RUTAS_AUTH.login]);
+  protected goBack(): void {
+    this.auth.discardSecondFactor();
+    void this.router.navigate([AUTH_PATHS.login]);
   }
 
-  private enviar(): void {
-    this.intentado.set(true);
+  private send(): void {
+    this.attempted.set(true);
     this.error.set(null);
-    if (this.errorCampo() || this.enviando()) {
+    if (this.fieldError() || this.sending()) {
       return;
     }
-    this.enviando.set(true);
-    this.auth.verificarSegundoFactor(this.normalizado()).subscribe({
-      next: () => void this.router.navigateByUrl(this.auth.destinoTrasEntrar()),
+    this.sending.set(true);
+    this.auth.verifySecondFactor(this.normalized()).subscribe({
+      next: () => void this.router.navigateByUrl(this.auth.destinationAfterEnter()),
       error: (error: unknown) => {
-        this.enviando.set(false);
-        const bloqueada = error instanceof HttpErrorResponse && error.status === 423;
-        if (bloqueada || codigoDeError(error) === CODIGOS_ERROR.desafioVencido) {
-          this.auth.descartarSegundoFactor();
-          this.vencido.set(mensajeDeError(error));
+        this.sending.set(false);
+        const blocked = error instanceof HttpErrorResponse && error.status === 423;
+        if (blocked || errorCode(error) === ERROR_CODES.expiredChallenge) {
+          this.auth.discardSecondFactor();
+          this.expired.set(errorMessage(error));
           return;
         }
-        this.error.set(mensajeDeError(error));
-        this.codigo.reset();
-        this.intentado.set(false);
-        queueMicrotask(() => document.getElementById('codigo')?.focus());
+        this.error.set(errorMessage(error));
+        this.code.reset();
+        this.attempted.set(false);
+        queueMicrotask(() => document.getElementById('code')?.focus());
       },
     });
   }
 
-  private normalizado(): string {
-    const valor = this.codigo.value.replace(/\s+/g, '');
-    return this.conRecuperacion() ? valor.toUpperCase() : valor;
+  private normalized(): string {
+    const value = this.code.value.replace(/\s+/g, '');
+    return this.withRecovery() ? value.toUpperCase() : value;
   }
 }

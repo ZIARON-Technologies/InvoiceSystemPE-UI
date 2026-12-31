@@ -1,0 +1,181 @@
+<section class="ui-card overflow-hidden">
+  <div class="ui-toolbar">
+    <label class="ui-search"
+      ><app-icon name="search" [size]="17" /><input
+        type="search"
+        placeholder="Buscar por código o descripción…"
+        [value]="search()"
+        (input)="filter($event)"
+    /></label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Afectación del IGV"
+      [value]="affectation()"
+      (change)="filterAffectation($event)"
+    >
+      <option value="">Toda afectación</option>
+      <option value="10">Gravados</option>
+      <option value="20">Exonerados</option>
+      <option value="30">Inafectos</option>
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado"
+      [value]="status()"
+      (change)="filterStatus($event)"
+    >
+      <option value="">Activos y desactivados</option>
+      <option value="activos">Solo activos</option>
+      <option value="desactivados">Solo desactivados</option>
+    </select>
+    <span class="flex-1 max-sm:hidden"></span>
+    @if (canEdit()) {
+      <button
+        type="button"
+        class="ui-btn ui-btn-primary ui-btn-icono-movil"
+        aria-label="Nuevo producto"
+        title="Nuevo producto"
+        (click)="open(null)"
+      >
+        <app-icon name="plus" [size]="17" /><span class="ui-btn-texto">Nuevo producto</span>
+      </button>
+    }
+  </div>
+  @if (error(); as message) {
+    <div class="ui-alert is-err">{{ message }}</div>
+  }
+  @if (visibles().length === 0) {
+    <div class="ui-empty">
+      <app-icon name="package" [size]="28" />
+      <strong>{{
+        products().length === 0 && !search() && !affectation()
+          ? 'Aún no tienes productos'
+          : 'Sin resultados'
+      }}</strong>
+      Al emitir, cada ítem nuevo se guarda solo como producto. También puedes registrarlos aquí.
+      @if (canEdit()) {
+        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="open(null)">
+          <app-icon name="plus" [size]="15" />Registrar producto
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Descripción</th>
+            <th>Afectación</th>
+            <th>Precio</th>
+            <th>Vendido</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.publicId) {
+            <tr [class.opacity-60]="!p.active">
+              <td class="font-mono">{{ p.code }}</td>
+              <td>
+                {{ p.description }}
+                <div class="text-xs text-dim">{{ p.unitOfMeasure }}</div>
+              </td>
+              <td>{{ affectations[p.igvAffectationType.charAt(0)] ?? p.igvAffectationType }}</td>
+              <td class="whitespace-nowrap">
+                {{ p.currency === 'PEN' ? 'S/' : 'US$' }} {{ p.unitPrice | number: '1.2-2' }}
+              </td>
+              <td class="whitespace-nowrap">
+                @if (p.sales) {
+                  {{ p.sales }} {{ p.sales === 1 ? 'vez' : 'times' }}
+                  <div class="text-xs text-dim">
+                    Última: {{ p.lastSale | date: 'dd/MM/yyyy' }}
+                  </div>
+                } @else {
+                  <span class="text-dim">Aún no</span>
+                }
+              </td>
+              <td>{{ p.active ? 'Activo' : 'Desactivado' }}</td>
+              <td>
+                @if (canEdit()) {
+                  <button type="button" class="ui-icon-btn" (click)="open(p)">
+                    <app-icon name="pencil" [size]="17" /></button
+                  ><button type="button" class="ui-icon-btn" (click)="changeStatus(p)">
+                    <app-icon [name]="p.active ? 'ban' : 'rotate-ccw'" [size]="17" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+<app-modal
+  [(isOpen)]="isOpen"
+  [title]="editing() ? 'Editar producto' : 'Nuevo producto'"
+  subtitle="Se podrá elegir al emitir comprobantes."
+>
+  <form id="form-producto" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="ui-field">
+        <label class="ui-label" for="producto-codigo">Código</label
+        ><input id="producto-codigo" class="ui-input" formControlName="code" />
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="producto-precioUnitario">Precio unitario</label
+        ><input
+          id="producto-precioUnitario"
+          class="ui-input"
+          type="number"
+          min="0"
+          step="0.01"
+          formControlName="unitPrice"
+        />
+      </div>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="producto-descripcion">Descripción</label
+      ><input id="producto-descripcion" class="ui-input" formControlName="description" />
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="ui-field">
+        <label class="ui-label" for="producto-unidadMedida">Unidad SUNAT</label
+        ><input id="producto-unidadMedida" class="ui-input" formControlName="unitOfMeasure" />
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="producto-moneda">Moneda</label
+        ><input id="producto-moneda" class="ui-input" formControlName="currency" />
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="producto-tipoAfectacionIgv">Afectación IGV</label
+        ><input
+          id="producto-tipoAfectacionIgv"
+          class="ui-input"
+          formControlName="igvAffectationType"
+        />
+      </div>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="producto-codigoProductoSunat">Código SUNAT (opcional)</label
+      ><input
+        id="producto-codigoProductoSunat"
+        class="ui-input"
+        formControlName="sunatProductCode"
+      />
+    </div>
+  </form>
+  <ng-container pie
+    ><button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar</button
+    ><button
+      type="submit"
+      form="form-producto"
+      class="ui-btn ui-btn-primary"
+      [disabled]="saving()"
+    >
+      <app-icon name="save" [size]="17" />Guardar
+    </button></ng-container
+  >
+</app-modal>

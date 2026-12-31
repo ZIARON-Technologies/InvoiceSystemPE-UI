@@ -1,15 +1,15 @@
-import { rucValido } from './ruc';
+import { validRuc } from './ruc';
 
-describe('rucValido', () => {
+describe('validRuc', () => {
   it('acepta RUC con dígito verificador correcto', () => {
-    expect(rucValido('20131312955')).toBe(true);
-    expect(rucValido('10123456781')).toBe(true);
+    expect(validRuc('20131312955')).toBe(true);
+    expect(validRuc('10123456781')).toBe(true);
   });
 
   it('rechaza dígito, prefijo o largo incorrectos', () => {
-    expect(rucValido('20131312956')).toBe(false);
-    expect(rucValido('30131312955')).toBe(false);
-    expect(rucValido('2013131295')).toBe(false);
-    expect(rucValido('')).toBe(false);
+    expect(validRuc('20131312956')).toBe(false);
+    expect(validRuc('30131312955')).toBe(false);
+    expect(validRuc('2013131295')).toBe(false);
+    expect(validRuc('')).toBe(false);
   });
 });

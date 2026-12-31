@@ -1,0 +1,324 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+
+import {
+  ACTION_GROUPS,
+  AuditPage,
+  AuditRecord,
+  ACTION_TEXT,
+  auditReference,
+} from '../../../../core/models/audit.model';
+import { CompanyUserSummary } from '../../../../core/models/security.model';
+import { AuditApi } from '../../../../core/services/api/audit.api';
+import { SecurityApi } from '../../../../core/services/api/security.api';
+import { downloadText, timeBrand } from '../../../../core/utils/files';
+import { errorMessage } from '../../../../core/utils/api-errors';
+import { peruToday, addDays } from '../../../../core/utils/dates';
+import { DatePickerComponent } from '../../../../shared/components/date-picker';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+
+/** Registros por página. */
+const SIZE = 25;
+
+/**
+ * Actividad de la empresa (Seguridad): quién emitió, anuló, cambió series, datos o accesos, y los intentos sin
+ * permiso. Solo lectura. La API pide confirmar la identidad (lo resuelve `authInterceptor`), limita la consulta a la
+ * empresa activa y a 93 días, y no muestra la IP de las personas.
+ */
+@Component({
+  selector: 'app-company-activity',
+  imports: [DatePipe, ReactiveFormsModule, DatePickerComponent, IconComponent],
+  template: `
+    <section class="ui-card" aria-labelledby="actividad-empresa-titulo">
+      <div class="ui-card-header">
+        <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
+        <div class="min-w-0 flex-1">
+          <h2 class="ui-card-title" id="actividad-empresa-titulo">Actividad de la empresa</h2>
+          <div class="ui-card-subtitle">
+            Qué se hizo, quién lo hizo y cuándo. Puedes revisar hasta 93 días por consulta.
+          </div>
+        </div>
+      </div>
+
+      <form
+        class="grid gap-3 border-b border-line p-[1.15rem] sm:grid-cols-2 lg:grid-cols-6"
+        [formGroup]="filters"
+        (ngSubmit)="search()"
+      >
+        <div class="ui-field">
+          <label class="ui-label" for="actividad-tipo">Qué buscar</label>
+          <select id="actividad-tipo" class="ui-select" formControlName="action">
+            <option value="">Toda la actividad</option>
+            @for (group of groups; track group.value) {
+              <option [value]="group.value">{{ group.text }}</option>
+            }
+          </select>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="actividad-usuario">Quién</label>
+          <select id="actividad-usuario" class="ui-select" formControlName="userId">
+            <option value="">Todas las personas</option>
+            @for (u of users(); track u.publicId) {
+              <option [value]="u.publicId">{{ u.names }} {{ u.paternalSurname }}</option>
+            }
+          </select>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="actividad-resultado">Resultado</label>
+          <select id="actividad-resultado" class="ui-select" formControlName="result">
+            <option value="">Todos</option>
+            <option value="exito">Realizado</option>
+            <option value="denegado">Sin permiso</option>
+            <option value="fallido">No se completó</option>
+          </select>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="actividad-desde">Desde</label>
+          <app-date-picker
+            inputId="actividad-desde"
+            formControlName="from"
+            [maxDate]="today"
+            [clearable]="false"
+          />
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="actividad-hasta">Hasta</label>
+          <app-date-picker
+            inputId="actividad-hasta"
+            formControlName="until"
+            [maxDate]="today"
+            [clearable]="false"
+          />
+        </div>
+        <div class="flex items-end gap-2">
+          <button type="submit" class="ui-btn ui-btn-primary flex-1" [disabled]="loading()">
+            <app-icon name="search" [size]="16" />Buscar
+          </button>
+          <button
+            type="button"
+            class="ui-btn ui-btn-ghost"
+            title="Descargar en Excel (CSV) la actividad con estos filtros"
+            aria-label="Descargar en Excel"
+            [disabled]="loading() || exporting()"
+            (click)="exportFile()"
+          >
+            <app-icon
+              [name]="exporting() ? 'loader-circle' : 'download'"
+              [size]="16"
+              [class.ui-spin]="exporting()"
+            />
+          </button>
+        </div>
+      </form>
+
+      @if (loading()) {
+        <div class="ui-empty">
+          <app-icon name="loader-circle" [size]="20" class="ui-spin" />Cargando la actividad…
+        </div>
+      } @else if (error(); as message) {
+        <div class="p-[1.15rem]">
+          <div class="ui-alert is-err" role="alert">
+            <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
+              Reintentar
+            </button>
+          </div>
+        </div>
+      } @else if (page(); as p) {
+        @if (p.items.length === 0) {
+          <div class="ui-empty">No hay actividad con esos filtros.</div>
+        } @else {
+          <ul class="m-0 flex list-none flex-col p-0">
+            @for (record of p.items; track $index) {
+              <li
+                class="flex items-start gap-3 border-b border-line px-[1.15rem] py-3 last:border-b-0"
+              >
+                <span
+                  class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full"
+                  [class]="
+                    record.result === 'success'
+                      ? 'bg-surface-2 text-muted'
+                      : 'bg-warn-bg text-warn'
+                  "
+                  ><app-icon
+                    [name]="record.result === 'success' ? 'circle-check' : 'shield-alert'"
+                    [size]="16"
+                /></span>
+                <div class="min-w-0 flex-1">
+                  <span class="block break-words"
+                    >{{ description(record) }}
+                    @if (reference(record); as ref) {
+                      <strong class="font-medium">{{ ref }}</strong>
+                    }
+                  </span>
+                  <span class="text-xs break-words text-dim">
+                    {{ record.date | date: 'dd/MM/yyyy HH:mm' }}
+                    · {{ record.userEmail ?? 'Proceso automático' }}
+                    @if (record.result === 'denied') {
+                      · Sin permiso
+                    } @else if (record.result === 'failed') {
+                      · No se completó
+                    }
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+          <div class="ui-pager">
+            <span>Página {{ p.pageNumber }}</span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="p.pageNumber <= 1"
+                (click)="irA(p.pageNumber - 1)"
+              >
+                <app-icon name="chevron-left" [size]="16" />Anterior
+              </button>
+              <button
+                type="button"
+                class="ui-btn ui-btn-ghost ui-btn-sm"
+                [disabled]="!p.nextHas"
+                (click)="irA(p.pageNumber + 1)"
+              >
+                Siguiente<app-icon name="chevron-right" [size]="16" />
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CompanyActivityComponent {
+  private readonly api = inject(AuditApi);
+  private readonly security = inject(SecurityApi);
+  protected readonly users = signal<CompanyUserSummary[]>([]);
+  protected readonly exporting = signal(false);
+
+  protected readonly groups = ACTION_GROUPS;
+  protected readonly today = peruToday();
+  protected readonly filters = inject(NonNullableFormBuilder).group({
+    action: '',
+    userId: '',
+    result: '',
+    from: addDays(this.today, -7),
+    until: this.today,
+  });
+
+  protected readonly page = signal<AuditPage<AuditRecord> | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  private pageNumber = 1;
+
+  constructor() {
+    this.load();
+    // Para filtrar por persona; si no se pueden listar, el filtro queda solo con "Todas".
+    this.security
+      .users()
+      .subscribe({ next: (u) => this.users.set(u), error: () => undefined });
+  }
+
+  protected reference(record: AuditRecord): string {
+    return auditReference(record);
+  }
+
+  /** Descarga en CSV (Excel) hasta 1 000 registros con los filtros actuales. */
+  protected exportFile(): void {
+    const rows: AuditRecord[] = [];
+    this.exporting.set(true);
+    const page = (number: number) => {
+      this.api.activity({ ...this.query(), pageNumber: number, size: 100 }).subscribe({
+        next: (p) => {
+          rows.push(...p.items);
+          if (p.nextHas && number < 10) {
+            page(number + 1);
+            return;
+          }
+          this.exporting.set(false);
+          const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+          const lines = rows.map((r) =>
+            [
+              new Date(r.date).toLocaleString('es-PE'),
+              r.userEmail ?? 'Proceso automático',
+              this.description(r),
+              this.reference(r),
+              r.result === 'success'
+                ? 'Realizado'
+                : r.result === 'denied'
+                  ? 'Sin permiso'
+                  : 'No se completó',
+            ]
+              .map(cell)
+              .join(';'),
+          );
+          downloadText(
+            `Actividad_${timeBrand()}.csv`,
+            `\uFEFFFecha;Quién;Acción;Detalle;Resultado\r\n${lines.join('\r\n')}`,
+          );
+        },
+        error: (error: unknown) => {
+          this.exporting.set(false);
+          this.error.set(errorMessage(error, 'No pudimos descargar la actividad.'));
+        },
+      });
+    };
+    page(1);
+  }
+
+  /** Filtros de la consulta (días completos en hora de Perú). */
+  private query() {
+    const { action, userId, result, from, until } = this.filters.getRawValue();
+    return {
+      action,
+      userId,
+      result,
+      from: from ? `${from}T05:00:00Z` : null,
+      until: until ? `${addDays(until, 1)}T05:00:00Z` : null,
+    };
+  }
+
+  protected search(): void {
+    this.pageNumber = 1;
+    this.load();
+  }
+
+  protected irA(number: number): void {
+    this.pageNumber = number;
+    this.load();
+  }
+
+  protected description(record: AuditRecord): string {
+    return ACTION_TEXT[record.action] ?? record.action;
+  }
+
+  protected load(): void {
+    const { from, until } = this.filters.getRawValue();
+    if (from && until && from > until) {
+      this.error.set('La fecha "Desde" debe ser anterior o igual a "Hasta".');
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.api
+      .activity({
+        // Días completos en hora de Perú (UTC−5): de 00:00 de "desde" a 00:00 del día siguiente a "hasta".
+        ...this.query(),
+        pageNumber: this.pageNumber,
+        size: SIZE,
+      })
+      .subscribe({
+        next: (page) => {
+          this.page.set(page);
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.error.set(errorMessage(error, 'No pudimos cargar la actividad de la empresa.'));
+          this.loading.set(false);
+        },
+      });
+  }
+}

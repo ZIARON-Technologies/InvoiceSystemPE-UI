@@ -34,11 +34,11 @@ export interface AlertOptions {
    */
   html?: boolean;
   /** Texto del botón que acepta (por defecto "Aceptar"; en `confirm`, "Sí"). */
-  aceptar?: string;
+  accept?: string;
   /** Texto del botón que cancela (por defecto "Cancelar"). */
-  cancelar?: string;
+  cancel?: string;
   /** La acción no se puede deshacer (eliminar, quitar acceso): botón en rojo e icono de advertencia. */
-  peligro?: boolean;
+  danger?: boolean;
 }
 
 const DEFAULT_TITLES: Record<AlertType, string> = {
@@ -77,11 +77,11 @@ const BUTTON_CLASSES = {
  * SweetAlert2 necesita `window.matchMedia`, que no existe en jsdom (las pruebas): ahí no se abre nada y la
  * respuesta es "cerrado sin confirmar".
  */
-function puedeMostrar(): boolean {
+function canShow(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function';
 }
 
-const SIN_VENTANA = { isConfirmed: false, isDenied: false, isDismissed: true } as SweetAlertResult;
+const WITHOUT_WINDOW = { isConfirmed: false, isDenied: false, isDismissed: true } as SweetAlertResult;
 
 /**
  * Dónde se pinta la ventana. Una ventana nativa abierta (`<app-modal>` usa `<dialog>.showModal()`) está en la
@@ -90,14 +90,14 @@ const SIN_VENTANA = { isConfirmed: false, isDenied: false, isDismissed: true } a
  * desde el listado y, encima, la del motivo de anulación) se usa la última: la de más arriba. Si se usara la
  * primera, la confirmación quedaría tapada por la ventana interior.
  */
-function destino(): HTMLElement {
-  let modales: NodeListOf<HTMLElement>;
+function destination(): HTMLElement {
+  let modals: NodeListOf<HTMLElement>;
   try {
-    modales = document.querySelectorAll<HTMLElement>('dialog:modal');
+    modals = document.querySelectorAll<HTMLElement>('dialog:modal');
   } catch {
-    modales = document.querySelectorAll<HTMLElement>('dialog[open]');
+    modals = document.querySelectorAll<HTMLElement>('dialog[open]');
   }
-  return modales.length > 0 ? modales[modales.length - 1] : document.body;
+  return modals.length > 0 ? modals[modals.length - 1] : document.body;
 }
 
 function tokenColor(token: string): string | undefined {
@@ -223,18 +223,18 @@ export class AlertService {
     title?: string,
     options?: AlertOptions,
   ): Promise<SweetAlertResult> {
-    const type: AlertType = options?.peligro ? 'warning' : 'question';
+    const type: AlertType = options?.danger ? 'warning' : 'question';
     return this.fire(position, {
       ...this.body(message ?? DEFAULT_MESSAGES.question, options),
       icon: type as SweetAlertIcon,
       iconColor: tokenColor(ICON_TOKENS[type]),
       title: title ?? DEFAULT_TITLES.question,
       showCancelButton: true,
-      confirmButtonText: options?.aceptar ?? 'Sí',
-      cancelButtonText: options?.cancelar ?? 'Cancelar',
+      confirmButtonText: options?.accept ?? 'Sí',
+      cancelButtonText: options?.cancel ?? 'Cancelar',
       customClass: {
         ...BUTTON_CLASSES,
-        confirmButton: options?.peligro ? 'ui-btn ui-btn-danger' : BUTTON_CLASSES.confirmButton,
+        confirmButton: options?.danger ? 'ui-btn ui-btn-danger' : BUTTON_CLASSES.confirmButton,
       },
       focusConfirm: true,
       allowOutsideClick: false,
@@ -248,11 +248,11 @@ export class AlertService {
    * "Guardar cambios" (`confirmar`), "Descartar cambios" (`alternativa`) o "Seguir editando"
    * (`cancelar`, también con Escape).
    */
-  async decidir(
+  async decide(
     message: string,
     title: string,
-    botones: { confirmar: string; alternativa: string; cancelar: string },
-  ): Promise<'confirmar' | 'alternativa' | 'cancelar'> {
+    buttons: { confirm: string; alternative: string; cancel: string },
+  ): Promise<'confirm' | 'alternative' | 'cancel'> {
     const result = await this.fire(undefined, {
       icon: 'warning',
       iconColor: tokenColor(ICON_TOKENS.warning),
@@ -260,21 +260,21 @@ export class AlertService {
       text: message,
       showDenyButton: true,
       showCancelButton: true,
-      confirmButtonText: botones.confirmar,
-      denyButtonText: botones.alternativa,
-      cancelButtonText: botones.cancelar,
+      confirmButtonText: buttons.confirm,
+      denyButtonText: buttons.alternative,
+      cancelButtonText: buttons.cancel,
       focusConfirm: true,
       allowOutsideClick: false,
       allowEscapeKey: true,
       didOpen: injectButtonIcons({ confirm: 'save', deny: 'trash-2', cancel: 'pencil' }),
     });
     if (result.isConfirmed) {
-      return 'confirmar';
+      return 'confirm';
     }
     if (result.isDenied) {
-      return 'alternativa';
+      return 'alternative';
     }
-    return 'cancelar';
+    return 'cancel';
   }
 
   /**
@@ -291,8 +291,8 @@ export class AlertService {
     if (position) {
       this.toastPosition.set(position);
     }
-    if (!puedeMostrar()) {
-      return Promise.resolve(SIN_VENTANA);
+    if (!canShow()) {
+      return Promise.resolve(WITHOUT_WINDOW);
     }
     const text = message ?? DEFAULT_MESSAGES[type];
     return Swal.fire({
@@ -307,7 +307,7 @@ export class AlertService {
       closeButtonAriaLabel: 'Cerrar aviso',
       timer: durationMs,
       timerProgressBar: true,
-      target: destino(),
+      target: destination(),
       didOpen: (popup) => {
         popup.addEventListener('mouseenter', Swal.stopTimer);
         popup.addEventListener('mouseleave', Swal.resumeTimer);
@@ -329,7 +329,7 @@ export class AlertService {
       icon: type as SweetAlertIcon,
       iconColor: tokenColor(ICON_TOKENS[type]),
       title: title ?? DEFAULT_TITLES[type],
-      confirmButtonText: options?.aceptar ?? 'Aceptar',
+      confirmButtonText: options?.accept ?? 'Aceptar',
       didOpen: injectButtonIcons({ confirm: 'check' }),
     });
   }
@@ -346,8 +346,8 @@ export class AlertService {
     if (position) {
       this.position.set(position);
     }
-    if (!puedeMostrar()) {
-      return Promise.resolve(SIN_VENTANA);
+    if (!canShow()) {
+      return Promise.resolve(WITHOUT_WINDOW);
     }
     return Swal.fire({
       position: this.position() as SweetAlertPosition,
@@ -358,7 +358,7 @@ export class AlertService {
       // Sin esto SweetAlert2 cambia la altura del <body> y el layout salta.
       heightAuto: false,
       returnFocus: true,
-      target: destino(),
+      target: destination(),
       ...options,
     });
   }

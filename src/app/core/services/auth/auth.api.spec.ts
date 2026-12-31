@@ -3,35 +3,35 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { API } from '../../config/api.config';
-import { respuestaApiInterceptor } from '../../interceptors/respuesta-api.interceptor';
+import { apiResponseInterceptor } from '../../interceptors/api-response.interceptor';
 import { AuthApi } from './auth.api';
 
 describe('AuthApi', () => {
   it('conserva el mensaje y el código de la respuesta de registro', () => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([respuestaApiInterceptor])),
+        provideHttpClient(withInterceptors([apiResponseInterceptor])),
         provideHttpClientTesting(),
       ],
     });
     const api = TestBed.inject(AuthApi);
     const http = TestBed.inject(HttpTestingController);
-    let mensaje: string | undefined;
-    let codigo: string | undefined;
+    let message: string | undefined;
+    let code: string | undefined;
 
     api
-      .registrar({
-        nombres: 'Ana',
-        apellidoPaterno: 'Pérez',
-        apellidoMaterno: 'Ruiz',
-        correo: 'ana@example.invalid',
-        clave: 'abc12345',
+      .register({
+        names: 'Ana',
+        paternalSurname: 'Pérez',
+        maternalSurname: 'Ruiz',
+        email: 'ana@example.invalid',
+        password: 'abc12345',
       })
-      .subscribe((respuesta) => {
-        mensaje = respuesta.message;
-        codigo = respuesta.messageCode;
+      .subscribe((response) => {
+        message = response.message;
+        code = response.messageCode;
       });
-    http.expectOne(API.auth.registro).flush(
+    http.expectOne(API.auth.record).flush(
       {
         status: true,
         value: null,
@@ -42,8 +42,8 @@ describe('AuthApi', () => {
       { status: 201, statusText: 'Created' },
     );
 
-    expect(mensaje).toBe('Cuenta registrada correctamente.');
-    expect(codigo).toBe('Success.AccountRegistered');
+    expect(message).toBe('Cuenta registrada correctamente.');
+    expect(code).toBe('Success.AccountRegistered');
     http.verify();
   });
 });

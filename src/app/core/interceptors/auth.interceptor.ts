@@ -3,14 +3,14 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { PREFIJO_AUTH } from '../config/api.config';
-import { ProblemaApi } from '../models/sesion.model';
+import { AUTH_PREFIX } from '../config/api.config';
+import { ProblemApi } from '../models/session.model';
 import { AuthService } from '../services/auth/auth.service';
-import { ReautenticacionService } from '../services/auth/reautenticacion.service';
-import { CODIGOS_ERROR, codigoDeError } from '../utils/errores-api';
+import { ReauthenticationService } from '../services/auth/reauthentication.service';
+import { ERROR_CODES, errorCode } from '../utils/api-errors';
 
 /** Cabecera con la empresa que ve el usuario en pantalla; la API rechaza (409) la que no sea la de la sesión. */
-export const CABECERA_EMPRESA = 'X-Empresa';
+export const COMPANY_HEADER = 'X-Company';
 
 /**
  * Llamadas a nuestra API (nunca a otros dominios):
@@ -27,61 +27,61 @@ export const CABECERA_EMPRESA = 'X-Empresa';
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const reauth = inject(ReautenticacionService);
+  const reauth = inject(ReauthenticationService);
   if (!req.url.startsWith(environment.apiUrl)) {
     return next(req);
   }
 
-  const esAuth = req.url.startsWith(PREFIJO_AUTH);
-  const empresaEnPantalla = auth.empresa()?.idPublico ?? '';
-  const preparar = (token: string | null): HttpRequest<unknown> => {
-    const cabeceras: Record<string, string> = esAuth
+  const isAuth = req.url.startsWith(AUTH_PREFIX);
+  const companyInScreen = auth.company()?.publicId ?? '';
+  const prepare = (token: string | null): HttpRequest<unknown> => {
+    const headers: Record<string, string> = isAuth
       ? {}
-      : { [CABECERA_EMPRESA]: empresaEnPantalla };
+      : { [COMPANY_HEADER]: companyInScreen };
     if (token) {
-      cabeceras['Authorization'] = `Bearer ${token}`;
+      headers['Authorization'] = `Bearer ${token}`;
     }
-    return req.clone({ setHeaders: cabeceras });
+    return req.clone({ setHeaders: headers });
   };
 
-  return next(preparar(auth.token())).pipe(
+  return next(prepare(auth.token())).pipe(
     catchError((error: unknown) => {
-      if (!(error instanceof HttpErrorResponse) || esAuth) {
+      if (!(error instanceof HttpErrorResponse) || isAuth) {
         return throwError(() => error);
       }
-      if (error.status === 409 && codigoDeError(error) === CODIGOS_ERROR.empresaCambiada) {
-        auth.sincronizar();
+      if (error.status === 409 && errorCode(error) === ERROR_CODES.changedCompany) {
+        auth.sync();
         return throwError(() => error);
       }
-      if (error.status === 403 && codigoDeError(error) === CODIGOS_ERROR.reautenticacionRequerida) {
+      if (error.status === 403 && errorCode(error) === ERROR_CODES.requiredReauthentication) {
         // Acción crítica: se pide la contraseña (y el código) y, si se confirma, se repite con el token nuevo.
-        const requiereCodigo = (error.error as ProblemaApi | null)?.requiereCodigo === true;
+        const requiresCode = (error.error as ProblemApi | null)?.requiresCode === true;
         return reauth
-          .solicitar(requiereCodigo)
+          .request(requiresCode)
           .pipe(
-            switchMap((confirmado) =>
-              confirmado ? next(preparar(auth.token())) : throwError(() => error),
+            switchMap((confirmed) =>
+              confirmed ? next(prepare(auth.token())) : throwError(() => error),
             ),
           );
       }
       if (error.status !== 401 || !auth.token()) {
         return throwError(() => error);
       }
-      return auth.renovar().pipe(
-        catchError((errorRenovar: unknown) => {
-          auth.cerrarSesion(
-            codigoDeError(errorRenovar) === CODIGOS_ERROR.sesionReemplazada
-              ? 'reemplazada'
-              : 'vencida',
+      return auth.renew().pipe(
+        catchError((errorRenew: unknown) => {
+          auth.signOut(
+            errorCode(errorRenew) === ERROR_CODES.replacedSession
+              ? 'replaced'
+              : 'expired',
           );
-          return throwError(() => errorRenovar);
+          return throwError(() => errorRenew);
         }),
-        switchMap((sesion) => {
+        switchMap((session) => {
           // Se repite con la empresa de la pantalla: si era otra, la API la rechaza y aquí se avisa.
-          if (empresaEnPantalla) {
-            auth.avisarSiCambioLaEmpresa(empresaEnPantalla, sesion);
+          if (companyInScreen) {
+            auth.notifyCompanyChangeIf(companyInScreen, session);
           }
-          return next(preparar(sesion.accessToken));
+          return next(prepare(session.accessToken));
         }),
       );
     }),

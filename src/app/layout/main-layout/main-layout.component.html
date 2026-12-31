@@ -1,7 +1,7 @@
 <div
   class="app-wrapper"
-  [class.is-contraido]="layout.contraido() && !layout.esMovil()"
-  [class.is-panel-abierto]="layout.panelAbierto()"
+  [class.is-contraido]="layout.collapsed() && !layout.isMobile()"
+  [class.is-panel-abierto]="layout.isPanelOpen()"
 >
   <app-sidebar />
   <app-header />
@@ -27,17 +27,17 @@
       }
     </div>
 
-    @if (auth.recomendarCambioClave()) {
+    @if (auth.recommendPasswordChange()) {
       <div class="ui-alert is-warn mb-4" role="status">
         <app-icon name="key-round" [size]="18" />
         <span class="flex-1">
           Hace tiempo que no cambias tu contraseña. Te recomendamos cambiarla por una nueva.
         </span>
-        <a routerLink="/perfil" class="ui-btn ui-btn-sm ui-btn-primary">Cambiar contraseña</a>
+        <a routerLink="/my-profile" class="ui-btn ui-btn-sm ui-btn-primary">Cambiar contraseña</a>
         <button
           type="button"
           class="ui-btn ui-btn-sm ui-btn-ghost"
-          (click)="auth.ocultarRecordatorioClave()"
+          (click)="auth.hidePasswordReminder()"
         >
           Recordar luego
         </button>
@@ -45,7 +45,7 @@
     }
 
     <!-- Se recrea al cambiar de empresa: la pantalla vuelve a cargar sus datos (ver main-layout.component.ts). -->
-    @for (clave of [claveEmpresa()]; track clave) {
+    @for (password of [companyPassword()]; track password) {
       <router-outlet />
     }
   </main>
@@ -54,5 +54,5 @@
   <app-bottom-nav />
 
   <!-- Fondo oscurecido detrás del panel del menú (tablet y celular) -->
-  <div class="app-scrim" aria-hidden="true" (click)="layout.cerrarPanel()"></div>
+  <div class="app-scrim" aria-hidden="true" (click)="layout.closePanel()"></div>
 </div>

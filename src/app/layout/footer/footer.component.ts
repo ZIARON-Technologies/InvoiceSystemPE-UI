@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { APP_NOMBRE } from '../../core/config/app.constants';
+import { APP_NAME } from '../../core/config/app.constants';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -12,7 +12,7 @@ import { environment } from '../../../environments/environment';
   selector: 'app-footer',
   template: `
     <span
-      >© {{ anio }} <strong>{{ nombre }}</strong> · v{{ version }}</span
+      >© {{ year }} <strong>{{ name }}</strong> · v{{ version }}</span
     >
     <span class="app-footer-firma">
       Desarrollado por
@@ -23,7 +23,7 @@ import { environment } from '../../../environments/environment';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {
-  protected readonly nombre = APP_NOMBRE;
-  protected readonly anio = new Date().getFullYear();
+  protected readonly name = APP_NAME;
+  protected readonly year = new Date().getFullYear();
   protected readonly version = environment.appVersion;
 }

@@ -1,0 +1,187 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center gap-3">
+    <p class="m-0 min-w-0 flex-1 basis-80 text-muted">
+      Un perfil define lo que puede hacer una persona en la empresa. Aplica a todas las empresas de
+      tu cuenta.
+    </p>
+    <button
+      type="button"
+      class="ui-btn ui-btn-primary"
+      [disabled]="loading()"
+      (click)="open(null)"
+    >
+      <app-icon name="plus" [size]="17" />Nuevo perfil
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="ui-card ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  } @else if (loadError(); as message) {
+    <div class="ui-card ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ message }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      @for (role of roles(); track role.publicId) {
+        <article class="ui-card flex flex-col">
+          <div class="ui-card-header">
+            <span class="ui-kpi-icon">
+              <app-icon [name]="role.isAdmin ? 'shield-check' : 'shield'" [size]="17" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <h2 class="ui-card-title">{{ role.name }}</h2>
+              <div class="ui-card-subtitle">
+                {{ role.users }} {{ role.users === 1 ? 'user' : 'users' }}
+                @if (role.isPredefined) {
+                  · predefinido
+                }
+              </div>
+            </div>
+            @if (!role.isAdmin) {
+              <button
+                type="button"
+                class="ui-icon-btn"
+                [attr.aria-label]="'Editar el perfil ' + role.name"
+                title="Editar"
+                (click)="open(role)"
+              >
+                <app-icon name="pencil" [size]="17" />
+              </button>
+              <button
+                type="button"
+                class="ui-icon-btn is-danger"
+                [attr.aria-label]="'Eliminar el perfil ' + role.name"
+                [disabled]="role.users > 0"
+                [title]="
+                  role.users > 0
+                    ? 'Tiene usuarios: cámbiales el perfil antes de eliminarlo'
+                    : 'Eliminar'
+                "
+                (click)="remove(role)"
+              >
+                <app-icon name="trash-2" [size]="17" />
+              </button>
+            }
+          </div>
+          <div class="flex flex-1 flex-col gap-3 p-[1.15rem]">
+            @if (role.description) {
+              <p class="m-0 text-[0.86rem] text-muted">{{ role.description }}</p>
+            }
+            @if (role.isAdmin) {
+              <span class="ui-tag is-primary self-start"
+                ><app-icon name="check" [size]="13" />Todos los permisos</span
+              >
+            } @else {
+              <div class="flex flex-wrap gap-1.5">
+                @for (code of role.permissions; track code) {
+                  <span class="ui-tag">{{ permissionName(code) }}</span>
+                }
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<app-modal
+  [(isOpen)]="isOpen"
+  width="lg"
+  [title]="editing() ? 'Editar perfil' : 'Nuevo perfil'"
+  subtitle="Marca lo que podrán hacer las personas con este perfil."
+>
+  <form
+    id="form-perfil"
+    class="flex flex-col gap-4"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div class="ui-field">
+        <label class="ui-label" for="perfil-nombre">Nombre</label>
+        <input
+          id="perfil-nombre"
+          class="ui-input"
+          formControlName="name"
+          placeholder="Ejemplo: Caja"
+          [class.is-invalid]="error('name')"
+        />
+        @if (error('name'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="perfil-descripcion"
+          >Descripción <span class="font-normal text-dim">(opcional)</span></label
+        >
+        <input
+          id="perfil-descripcion"
+          class="ui-input"
+          formControlName="description"
+          placeholder="Para qué sirve este perfil"
+          [class.is-invalid]="error('description')"
+        />
+        @if (error('description'); as e) {
+          <p class="ui-field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <span class="ui-label">Permisos</span>
+      @for (module of modules(); track module.name) {
+        @let status = moduleStatus(module);
+        <fieldset class="m-0 rounded-lg border border-line p-0">
+          <legend class="sr-only">{{ module.name }}</legend>
+          <label
+            class="ui-check flex w-full border-b border-line bg-surface-2 px-3 py-2 font-semibold text-text! rounded-t-lg"
+          >
+            <input
+              type="checkbox"
+              [checked]="status === 'todos'"
+              [indeterminate]="status === 'algunos'"
+              (change)="toggleModule(module)"
+            />
+            {{ module.name }}
+          </label>
+          <div class="grid gap-x-4 gap-y-2.5 p-3 sm:grid-cols-2">
+            @for (permission of module.permissions; track permission.code) {
+              <label class="ui-check items-start!">
+                <input
+                  type="checkbox"
+                  class="mt-0.5"
+                  [checked]="checked().has(permission.code)"
+                  (change)="toggle(permission.code)"
+                />
+                <span>
+                  <span class="block font-medium text-text">{{ permission.name }}</span>
+                  <span class="block text-[0.78rem] text-dim">{{ permission.description }}</span>
+                </span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (permissionsError(); as e) {
+        <p class="ui-field-error">{{ e }}</p>
+      }
+    </div>
+  </form>
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cancelar</button>
+    <button type="submit" form="form-perfil" class="ui-btn ui-btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+      } @else {
+        {{ editing() ? 'Guardar cambios' : 'Crear perfil' }}
+      }
+    </button>
+  </ng-container>
+</app-modal>

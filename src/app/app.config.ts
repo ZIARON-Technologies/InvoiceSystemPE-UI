@@ -10,23 +10,23 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
-import { respuestaApiInterceptor } from './core/interceptors/respuesta-api.interceptor';
+import { apiResponseInterceptor } from './core/interceptors/api-response.interceptor';
 import { AuthService } from './core/services/auth/auth.service';
-import { ManejadorErroresGlobal } from './core/services/ui/reporte-errores.service';
+import { GlobalErrorHandler } from './core/services/ui/error-report.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // Errores no controlados: consola y reporte a la API (sin datos de formularios).
-    { provide: ErrorHandler, useClass: ManejadorErroresGlobal },
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
     // withComponentInputBinding: los `data` y parámetros de la ruta llegan como inputs.
     provideRouter(
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, respuestaApiInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, apiResponseInterceptor])),
     // Antes de mostrar nada: recuperar la sesión con la cookie, si la hay (evita ver el login un instante).
-    provideAppInitializer(() => inject(AuthService).restaurar()),
+    provideAppInitializer(() => inject(AuthService).restore()),
   ],
 };

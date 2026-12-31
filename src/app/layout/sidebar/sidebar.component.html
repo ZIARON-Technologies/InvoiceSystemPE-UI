@@ -1,9 +1,9 @@
 <!-- Marca del producto (solo tipografía; sin el logo de ZIARON) -->
 <a
   appBrand
-  routerLink="/inicio"
+  routerLink="/start"
   aria-label="InvoiceSystem — Inicio"
-  (click)="alElegirPantalla()"
+  (click)="onChooseScreen()"
 ></a>
 
 <div class="app-sidebar-body ui-scroll">
@@ -19,43 +19,43 @@
       autocomplete="off"
       spellcheck="false"
       aria-controls="menu-principal"
-      [value]="filtro()"
-      (input)="onFiltroInput($event)"
-      (keydown)="onFiltroKeydown($event)"
+      [value]="filter()"
+      (input)="inputFilterOn($event)"
+      (keydown)="onFilterKeydown($event)"
     />
-    <kbd aria-hidden="true" [hidden]="filtrando()">Ctrl K</kbd>
+    <kbd aria-hidden="true" [hidden]="filtering()">Ctrl K</kbd>
   </div>
 
   <nav aria-label="Navegación principal">
     <ul class="app-menu" id="menu-principal">
       @for (item of menu(); track item.id) {
-        <ng-container *ngTemplateOutlet="nodo; context: { $implicit: item, nivel: 1 }" />
+        <ng-container *ngTemplateOutlet="node; context: { $implicit: item, level: 1 }" />
       }
     </ul>
-    @if (filtrando() && menu().length === 0) {
-      <p class="app-menu-empty">Sin resultados para «{{ filtro().trim() }}»</p>
+    @if (filtering() && menu().length === 0) {
+      <p class="app-menu-empty">Sin resultados para «{{ filter().trim() }}»</p>
     }
   </nav>
 </div>
 
 <!-- Un nodo del menú (se llama a sí mismo para los niveles 2 y 3) -->
-<ng-template #nodo let-item let-nivel="nivel">
+<ng-template #node let-item let-level="level">
   <li
     class="app-menu-item"
-    [class]="'app-menu-item lvl-' + nivel"
-    [class.is-open]="estaAbierto(item)"
-    [class.contiene-activa]="contieneActiva(item)"
+    [class]="'app-menu-item lvl-' + level"
+    [class.is-open]="isOpen(item)"
+    [class.contiene-activa]="containsActive(item)"
   >
     @if (item.children?.length) {
       <button
         type="button"
         class="app-menu-link"
-        [attr.aria-expanded]="estaAbierto(item)"
+        [attr.aria-expanded]="isOpen(item)"
         [attr.title]="item.label"
-        (click)="alternar(item)"
+        (click)="toggle(item)"
       >
         @if (item.icon) {
-          <app-icon [name]="item.icon" [size]="nivel === 1 ? 19 : 17" />
+          <app-icon [name]="item.icon" [size]="level === 1 ? 19 : 17" />
         }
         <span class="app-menu-label">{{ item.label }}</span>
         @if (item.badge) {
@@ -63,11 +63,11 @@
         }
         <app-icon name="chevron-right" [size]="15" class="app-menu-caret" />
       </button>
-      @if (estaAbierto(item)) {
+      @if (isOpen(item)) {
         <ul class="app-menu-children">
-          @for (hijo of item.children; track hijo.id) {
+          @for (child of item.children; track child.id) {
             <ng-container
-              *ngTemplateOutlet="nodo; context: { $implicit: hijo, nivel: nivel + 1 }"
+              *ngTemplateOutlet="node; context: { $implicit: child, level: level + 1 }"
             />
           }
         </ul>
@@ -79,10 +79,10 @@
         routerLinkActive="is-active"
         ariaCurrentWhenActive="page"
         [attr.title]="item.label"
-        (click)="alElegirPantalla()"
+        (click)="onChooseScreen()"
       >
-        @if (item.icon && nivel < 3) {
-          <app-icon [name]="item.icon" [size]="nivel === 1 ? 19 : 17" />
+        @if (item.icon && level < 3) {
+          <app-icon [name]="item.icon" [size]="level === 1 ? 19 : 17" />
         }
         <span class="app-menu-label">{{ item.label }}</span>
         @if (item.badge) {

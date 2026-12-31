@@ -9,28 +9,28 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
+import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.service';
 import {
-  CODIGOS_ERROR,
-  codigoDeError,
-  erroresPorCampo,
-  mensajeDeError,
-} from '../../../../core/utils/errores-api';
-import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
+  ERROR_CODES,
+  errorCode,
+  errorsByField,
+  errorMessage,
+} from '../../../../core/utils/api-errors';
+import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
-type Campo =
-  | 'nombres'
-  | 'apellidoPaterno'
-  | 'apellidoMaterno'
-  | 'correo'
-  | 'clave'
-  | 'confirmacion'
-  | 'acepta';
+type Field =
+  | 'names'
+  | 'paternalSurname'
+  | 'maternalSurname'
+  | 'email'
+  | 'password'
+  | 'confirmation'
+  | 'accepts';
 
 /** La contraseña cumple las reglas de la API (8 caracteres, una letra y un número). */
-function reglasClave(control: AbstractControl<string>): ValidationErrors | null {
-  return claveValida(control.value ?? '') ? null : { reglas: true };
+function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
+  return validPassword(control.value ?? '') ? null : { rules: true };
 }
 
 /**
@@ -51,151 +51,151 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
 
-  protected readonly rutas = RUTAS_AUTH;
-  protected readonly reglas = REGLAS_CLAVE;
-  protected readonly verClave = signal(false);
-  protected readonly enviando = signal(false);
-  protected readonly enviado = signal(false);
+  protected readonly paths = AUTH_PATHS;
+  protected readonly rules = PASSWORD_RULES;
+  protected readonly passwordView = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly sent = signal(false);
   /** La cuenta se creó pero no se pudo entrar todavía: se muestra la confirmación con el enlace al login. */
-  protected readonly cuentaCreada = signal(false);
+  protected readonly createdAccount = signal(false);
   /** Mensaje de confirmación proporcionado por la API. */
-  protected readonly mensajeRegistro = signal('');
+  protected readonly recordMessage = signal('');
   /** Correo de la cuenta recién creada, solo para mostrar la confirmación. */
-  protected readonly correoCuentaCreada = signal('');
+  protected readonly createdAccountEmail = signal('');
   protected readonly error = signal<string | null>(null);
   /** Errores por campo que devolvió la API (400). */
-  protected readonly erroresApi = signal<Record<string, string>>({});
+  protected readonly errorsApi = signal<Record<string, string>>({});
   /** El correo ya tiene una cuenta (409): se ofrece iniciar sesión o recuperar la contraseña. */
-  protected readonly correoRegistrado = signal(false);
+  protected readonly registeredEmail = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
-    nombres: ['', [Validators.required, Validators.maxLength(80)]],
-    apellidoPaterno: ['', [Validators.required, Validators.maxLength(80)]],
-    apellidoMaterno: ['', [Validators.required, Validators.maxLength(80)]],
-    correo: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-    clave: ['', [Validators.required, reglasClave]],
-    confirmacion: ['', Validators.required],
-    acepta: [false, Validators.requiredTrue],
+    names: ['', [Validators.required, Validators.maxLength(80)]],
+    paternalSurname: ['', [Validators.required, Validators.maxLength(80)]],
+    maternalSurname: ['', [Validators.required, Validators.maxLength(80)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    password: ['', [Validators.required, passwordRules]],
+    confirmation: ['', Validators.required],
+    accepts: [false, Validators.requiredTrue],
   });
 
-  private readonly clave = toSignal(this.form.controls.clave.valueChanges, { initialValue: '' });
-  protected readonly cumplidas = computed(() => this.reglas.map((r) => r.cumple(this.clave())));
+  private readonly password = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
+  protected readonly met = computed(() => this.rules.map((r) => r.meets(this.password())));
 
-  protected mostrarError(campo: Campo): boolean {
-    const control = this.form.controls[campo];
-    const local = control.invalid && (control.touched || this.enviado());
-    return local || !!this.erroresApi()[campo] || (campo === 'confirmacion' && this.noCoincide());
+  protected showError(field: Field): boolean {
+    const control = this.form.controls[field];
+    const local = control.invalid && (control.touched || this.sent());
+    return local || !!this.errorsApi()[field] || (field === 'confirmation' && this.mismatch());
   }
 
-  protected noCoincide(): boolean {
-    const { clave, confirmacion } = this.form.controls;
+  protected mismatch(): boolean {
+    const { password, confirmation } = this.form.controls;
     return (
-      confirmacion.value !== '' &&
-      clave.value !== confirmacion.value &&
-      (confirmacion.touched || this.enviado())
+      confirmation.value !== '' &&
+      password.value !== confirmation.value &&
+      (confirmation.touched || this.sent())
     );
   }
 
-  protected mensaje(campo: Campo): string {
-    const api = this.erroresApi()[campo];
+  protected message(field: Field): string {
+    const api = this.errorsApi()[field];
     if (api) {
       return api;
     }
-    const control = this.form.controls[campo];
-    switch (campo) {
-      case 'nombres':
+    const control = this.form.controls[field];
+    switch (field) {
+      case 'names':
         return control.hasError('required') ? 'Escribe tus nombres.' : 'Máximo 80 caracteres.';
-      case 'apellidoPaterno':
+      case 'paternalSurname':
         return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
-      case 'apellidoMaterno':
+      case 'maternalSurname':
         return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
-      case 'correo':
+      case 'email':
         return control.hasError('required')
           ? 'Escribe tu correo.'
           : 'Revisa el correo. Ejemplo: nombre@empresa.pe';
-      case 'clave':
+      case 'password':
         return control.hasError('required') ? 'Crea una contraseña.' : 'Aún no cumple las reglas.';
-      case 'confirmacion':
+      case 'confirmation':
         return control.hasError('required')
           ? 'Repite la contraseña.'
           : 'Las contraseñas no coinciden.';
-      case 'acepta':
+      case 'accepts':
         return 'Acepta los términos para continuar.';
     }
   }
 
   /** Al corregir un campo, se quita el error que había devuelto la API. */
-  protected limpiarErrorApi(campo: Campo): void {
-    if (this.erroresApi()[campo]) {
-      this.erroresApi.update((errores) => {
-        const resto = { ...errores };
-        delete resto[campo];
-        return resto;
+  protected clearErrorApi(field: Field): void {
+    if (this.errorsApi()[field]) {
+      this.errorsApi.update((errors) => {
+        const rest = { ...errors };
+        delete rest[field];
+        return rest;
       });
     }
-    if (campo === 'correo') {
-      this.correoRegistrado.set(false);
+    if (field === 'email') {
+      this.registeredEmail.set(false);
     }
   }
 
-  protected registrar(): void {
-    this.enviado.set(true);
+  protected register(): void {
+    this.sent.set(true);
     this.error.set(null);
-    this.correoRegistrado.set(false);
-    if (this.form.invalid || this.noCoincide() || this.enviando()) {
+    this.registeredEmail.set(false);
+    if (this.form.invalid || this.mismatch() || this.sending()) {
       return;
     }
-    const { nombres, apellidoPaterno, apellidoMaterno, correo, clave } = this.form.getRawValue();
-    this.enviando.set(true);
+    const { names, paternalSurname, maternalSurname, email, password } = this.form.getRawValue();
+    this.sending.set(true);
     this.auth
-      .registrar({
-        nombres: nombres.trim(),
-        apellidoPaterno: apellidoPaterno.trim(),
-        apellidoMaterno: apellidoMaterno.trim(),
-        correo: correo.trim(),
-        clave,
+      .register({
+        names: names.trim(),
+        paternalSurname: paternalSurname.trim(),
+        maternalSurname: maternalSurname.trim(),
+        email: email.trim(),
+        password,
       })
       .subscribe({
-        next: (respuesta) => {
-          const mostrarConfirmacion = () => {
-            this.enviando.set(false);
-            this.mensajeRegistro.set(respuesta?.message || 'Tu cuenta se creó correctamente.');
-            this.correoCuentaCreada.set(correo.trim());
-            this.cuentaCreada.set(true);
+        next: (response) => {
+          const showConfirmation = () => {
+            this.sending.set(false);
+            this.recordMessage.set(response?.message || 'Tu cuenta se creó correctamente.');
+            this.createdAccountEmail.set(email.trim());
+            this.createdAccount.set(true);
           };
-          const credenciales = { correo: correo.trim(), clave };
-          this.auth.iniciarSesion(credenciales).subscribe({
-            next: (resultado) =>
+          const credentials = { email: email.trim(), password };
+          this.auth.signIn(credentials).subscribe({
+            next: (result) =>
               void this.router.navigateByUrl(
-                resultado === 'segundoFactor'
-                  ? RUTAS_AUTH.segundoFactor
-                  : this.auth.destinoTrasEntrar(),
+                result === 'secondFactor'
+                  ? AUTH_PATHS.secondFactor
+                  : this.auth.destinationAfterEnter(),
               ),
             error: (error: unknown) => {
-              if (codigoDeError(error) !== CODIGOS_ERROR.correoSinConfirmar) {
-                mostrarConfirmacion();
+              if (errorCode(error) !== ERROR_CODES.emailWithoutConfirm) {
+                showConfirmation();
                 return;
               }
               // La API ya envió el código al correo: se confirma y se entra sin volver a escribir la contraseña.
-              this.auth.recordarParaConfirmar(credenciales, true);
-              void this.router.navigateByUrl(RUTAS_AUTH.confirmarCorreo, {
-                state: { correo: credenciales.correo, codigoEnviado: true },
+              this.auth.rememberForConfirm(credentials, true);
+              void this.router.navigateByUrl(AUTH_PATHS.confirmEmail, {
+                state: { email: credentials.email, sentCode: true },
               });
             },
           });
         },
         error: (error: unknown) => {
-          this.enviando.set(false);
-          const porCampo = erroresPorCampo(error);
-          if (Object.keys(porCampo).length > 0) {
-            this.erroresApi.set(porCampo);
+          this.sending.set(false);
+          const byField = errorsByField(error);
+          if (Object.keys(byField).length > 0) {
+            this.errorsApi.set(byField);
             return;
           }
           if ((error as { status?: number }).status === 409) {
-            this.correoRegistrado.set(true);
+            this.registeredEmail.set(true);
             return;
           }
-          this.error.set(mensajeDeError(error));
+          this.error.set(errorMessage(error));
         },
       });
   }

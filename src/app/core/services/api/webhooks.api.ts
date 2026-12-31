@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { DatosWebhook, EntregaWebhook, EventoWebhook, Webhook } from '../../models/webhook.model';
+import { WebhookData, WebhookDeliveryItem, WebhookEvent, Webhook } from '../../models/webhook.model';
 
 /**
  * Webhooks de la empresa activa (`api/webhooks`). Crear, editar, regenerar el secreto y eliminar son acciones
@@ -13,31 +13,31 @@ import { DatosWebhook, EntregaWebhook, EventoWebhook, Webhook } from '../../mode
 export class WebhooksApi {
   private readonly http = inject(HttpClient);
 
-  listar(): Observable<Webhook[]> {
+  list(): Observable<Webhook[]> {
     return this.http.get<Webhook[]>(API.webhooks);
   }
 
-  eventos(): Observable<EventoWebhook[]> {
-    return this.http.get<EventoWebhook[]>(`${API.webhooks}/eventos`);
+  events(): Observable<WebhookEvent[]> {
+    return this.http.get<WebhookEvent[]>(`${API.webhooks}/events`);
   }
 
-  entregas(idPublico: string): Observable<EntregaWebhook[]> {
-    return this.http.get<EntregaWebhook[]>(`${API.webhooks}/${idPublico}/entregas`);
+  deliveries(publicId: string): Observable<WebhookDeliveryItem[]> {
+    return this.http.get<WebhookDeliveryItem[]>(`${API.webhooks}/${publicId}/deliveries`);
   }
 
-  crear(datos: DatosWebhook): Observable<Webhook> {
-    return this.http.post<Webhook>(API.webhooks, datos);
+  create(data: WebhookData): Observable<Webhook> {
+    return this.http.post<Webhook>(API.webhooks, data);
   }
 
-  actualizar(idPublico: string, datos: DatosWebhook): Observable<Webhook> {
-    return this.http.put<Webhook>(`${API.webhooks}/${idPublico}`, datos);
+  update(publicId: string, data: WebhookData): Observable<Webhook> {
+    return this.http.put<Webhook>(`${API.webhooks}/${publicId}`, data);
   }
 
-  regenerarSecreto(idPublico: string): Observable<Webhook> {
-    return this.http.post<Webhook>(`${API.webhooks}/${idPublico}/regenerar-secreto`, null);
+  regenerateSecret(publicId: string): Observable<Webhook> {
+    return this.http.post<Webhook>(`${API.webhooks}/${publicId}/regenerate-secret`, null);
   }
 
-  eliminar(idPublico: string): Observable<void> {
-    return this.http.delete<void>(`${API.webhooks}/${idPublico}`);
+  remove(publicId: string): Observable<void> {
+    return this.http.delete<void>(`${API.webhooks}/${publicId}`);
   }
 }

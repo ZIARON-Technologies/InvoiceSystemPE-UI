@@ -19,15 +19,15 @@ export interface MenuItem {
   /** Número pequeño junto al texto (p. ej. comprobantes pendientes). */
   badge?: number;
   /** Permiso necesario para ver la opción (códigos de `PERMISOS`). */
-  permiso?: string;
+  permission?: string;
   /** La opción solo se muestra si el plan vigente permite integrar por API pública. */
-  requiereApi?: boolean;
+  requiresApi?: boolean;
   /** Permisos alternativos: basta tener `permiso` o alguno de estos. */
-  permisosAlternativos?: string[];
+  alternativePermissions?: string[];
   /** Solo para el propietario de la cuenta (p. ej. el plan). */
-  soloPropietario?: boolean;
+  ownerOnly?: boolean;
   /** Se oculta cuando la configuración inicial de la empresa ya está completa. */
-  ocultarConfigurada?: boolean;
+  hideConfigured?: boolean;
 }
 
 /** Elemento del breadcrumb. Sin `route` se muestra como texto. */

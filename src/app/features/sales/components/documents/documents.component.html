@@ -1,0 +1,211 @@
+<section class="ui-card">
+  <div class="ui-toolbar flex-wrap">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        [placeholder]="
+          isNote()
+            ? 'Buscar por número, comprobante que modifica (F001-25), documento o cliente…'
+            : 'Buscar por número (F001-25) o el de una nota, documento o cliente…'
+        "
+        aria-label="Buscar comprobantes"
+        title="Un número (F001-25) también encuentra sus notas y el comprobante que modifica una nota."
+        [value]="search()"
+        (input)="filter('search', $event)"
+      />
+    </label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado en SUNAT"
+      [value]="status()"
+      (change)="filter('status', $event)"
+    >
+      <option value="">Todos los estados</option>
+      @for (e of statuses; track e.code) {
+        <option [value]="e.code">{{ e.name }}</option>
+      }
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Notas y anulación"
+      [value]="state()"
+      (change)="filter('state', $event)"
+    >
+      <option value="">{{ isNote() ? 'Con o sin anulación' : 'Con o sin notas' }}</option>
+      @for (s of states(); track s.code) {
+        <option [value]="s.code">{{ s.name }}</option>
+      }
+    </select>
+    <div class="min-w-64 max-sm:w-full">
+      <label class="sr-only" for="comprobantes-rango">Período de emisión</label>
+      <app-date-range-picker
+        inputId="comprobantes-rango"
+        size="sm"
+        placeholder="Período de emisión"
+        [maxDate]="today"
+        [ngModel]="period()"
+        (ngModelChange)="filterRange($event)"
+      />
+    </div>
+  </div>
+
+  @if (loadError(); as message) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ message }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (page(); as p) {
+    @if (p.items.length === 0) {
+      <div class="ui-empty">
+        <app-icon name="files" [size]="28" />
+        @if (filtered()) {
+          <strong>Sin resultados</strong>
+          No hay {{ pluralName() }} con esos filtros.
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="clear()">
+            Quitar filtros
+          </button>
+        } @else {
+          <strong>Aún no tienes {{ pluralName() }}</strong>
+          @if (canIssue()) {
+            <a class="ui-btn ui-btn-ghost ui-btn-sm mt-1" routerLink="/sales/issue">
+              <app-icon name="plus" [size]="15" />Emitir la primera
+            </a>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Tabla (tablet y escritorio) -->
+      <div class="ui-table-wrap max-md:hidden" [class.opacity-60]="loading()">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Número</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th class="text-right">Total</th>
+              <th>SUNAT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of p.items; track c.publicId) {
+              <tr class="cursor-pointer" tabindex="0" (click)="view(c)" (keydown.enter)="view(c)">
+                <td class="whitespace-nowrap">
+                  <div class="font-mono font-medium">{{ c.seriesNumber }}</div>
+                  @if (c.state?.modifiedDocument; as modified) {
+                    <div class="text-xs text-dim">Modifica {{ modified }}</div>
+                  }
+                </td>
+                <td class="whitespace-nowrap">{{ c.issueDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <div class="max-w-xs truncate">{{ c.customerName }}</div>
+                  @if (c.customerDocumentType !== '0') {
+                    <div class="text-xs text-dim">
+                      {{ shortType[c.customerDocumentType] }} {{ c.customerDocumentNumber }}
+                    </div>
+                  }
+                </td>
+                <td class="text-right font-medium whitespace-nowrap">
+                  {{ c.total | currency: c.currency : symbol(c.currency) }}
+                </td>
+                <td>
+                  @let currentView = statusView(c.status, c.nextAttemptAt);
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span [class]="'ui-status ' + currentView.class" [title]="c.sunatMessage ?? ''">
+                      {{ currentView.text }}
+                    </span>
+                    @for (e of statusLabels(c.state); track e.text) {
+                      <span [class]="'ui-status ' + e.class" [title]="e.title">{{ e.text }}</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Lista (celular) -->
+      <ul class="ui-list md:hidden" [class.opacity-60]="loading()">
+        @for (c of p.items; track c.publicId) {
+          @let currentView = statusView(c.status, c.nextAttemptAt);
+          <li class="cursor-pointer" tabindex="0" (click)="view(c)" (keydown.enter)="view(c)">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-medium">{{ c.seriesNumber }}</span>
+                <span [class]="'ui-status ' + currentView.class">{{ currentView.text }}</span>
+              </div>
+              @if (statusLabels(c.state); as labels) {
+                @if (labels.length > 0) {
+                  <div class="mt-1 flex flex-wrap gap-1.5">
+                    @for (e of labels; track e.text) {
+                      <span [class]="'ui-status ' + e.class" [title]="e.title">{{ e.text }}</span>
+                    }
+                  </div>
+                }
+              }
+              @if (c.state?.modifiedDocument; as modified) {
+                <div class="text-xs text-dim">Modifica {{ modified }}</div>
+              }
+              <div class="truncate text-[0.84rem]">{{ c.customerName }}</div>
+              <div class="text-xs text-dim">{{ c.issueDate | date: 'dd/MM/yyyy HH:mm' }}</div>
+            </div>
+            <span class="font-medium whitespace-nowrap">
+              {{ c.total | currency: c.currency : symbol(c.currency) }}
+            </span>
+          </li>
+        }
+      </ul>
+
+      @if (p.total > 0) {
+        <div class="ui-pager">
+          <span>{{ range() }}</span>
+          @if (pagesTotal() > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página anterior"
+                [disabled]="p.pageNumber <= 1"
+                (click)="irA(p.pageNumber - 1)"
+              >
+                <app-icon name="chevron-left" [size]="17" />
+              </button>
+              <span class="px-1">{{ p.pageNumber }} / {{ pagesTotal() }}</span>
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página siguiente"
+                [disabled]="p.pageNumber >= pagesTotal()"
+                (click)="irA(p.pageNumber + 1)"
+              >
+                <app-icon name="chevron-right" [size]="17" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  }
+</section>
+
+<app-modal [(isOpen)]="isOpen" width="lg" [title]="titleDetail()">
+  @if (loadingDetail()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  } @else if (detailError(); as message) {
+    <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="18" />{{ message }}</div>
+  } @else if (detail(); as d) {
+    <app-document-detail [document]="d" (updated)="onUpdate($event)" />
+  }
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cerrar</button>
+  </ng-container>
+</app-modal>

@@ -11,33 +11,33 @@ import { firstValueFrom } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import { authInterceptor } from '../../interceptors/auth.interceptor';
-import { respuestaApiInterceptor } from '../../interceptors/respuesta-api.interceptor';
-import { EmpresaSesion, Sesion } from '../../models/sesion.model';
-import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from './auth.service';
-import { ReautenticacionService } from './reautenticacion.service';
+import { apiResponseInterceptor } from '../../interceptors/api-response.interceptor';
+import { SessionCompany, Session } from '../../models/session.model';
+import { AuthService, PATH_CHOOSE_COMPANY, AUTH_PATHS } from './auth.service';
+import { ReauthenticationService } from './reauthentication.service';
 
-const empresa = (idPublico: string): EmpresaSesion => ({
-  idPublico,
+const company = (publicId: string): SessionCompany => ({
+  publicId,
   ruc: '20601234565',
-  razonSocial: `Empresa ${idPublico}`,
-  perfil: 'Administrador',
-  permisos: [],
+  legalName: `Empresa ${publicId}`,
+  role: 'Administrador',
+  permissions: [],
 });
 
-const sesion = (token: string, activa: EmpresaSesion | null = null, totalEmpresas = 0): Sesion => ({
+const session = (token: string, active: SessionCompany | null = null, companiesTotal = 0): Session => ({
   accessToken: token,
-  expiraEl: '2027-01-15T15:00:00Z',
-  usuario: {
-    idPublico: 'u1',
-    nombres: 'Wilmer',
-    apellidoPaterno: 'Gómez',
-    apellidoMaterno: 'Prado',
-    correo: 'w@e.pe',
-    correoConfirmado: false,
-    debeCambiarClave: false,
+  expiresAt: '2027-01-15T15:00:00Z',
+  user: {
+    publicId: 'u1',
+    names: 'Wilmer',
+    paternalSurname: 'Gómez',
+    maternalSurname: 'Prado',
+    email: 'w@e.pe',
+    emailConfirmed: false,
+    mustChangePassword: false,
   },
-  empresa: activa,
-  totalEmpresas,
+  company: active,
+  companiesTotal,
 });
 
 describe('AuthService e interceptor', () => {
@@ -49,7 +49,7 @@ describe('AuthService e interceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([authInterceptor, respuestaApiInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, apiResponseInterceptor])),
         provideHttpClientTesting(),
       ],
     });
@@ -59,16 +59,16 @@ describe('AuthService e interceptor', () => {
 
   afterEach(() => http.verify());
 
-  async function entrar(token = 'token-1', respuesta = sesion(token)): Promise<void> {
-    const promesa = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
-    http.expectOne(API.auth.iniciarSesion).flush(respuesta);
-    await promesa;
+  async function enter(token = 'token-1', response = session(token)): Promise<void> {
+    const promise = firstValueFrom(auth.signIn({ email: 'w@e.pe', password: 'Factura2027' }));
+    http.expectOne(API.auth.signIn).flush(response);
+    await promise;
   }
 
   it('guarda el token solo en memoria', async () => {
-    await entrar();
+    await enter();
 
-    expect(auth.autenticado()).toBe(true);
+    expect(auth.authenticated()).toBe(true);
     expect(auth.token()).toBe('token-1');
     expect(
       JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
@@ -76,149 +76,149 @@ describe('AuthService e interceptor', () => {
   });
 
   it('con verificación en dos pasos, la contraseña sola no abre sesión ni guarda token', async () => {
-    const paso1 = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
+    const step1 = firstValueFrom(auth.signIn({ email: 'w@e.pe', password: 'Factura2027' }));
     http
-      .expectOne(API.auth.iniciarSesion)
+      .expectOne(API.auth.signIn)
       .flush(
-        { requiereSegundoFactor: true, desafio: 'd-1', expiraEl: '2027-01-15T14:05:00Z' },
+        { requiresSecondFactor: true, challenge: 'd-1', expiresAt: '2027-01-15T14:05:00Z' },
         { status: 202, statusText: 'Accepted' },
       );
 
-    expect(await paso1).toBe('segundoFactor');
-    expect(auth.autenticado()).toBe(false);
+    expect(await step1).toBe('secondFactor');
+    expect(auth.authenticated()).toBe(false);
     expect(auth.token()).toBeNull();
-    expect(auth.segundoFactorPendiente()).toBe(true);
-    expect(auth.segundoFactorExpira()).toBe('2027-01-15T14:05:00Z');
+    expect(auth.pendingSecondFactor()).toBe(true);
+    expect(auth.secondFactorExpires()).toBe('2027-01-15T14:05:00Z');
 
-    const paso2 = firstValueFrom(auth.verificarSegundoFactor('123456'));
-    const peticion = http.expectOne(API.auth.segundoFactor);
-    expect(peticion.request.body).toEqual({ desafio: 'd-1', codigo: '123456' });
-    peticion.flush(sesion('token-mfa'));
-    await paso2;
+    const step2 = firstValueFrom(auth.verifySecondFactor('123456'));
+    const request = http.expectOne(API.auth.secondFactor);
+    expect(request.request.body).toEqual({ challenge: 'd-1', code: '123456' });
+    request.flush(session('token-mfa'));
+    await step2;
 
     expect(auth.token()).toBe('token-mfa');
-    expect(auth.segundoFactorPendiente()).toBe(false);
+    expect(auth.pendingSecondFactor()).toBe(false);
   });
 
   it('un código incorrecto no abre sesión y descartar el paso lo olvida', async () => {
-    const paso1 = firstValueFrom(auth.iniciarSesion({ correo: 'w@e.pe', clave: 'Factura2027' }));
+    const step1 = firstValueFrom(auth.signIn({ email: 'w@e.pe', password: 'Factura2027' }));
     http
-      .expectOne(API.auth.iniciarSesion)
-      .flush({ requiereSegundoFactor: true, desafio: 'd-2', expiraEl: '2027-01-15T14:05:00Z' });
-    await paso1;
+      .expectOne(API.auth.signIn)
+      .flush({ requiresSecondFactor: true, challenge: 'd-2', expiresAt: '2027-01-15T14:05:00Z' });
+    await step1;
 
-    const paso2 = firstValueFrom(auth.verificarSegundoFactor('000000'));
+    const step2 = firstValueFrom(auth.verifySecondFactor('000000'));
     http
-      .expectOne(API.auth.segundoFactor)
+      .expectOne(API.auth.secondFactor)
       .flush({ title: 'El código no es correcto.' }, { status: 401, statusText: 'Unauthorized' });
-    await expect(paso2).rejects.toBeInstanceOf(HttpErrorResponse);
-    expect(auth.autenticado()).toBe(false);
-    expect(auth.segundoFactorPendiente()).toBe(true);
+    await expect(step2).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.authenticated()).toBe(false);
+    expect(auth.pendingSecondFactor()).toBe(true);
 
-    auth.descartarSegundoFactor();
-    expect(auth.segundoFactorPendiente()).toBe(false);
+    auth.discardSecondFactor();
+    expect(auth.pendingSecondFactor()).toBe(false);
   });
 
   it('restaura la sesión con la cookie y no falla si no hay ninguna', async () => {
-    const sinSesion = auth.restaurar();
+    const withoutSession = auth.restore();
     http
-      .expectOne(API.auth.renovar)
+      .expectOne(API.auth.renew)
       .flush({ title: 'Tu sesión venció.' }, { status: 401, statusText: 'Unauthorized' });
-    await sinSesion;
-    expect(auth.autenticado()).toBe(false);
+    await withoutSession;
+    expect(auth.authenticated()).toBe(false);
 
-    const conSesion = auth.restaurar();
-    http.expectOne(API.auth.renovar).flush(sesion('token-r'));
-    await conSesion;
+    const withSession = auth.restore();
+    http.expectOne(API.auth.renew).flush(session('token-r'));
+    await withSession;
     expect(auth.token()).toBe('token-r');
   });
 
   it('agrega el token y, ante un 401, renueva una sola vez y repite la llamada', async () => {
-    await entrar();
-    const cliente = TestBed.inject(HttpClient);
-    const a = firstValueFrom(cliente.get(API.empresas));
-    const b = firstValueFrom(cliente.get(API.empresas));
+    await enter();
+    const client = TestBed.inject(HttpClient);
+    const a = firstValueFrom(client.get(API.companies));
+    const b = firstValueFrom(client.get(API.companies));
 
-    const primeras = http.match(API.empresas);
-    expect(primeras.map((r) => r.request.headers.get('Authorization'))).toEqual([
+    const first = http.match(API.companies);
+    expect(first.map((r) => r.request.headers.get('Authorization'))).toEqual([
       'Bearer token-1',
       'Bearer token-1',
     ]);
-    primeras.forEach((r) => r.flush(null, { status: 401, statusText: 'Unauthorized' }));
+    first.forEach((r) => r.flush(null, { status: 401, statusText: 'Unauthorized' }));
 
-    http.expectOne(API.auth.renovar).flush(sesion('token-2'));
-    const repetidas = http.match(API.empresas);
-    expect(repetidas.map((r) => r.request.headers.get('Authorization'))).toEqual([
+    http.expectOne(API.auth.renew).flush(session('token-2'));
+    const repeated = http.match(API.companies);
+    expect(repeated.map((r) => r.request.headers.get('Authorization'))).toEqual([
       'Bearer token-2',
       'Bearer token-2',
     ]);
-    repetidas.forEach((r) => r.flush({ items: [], total: 0 }));
+    repeated.forEach((r) => r.flush({ items: [], total: 0 }));
 
     await expect(Promise.all([a, b])).resolves.toHaveLength(2);
   });
 
   it('una acción crítica pide confirmar la identidad y se repite con el token nuevo', async () => {
-    await entrar();
-    const reauth = TestBed.inject(ReautenticacionService);
-    const llamada = firstValueFrom(TestBed.inject(HttpClient).post(API.seguridad.perfiles, {}));
+    await enter();
+    const reauth = TestBed.inject(ReauthenticationService);
+    const call = firstValueFrom(TestBed.inject(HttpClient).post(API.security.roles, {}));
 
-    http.expectOne(API.seguridad.perfiles).flush(
+    http.expectOne(API.security.roles).flush(
       {
         status: false,
         value: null,
         message: 'Confirma tu identidad.',
-        errorCode: 'reautenticacion-requerida',
+        errorCode: 'reauthentication-required',
         messageCode: 'HttpErrors.Message008',
-        metadata: { requiereCodigo: true },
+        metadata: { requiresCode: true },
       },
       { status: 403, statusText: 'Forbidden' },
     );
-    expect(reauth.pedido()).toEqual({ requiereCodigo: true });
+    expect(reauth.order()).toEqual({ requiresCode: true });
 
-    auth.reemplazarToken('token-reauth', '2027-01-15T15:10:00Z');
-    reauth.terminar(true);
-    const repetida = http.expectOne(API.seguridad.perfiles);
-    expect(repetida.request.headers.get('Authorization')).toBe('Bearer token-reauth');
-    repetida.flush({ idPublico: 'p1' });
+    auth.replaceToken('token-reauth', '2027-01-15T15:10:00Z');
+    reauth.finish(true);
+    const repeated = http.expectOne(API.security.roles);
+    expect(repeated.request.headers.get('Authorization')).toBe('Bearer token-reauth');
+    repeated.flush({ publicId: 'p1' });
 
-    await expect(llamada).resolves.toEqual({ idPublico: 'p1' });
-    expect(reauth.pedido()).toBeNull();
+    await expect(call).resolves.toEqual({ publicId: 'p1' });
+    expect(reauth.order()).toBeNull();
   });
 
   it('si no se confirma la identidad, la acción crítica no se hace', async () => {
-    await entrar();
-    const reauth = TestBed.inject(ReautenticacionService);
-    const llamada = firstValueFrom(
-      TestBed.inject(HttpClient).delete(`${API.seguridad.usuarios}/u2`),
+    await enter();
+    const reauth = TestBed.inject(ReauthenticationService);
+    const call = firstValueFrom(
+      TestBed.inject(HttpClient).delete(`${API.security.users}/u2`),
     );
 
     http
-      .expectOne(`${API.seguridad.usuarios}/u2`)
-      .flush({ codigo: 'reautenticacion-requerida' }, { status: 403, statusText: 'Forbidden' });
-    expect(reauth.pedido()).toEqual({ requiereCodigo: false });
-    reauth.terminar(false);
+      .expectOne(`${API.security.users}/u2`)
+      .flush({ code: 'reauthentication-required' }, { status: 403, statusText: 'Forbidden' });
+    expect(reauth.order()).toEqual({ requiresCode: false });
+    reauth.finish(false);
 
-    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
+    await expect(call).rejects.toBeInstanceOf(HttpErrorResponse);
     expect(auth.token()).toBe('token-1');
   });
 
   it('si no se puede renovar, cierra la sesión con el aviso de sesión vencida', async () => {
-    await entrar();
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.empresas));
+    await enter();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const call = firstValueFrom(TestBed.inject(HttpClient).get(API.companies));
 
-    http.expectOne(API.empresas).flush(null, { status: 401, statusText: 'Unauthorized' });
-    http.expectOne(API.auth.renovar).flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(API.companies).flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(API.auth.renew).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
-    expect(auth.autenticado()).toBe(false);
-    expect(navegar).toHaveBeenCalledWith([RUTAS_AUTH.login]);
-    expect(auth.tomarMotivoSalida()).toBe('vencida');
-    expect(auth.tomarMotivoSalida()).toBeNull();
+    await expect(call).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.authenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith([AUTH_PATHS.login]);
+    expect(auth.takeOutputReason()).toBe('expired');
+    expect(auth.takeOutputReason()).toBeNull();
   });
 
   it('no envía el token a otros dominios', async () => {
-    await entrar();
+    await enter();
     void firstValueFrom(TestBed.inject(HttpClient).get('https://otro.pe/datos'));
 
     expect(http.expectOne('https://otro.pe/datos').request.headers.has('Authorization')).toBe(
@@ -227,90 +227,90 @@ describe('AuthService e interceptor', () => {
   });
 
   it('al cerrar sesión avisa a la API y vuelve al inicio de sesión', async () => {
-    await entrar();
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await enter();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    auth.cerrarSesion();
+    auth.signOut();
 
-    http.expectOne(API.auth.cerrarSesion).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(API.auth.signOut).flush(null, { status: 204, statusText: 'No Content' });
     expect(auth.token()).toBeNull();
-    expect(navegar).toHaveBeenCalledWith([RUTAS_AUTH.login]);
-    expect(auth.tomarMotivoSalida()).toBe('salida');
+    expect(navigate).toHaveBeenCalledWith([AUTH_PATHS.login]);
+    expect(auth.takeOutputReason()).toBe('salida');
   });
 
   it('con varias empresas y ninguna elegida, después de entrar pide elegir la empresa', async () => {
-    auth.recordarDestino('/ventas/emitir');
-    await entrar('token-1', sesion('token-1', null, 3));
+    auth.rememberDestination('/sales/issue');
+    await enter('token-1', session('token-1', null, 3));
 
-    expect(auth.debeElegirEmpresa()).toBe(true);
-    expect(auth.destinoTrasEntrar()).toBe(RUTA_ELEGIR_EMPRESA);
+    expect(auth.mustChooseCompany()).toBe(true);
+    expect(auth.destinationAfterEnter()).toBe(PATH_CHOOSE_COMPANY);
     // La pantalla pendiente se abre después de elegir.
-    expect(auth.tomarDestino()).toBe('/ventas/emitir');
+    expect(auth.takeDestination()).toBe('/sales/issue');
   });
 
   it('con una empresa entra directo', async () => {
-    await entrar('token-1', sesion('token-1', empresa('e1'), 1));
+    await enter('token-1', session('token-1', company('e1'), 1));
 
-    expect(auth.debeElegirEmpresa()).toBe(false);
-    expect(auth.destinoTrasEntrar()).toBe('/inicio');
+    expect(auth.mustChooseCompany()).toBe(false);
+    expect(auth.destinationAfterEnter()).toBe('/start');
   });
 
   it('cada llamada lleva la empresa de la pantalla y la conserva al repetirla tras renovar', async () => {
-    await entrar('token-1', sesion('token-1', empresa('e1'), 2));
-    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.series));
+    await enter('token-1', session('token-1', company('e1'), 2));
+    const call = firstValueFrom(TestBed.inject(HttpClient).get(API.series));
 
     http.expectOne(API.series).flush(null, { status: 401, statusText: 'Unauthorized' });
     // Mientras tanto, en otra pestaña se cambió a la empresa e2.
-    http.expectOne(API.auth.renovar).flush(sesion('token-2', empresa('e2'), 2));
-    const repetida = http.expectOne(API.series);
+    http.expectOne(API.auth.renew).flush(session('token-2', company('e2'), 2));
+    const repeated = http.expectOne(API.series);
 
-    expect(repetida.request.headers.get('X-Empresa')).toBe('e1');
-    expect(repetida.request.headers.get('Authorization')).toBe('Bearer token-2');
-    repetida.flush(
-      { title: 'Cambiaste de empresa en otra pestaña.', codigo: 'empresa-cambiada' },
+    expect(repeated.request.headers.get('X-Company')).toBe('e1');
+    expect(repeated.request.headers.get('Authorization')).toBe('Bearer token-2');
+    repeated.flush(
+      { title: 'Cambiaste de empresa en otra pestaña.', code: 'company-changed' },
       { status: 409, statusText: 'Conflict' },
     );
-    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
-    expect(auth.empresa()?.idPublico).toBe('e2');
+    await expect(call).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.company()?.publicId).toBe('e2');
   });
 
   it('las llamadas de sesión no llevan la empresa de la pantalla', async () => {
-    await entrar('token-1', sesion('token-1', empresa('e1'), 1));
-    void firstValueFrom(auth.renovar());
+    await enter('token-1', session('token-1', company('e1'), 1));
+    void firstValueFrom(auth.renew());
 
-    expect(http.expectOne(API.auth.renovar).request.headers.has('X-Empresa')).toBe(false);
+    expect(http.expectOne(API.auth.renew).request.headers.has('X-Company')).toBe(false);
   });
 
   it('si se inició sesión en otro dispositivo, sale con ese aviso', async () => {
-    await entrar();
+    await enter();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const llamada = firstValueFrom(TestBed.inject(HttpClient).get(API.empresas));
-    const reemplazada = { title: 'Tu sesión se cerró…', codigo: 'sesion-reemplazada' };
+    const call = firstValueFrom(TestBed.inject(HttpClient).get(API.companies));
+    const replaced = { title: 'Tu sesión se cerró…', code: 'session-replaced' };
 
-    http.expectOne(API.empresas).flush(reemplazada, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(API.companies).flush(replaced, { status: 401, statusText: 'Unauthorized' });
     http
-      .expectOne(API.auth.renovar)
-      .flush(reemplazada, { status: 401, statusText: 'Unauthorized' });
+      .expectOne(API.auth.renew)
+      .flush(replaced, { status: 401, statusText: 'Unauthorized' });
 
-    await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
-    expect(auth.autenticado()).toBe(false);
-    expect(auth.tomarMotivoSalida()).toBe('reemplazada');
+    await expect(call).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(auth.authenticated()).toBe(false);
+    expect(auth.takeOutputReason()).toBe('replaced');
   });
 
   it('al confirmar el correo entra con las credenciales en memoria solo una vez y solo para ese correo', async () => {
-    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, true);
-    expect(auth.confirmandoRegistro()).toBe(true);
-    expect(auth.entrarTrasConfirmar('otro@e.pe')).toBeNull();
-    expect(auth.confirmandoRegistro()).toBe(false);
+    auth.rememberForConfirm({ email: 'W@e.pe', password: 'Factura2027' }, true);
+    expect(auth.recordConfirming()).toBe(true);
+    expect(auth.enterAfterConfirm('otro@e.pe')).toBeNull();
+    expect(auth.recordConfirming()).toBe(false);
 
-    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, false);
-    const entrada = auth.entrarTrasConfirmar('w@e.pe');
-    expect(entrada).not.toBeNull();
-    const promesa = firstValueFrom(entrada!);
-    const peticion = http.expectOne(API.auth.iniciarSesion);
-    expect(peticion.request.body).toEqual({ correo: 'W@e.pe', clave: 'Factura2027' });
-    peticion.flush(sesion('t-confirmado', empresa('e1'), 1));
-    expect(await promesa).toBe('sesion');
-    expect(auth.entrarTrasConfirmar('w@e.pe')).toBeNull();
+    auth.rememberForConfirm({ email: 'W@e.pe', password: 'Factura2027' }, false);
+    const input = auth.enterAfterConfirm('w@e.pe');
+    expect(input).not.toBeNull();
+    const promise = firstValueFrom(input!);
+    const request = http.expectOne(API.auth.signIn);
+    expect(request.request.body).toEqual({ email: 'W@e.pe', password: 'Factura2027' });
+    request.flush(session('t-confirmado', company('e1'), 1));
+    expect(await promise).toBe('session');
+    expect(auth.enterAfterConfirm('w@e.pe')).toBeNull();
   });
 });

@@ -3,14 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { ApiResponse, PRESERVAR_RESPUESTA_API } from '../../interceptors/respuesta-api.interceptor';
+import { ApiResponse, PRESERVE_API_RESPONSE } from '../../interceptors/api-response.interceptor';
 import {
-  Credenciales,
-  DatosRegistro,
-  DesafioSegundoFactor,
-  Sesion,
-} from '../../models/sesion.model';
-import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
+  Credentials,
+  RecordData,
+  SecondFactorChallenge,
+  Session,
+} from '../../models/session.model';
+import { VerificationChannel } from '../../models/account-security.model';
 
 /**
  * Llamadas a la API de autenticación. El access token vive solo en memoria (AuthService); el refresh
@@ -21,94 +21,94 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
 
   /** Indica si el sistema envía correos (dato general: no depende del correo que se consulte). */
-  correoActivo(): Observable<boolean> {
-    return this.http.get<boolean>(API.auth.correoActivo);
+  activeEmail(): Observable<boolean> {
+    return this.http.get<boolean>(API.auth.activeEmail);
   }
 
   /** Registra una cuenta sin crear una sesión automática. */
-  registrar(datos: DatosRegistro): Observable<ApiResponse<null>> {
-    return this.http.post<ApiResponse<null>>(API.auth.registro, datos, {
-      context: new HttpContext().set(PRESERVAR_RESPUESTA_API, true),
+  register(data: RecordData): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(API.auth.record, data, {
+      context: new HttpContext().set(PRESERVE_API_RESPONSE, true),
     });
   }
 
   /** 200 con la sesión, o 202 con un desafío si la cuenta tiene verificación en dos pasos. */
-  iniciarSesion(credenciales: Credenciales): Observable<Sesion | DesafioSegundoFactor> {
-    return this.http.post<Sesion | DesafioSegundoFactor>(API.auth.iniciarSesion, credenciales);
+  signIn(credentials: Credentials): Observable<Session | SecondFactorChallenge> {
+    return this.http.post<Session | SecondFactorChallenge>(API.auth.signIn, credentials);
   }
 
   /** Segundo paso: código de la aplicación (6 dígitos) o un código de recuperación. */
-  verificarSegundoFactor(desafio: string, codigo: string): Observable<Sesion> {
-    return this.http.post<Sesion>(API.auth.segundoFactor, { desafio, codigo });
+  verifySecondFactor(challenge: string, code: string): Observable<Session> {
+    return this.http.post<Session>(API.auth.secondFactor, { challenge, code });
   }
 
   /** Pide al celular verificado un código de respaldo para el segundo paso (una vez por intento). */
-  codigoAlCelular(desafio: string, canal: CanalVerificacion): Observable<void> {
+  codeOnMobile(challenge: string, channel: VerificationChannel): Observable<void> {
     return this.http
-      .post(API.auth.segundoFactorTelefono, { desafio, canal })
+      .post(API.auth.phoneSecondFactor, { challenge, channel })
       .pipe(map(() => undefined));
   }
 
   /** Recupera la sesión con la cookie (al recargar la página o cuando vence el access token). */
-  renovar(): Observable<Sesion> {
-    return this.http.post<Sesion>(API.auth.renovar, null);
+  renew(): Observable<Session> {
+    return this.http.post<Session>(API.auth.renew, null);
   }
 
   /** Abre una sesión nueva para la empresa elegida por la persona. */
-  cambiarEmpresa(idPublico: string): Observable<Sesion> {
-    return this.http.post<Sesion>(API.auth.empresa, { idPublico });
+  changeCompany(publicId: string): Observable<Session> {
+    return this.http.post<Session>(API.auth.company, { publicId });
   }
 
   /** Cierra la sesión actual y revoca su token de refresco. */
-  cerrarSesion(): Observable<void> {
-    return this.http.post(API.auth.cerrarSesion, null).pipe(map(() => undefined));
+  signOut(): Observable<void> {
+    return this.http.post(API.auth.signOut, null).pipe(map(() => undefined));
   }
 
   /** La API responde igual exista o no el correo. */
-  recuperarClave(correo: string): Observable<void> {
-    return this.http.post(API.auth.recuperarClave, { correo }).pipe(map(() => undefined));
+  recoverPassword(email: string): Observable<void> {
+    return this.http.post(API.auth.recoverPassword, { email }).pipe(map(() => undefined));
   }
 
   /** Pide un código de 6 dígitos por correo (alternativa al enlace). Responde igual exista o no el correo. */
-  recuperarClaveConCodigo(correo: string): Observable<void> {
-    return this.http.post(API.auth.recuperarClaveCodigo, { correo }).pipe(map(() => undefined));
+  recoverPasswordWithCode(email: string): Observable<void> {
+    return this.http.post(API.auth.recoverCodePassword, { email }).pipe(map(() => undefined));
   }
 
   /** Guarda una contraseña nueva con el código que llegó por correo. */
-  restablecerClaveConCodigo(correo: string, codigo: string, claveNueva: string): Observable<void> {
+  resetPasswordWithCode(email: string, code: string, newPassword: string): Observable<void> {
     return this.http
-      .post(API.auth.restablecerClaveCodigo, { correo, codigo, claveNueva })
+      .post(API.auth.resetCodePassword, { email, code, newPassword })
       .pipe(map(() => undefined));
   }
 
   /** Pide otro enlace de confirmación sin revelar el estado de la cuenta. */
-  reenviarConfirmacion(correo: string): Observable<void> {
-    return this.http.post(API.auth.reenviarConfirmacion, { correo }).pipe(map(() => undefined));
+  resendConfirmation(email: string): Observable<void> {
+    return this.http.post(API.auth.resendConfirmation, { email }).pipe(map(() => undefined));
   }
 
   /** Pide un código de 6 dígitos para confirmar el correo. Responde igual exista o no la cuenta. */
-  pedirCodigoConfirmacion(correo: string): Observable<void> {
+  requestConfirmationCode(email: string): Observable<void> {
     return this.http
-      .post(API.auth.reenviarConfirmacionCodigo, { correo })
+      .post(API.auth.resendCodeConfirmation, { email })
       .pipe(map(() => undefined));
   }
 
   /** Confirma el correo con el código de 6 dígitos (alternativa al enlace). */
-  confirmarCorreoConCodigo(correo: string, codigo: string): Observable<void> {
+  confirmEmailWithCode(email: string, code: string): Observable<void> {
     return this.http
-      .post(API.auth.confirmarCorreoCodigo, { correo, codigo })
+      .post(API.auth.confirmCodeEmail, { email, code })
       .pipe(map(() => undefined));
   }
 
   /** Confirma el correo con el token que llegó en un enlace de un solo uso. */
-  confirmarCorreo(token: string): Observable<void> {
-    return this.http.post(API.auth.confirmarCorreo, { token }).pipe(map(() => undefined));
+  confirmEmail(token: string): Observable<void> {
+    return this.http.post(API.auth.confirmEmail, { token }).pipe(map(() => undefined));
   }
 
   /** Guarda una contraseña nueva usando el token de recuperación de un solo uso. */
-  restablecerClave(token: string, claveNueva: string): Observable<void> {
+  resetPassword(token: string, newPassword: string): Observable<void> {
     return this.http
-      .post(API.auth.restablecerClave, { token, claveNueva })
+      .post(API.auth.resetPassword, { token, newPassword })
       .pipe(map(() => undefined));
   }
 }

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { PanelEmpresa, ReporteVentas, ResumenEmpresaPanel } from '../../models/panel.model';
+import { CompanyPanel, SaleReport, CompanyPanelSummary } from '../../models/panel.model';
 
 /** Lecturas del panel, la vista multiempresa y los reportes de la empresa activa. */
 @Injectable({ providedIn: 'root' })
@@ -11,43 +11,43 @@ export class PanelApi {
   private readonly http = inject(HttpClient);
 
   /** Obtiene los indicadores de la empresa activa. */
-  obtenerEmpresa(): Observable<PanelEmpresa> {
-    return this.http.get<PanelEmpresa>(API.panel.base);
+  getCompany(): Observable<CompanyPanel> {
+    return this.http.get<CompanyPanel>(API.panel.base);
   }
 
   /** Obtiene el resumen de todas las empresas disponibles para la cuenta. */
-  obtenerMultiempresa(): Observable<ResumenEmpresaPanel[]> {
-    return this.http.get<ResumenEmpresaPanel[]>(API.panel.multiempresa);
+  getMulticompany(): Observable<CompanyPanelSummary[]> {
+    return this.http.get<CompanyPanelSummary[]>(API.panel.multicompany);
   }
 
   /** Consulta las ventas de la empresa activa dentro de un rango. */
-  obtenerVentas(
-    desde: string,
-    hasta: string,
-    filtros: FiltrosReporte = {},
-  ): Observable<ReporteVentas> {
-    return this.http.get<ReporteVentas>(API.panel.ventas, {
-      params: { desde, hasta, ...sinVacios(filtros) },
+  getSales(
+    from: string,
+    until: string,
+    filters: ReportFilters = {},
+  ): Observable<SaleReport> {
+    return this.http.get<SaleReport>(API.panel.sales, {
+      params: { from, until, ...withoutEmpty(filters) },
     });
   }
 
   /** Descarga la exportación de ventas del rango solicitado. */
-  exportarVentas(
-    desde: string,
-    hasta: string,
-    filtros: FiltrosReporte = {},
+  exportSales(
+    from: string,
+    until: string,
+    filters: ReportFilters = {},
   ): Observable<HttpResponse<Blob>> {
-    return this.http.get(API.panel.exportarVentas, {
-      params: { desde, hasta, ...sinVacios(filtros) },
+    return this.http.get(API.panel.exportSales, {
+      params: { from, until, ...withoutEmpty(filters) },
       responseType: 'blob',
       observe: 'response',
     });
   }
 
   /** Exportación mensual de ventas para revisar o cargar en SIRE (CSV). `desde`/`hasta`: primer y último día del mes. */
-  exportarSire(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
-    return this.http.get(API.panel.exportarSire, {
-      params: { desde, hasta },
+  exportSire(from: string, until: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.panel.exportSire, {
+      params: { from, until },
       responseType: 'blob',
       observe: 'response',
     });
@@ -55,13 +55,13 @@ export class PanelApi {
 }
 
 /** Filtros opcionales del reporte de ventas (vacío: todos). */
-export interface FiltrosReporte {
-  tipoDocumento?: string;
-  estado?: string;
+export interface ReportFilters {
+  documentType?: string;
+  status?: string;
 }
 
-function sinVacios(filtros: FiltrosReporte): Record<string, string> {
-  return Object.fromEntries(Object.entries(filtros).filter(([, valor]) => !!valor)) as Record<
+function withoutEmpty(filters: ReportFilters): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter(([, value]) => !!value)) as Record<
     string,
     string
   >;

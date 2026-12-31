@@ -2,15 +2,15 @@ import { Injectable, inject } from '@angular/core';
 
 import { AlertService } from './alert.service';
 
-export interface PreguntaConfirmacion {
-  titulo: string;
-  mensaje: string;
+export interface ConfirmationQuestion {
+  title: string;
+  message: string;
   /** Texto del botón que confirma ("Sí, emitir boleta", "Sí, eliminar"). */
-  aceptar: string;
+  accept: string;
   /** Texto del botón que cancela (por defecto, "Cancelar"). */
-  cancelar?: string;
+  cancel?: string;
   /** La acción no se puede deshacer: el botón va en rojo. */
-  peligro?: boolean;
+  danger?: boolean;
 }
 
 /**
@@ -21,14 +21,14 @@ export interface PreguntaConfirmacion {
  */
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
-  private readonly alertas = inject(AlertService);
+  private readonly alerts = inject(AlertService);
 
-  async preguntar(pregunta: PreguntaConfirmacion): Promise<boolean> {
-    const resultado = await this.alertas.confirm(undefined, pregunta.mensaje, pregunta.titulo, {
-      aceptar: pregunta.aceptar,
-      cancelar: pregunta.cancelar,
-      peligro: pregunta.peligro,
+  async ask(question: ConfirmationQuestion): Promise<boolean> {
+    const result = await this.alerts.confirm(undefined, question.message, question.title, {
+      accept: question.accept,
+      cancel: question.cancel,
+      danger: question.danger,
     });
-    return resultado.isConfirmed;
+    return result.isConfirmed;
   }
 }

@@ -4,22 +4,22 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { take } from 'rxjs';
 
 import { AuthApi } from '../../../../core/services/auth/auth.api';
-import { AuthService, RUTAS_AUTH } from '../../../../core/services/auth/auth.service';
-import { tokenDelFragmento } from '../../../../core/utils/enlaces';
-import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
+import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.service';
+import { fragmentToken } from '../../../../core/utils/links';
+import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Código de 6 dígitos (se aceptan espacios). */
-const CODIGO = /^\s*\d{3}\s*\d{3}\s*$/;
+const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
 
 /**
  * Estado que llega al crear la cuenta (`codigoEnviado`: la API ya envió el código) o al intentar entrar sin haber
  * confirmado el correo (`pedirCodigo`: se pide uno nuevo al abrir).
  */
-interface EstadoNavegacion {
-  correo?: string;
-  codigoEnviado?: boolean;
-  pedirCodigo?: boolean;
+interface NavigationStatus {
+  email?: string;
+  sentCode?: boolean;
+  requestCode?: boolean;
 }
 
 /**
@@ -37,10 +37,10 @@ interface EstadoNavegacion {
     <div>
       <h1 class="auth-title">Confirma tu correo</h1>
       <p class="auth-subtitle">
-        @if (modo() === 'codigo' && enviadoA(); as destino) {
-          Te enviamos un código de 6 dígitos a <strong class="text-text">{{ destino }}</strong>.
+        @if (mode() === 'code' && aSent(); as destination) {
+          Te enviamos un código de 6 dígitos a <strong class="text-text">{{ destination }}</strong>.
           Cópialo del correo y pégalo aquí.
-        } @else if (modo() === 'codigo') {
+        } @else if (mode() === 'code') {
           Te enviaremos un código de 6 dígitos para comprobar que el correo es tuyo.
         } @else {
           Estamos validando que esta dirección te pertenece.
@@ -48,33 +48,33 @@ interface EstadoNavegacion {
       </p>
     </div>
 
-    @if (confirmado()) {
+    @if (confirmed()) {
       <div class="ui-alert is-ok" role="status">
         <app-icon name="circle-check" [size]="18" />
         <span><strong>Correo confirmado.</strong> Ya puedes ingresar al sistema.</span>
       </div>
-      <a [routerLink]="rutas.login" class="ui-btn ui-btn-primary w-full">
+      <a [routerLink]="paths.login" class="ui-btn ui-btn-primary w-full">
         Iniciar sesión <app-icon name="arrow-right" [size]="18" />
       </a>
-    } @else if (modo() === 'enlace') {
-      @if (cargando()) {
+    } @else if (mode() === 'link') {
+      @if (loading()) {
         <div class="ui-alert is-info" role="status">
           <app-icon name="loader-circle" [size]="18" class="ui-spin" />
           <span>Confirmando tu correo…</span>
         </div>
-      } @else if (error(); as mensaje) {
+      } @else if (error(); as message) {
         <div class="ui-alert is-err" role="alert">
           <app-icon name="circle-alert" [size]="18" />
-          <span>{{ mensaje }}</span>
+          <span>{{ message }}</span>
         </div>
-        <button type="button" class="ui-btn ui-btn-primary w-full" (click)="usarCodigo()">
+        <button type="button" class="ui-btn ui-btn-primary w-full" (click)="useCode()">
           Confirmar con un código <app-icon name="key-round" [size]="18" />
         </button>
-        <a [routerLink]="rutas.login" class="ui-btn ui-btn-ghost w-full">Volver a iniciar sesión</a>
+        <a [routerLink]="paths.login" class="ui-btn ui-btn-ghost w-full">Volver a iniciar sesión</a>
       }
     } @else {
-      <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="enviar($event)">
-        <div class="ui-field" [hidden]="enviadoA()">
+      <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="send($event)">
+        <div class="ui-field" [hidden]="aSent()">
           <label class="ui-label" for="correo">Correo electrónico</label>
           <div class="ui-input-wrap">
             <app-icon name="mail" [size]="18" />
@@ -82,25 +82,25 @@ interface EstadoNavegacion {
               id="correo"
               type="email"
               class="ui-input"
-              formControlName="correo"
+              formControlName="email"
               autocomplete="username"
               autocapitalize="off"
               spellcheck="false"
               placeholder="nombre@empresa.pe"
-              [class.is-invalid]="errorCampo('correo')"
+              [class.is-invalid]="fieldError('email')"
             />
           </div>
-          @if (errorCampo('correo'); as e) {
+          @if (fieldError('email'); as e) {
             <p class="ui-field-error">{{ e }}</p>
           }
         </div>
 
-        @if (enviadoA(); as destino) {
+        @if (aSent(); as destination) {
           <div class="ui-alert is-info" role="status">
             <app-icon name="mail" [size]="17" />
             <span
               >¿No te llegó? Revisa la carpeta de correo no deseado o pide otro código.
-              <button type="button" class="ui-link" (click)="cambiarCorreo()">
+              <button type="button" class="ui-link" (click)="changeEmail()">
                 Usar otro correo
               </button></span
             >
@@ -112,16 +112,16 @@ interface EstadoNavegacion {
               <input
                 id="codigo"
                 class="ui-input font-mono tracking-[0.3em]"
-                formControlName="codigo"
+                formControlName="code"
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 placeholder="000000"
                 maxlength="7"
-                [class.is-invalid]="errorCampo('codigo')"
-                (input)="alEscribirCodigo()"
+                [class.is-invalid]="fieldError('code')"
+                (input)="onWriteCode()"
               />
             </div>
-            @if (errorCampo('codigo'); as e) {
+            @if (fieldError('code'); as e) {
               <p class="ui-field-error">{{ e }}</p>
             } @else {
               <p class="ui-field-help">
@@ -131,37 +131,37 @@ interface EstadoNavegacion {
           </div>
         }
 
-        @if (error(); as mensaje) {
+        @if (error(); as message) {
           <div class="ui-alert is-err" role="alert">
-            <app-icon name="circle-alert" [size]="17" /><span>{{ mensaje }}</span>
+            <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
           </div>
         }
 
         <button
           type="submit"
           class="ui-btn ui-btn-primary ui-btn-lg w-full"
-          [disabled]="cargando()"
+          [disabled]="loading()"
         >
-          @if (cargando()) {
+          @if (loading()) {
             <app-icon name="loader-circle" [size]="18" class="ui-spin" />
           } @else {
-            <app-icon [name]="enviadoA() ? 'circle-check' : 'send'" [size]="18" />
+            <app-icon [name]="aSent() ? 'circle-check' : 'send'" [size]="18" />
           }
-          {{ enviadoA() ? 'Confirmar correo' : 'Enviarme un código' }}
+          {{ aSent() ? 'Confirmar correo' : 'Enviarme un código' }}
         </button>
-        @if (enviadoA()) {
+        @if (aSent()) {
           <button
             type="button"
             class="ui-btn ui-btn-ghost w-full"
-            [disabled]="cargando()"
-            (click)="pedirCodigo()"
+            [disabled]="loading()"
+            (click)="requestCode()"
           >
             <app-icon name="rotate-ccw" [size]="17" />Enviar otro código
           </button>
         }
       </form>
       <p class="m-0 text-center text-muted">
-        <a [routerLink]="rutas.login" class="ui-link">Volver a iniciar sesión</a>
+        <a [routerLink]="paths.login" class="ui-link">Volver a iniciar sesión</a>
       </p>
     }
   `,
@@ -175,77 +175,77 @@ export class ConfirmEmailComponent {
   private readonly api = inject(AuthApi);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly rutas = RUTAS_AUTH;
-  protected readonly modo = signal<'enlace' | 'codigo'>('enlace');
-  protected readonly cargando = signal(false);
-  protected readonly confirmado = signal(false);
+  protected readonly paths = AUTH_PATHS;
+  protected readonly mode = signal<'link' | 'code'>('link');
+  protected readonly loading = signal(false);
+  protected readonly confirmed = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly enviadoA = signal<string | null>(null);
-  protected readonly intentado = signal(false);
-  private readonly erroresApi = signal<Record<string, string>>({});
+  protected readonly aSent = signal<string | null>(null);
+  protected readonly attempted = signal(false);
+  private readonly errorsApi = signal<Record<string, string>>({});
 
-  private readonly estado = (history.state as EstadoNavegacion | null) ?? {};
+  private readonly status = (history.state as NavigationStatus | null) ?? {};
 
   protected readonly form = this.fb.nonNullable.group({
-    correo: [this.estado.correo ?? '', [Validators.required, Validators.email]],
-    codigo: [''],
+    email: [this.status.email ?? '', [Validators.required, Validators.email]],
+    code: [''],
   });
 
   constructor() {
     // Las credenciales en memoria solo sirven mientras se confirma en esta pantalla.
-    inject(DestroyRef).onDestroy(() => this.auth.olvidarParaConfirmar());
-    this.route.fragment.pipe(take(1)).subscribe((fragmento) => {
-      const token = tokenDelFragmento(fragmento);
+    inject(DestroyRef).onDestroy(() => this.auth.forgetForConfirm());
+    this.route.fragment.pipe(take(1)).subscribe((fragment) => {
+      const token = fragmentToken(fragment);
       if (token) {
-        this.confirmarEnlace(token);
+        this.confirmLink(token);
         return;
       }
-      this.usarCodigo();
-      const correo = this.form.controls.correo.value.trim();
-      if (correo && this.estado.codigoEnviado) {
-        this.enviadoA.set(correo);
-        queueMicrotask(() => document.getElementById('codigo')?.focus());
-      } else if (correo && this.estado.pedirCodigo) {
-        this.pedirCodigo();
+      this.useCode();
+      const email = this.form.controls.email.value.trim();
+      if (email && this.status.sentCode) {
+        this.aSent.set(email);
+        queueMicrotask(() => document.getElementById('code')?.focus());
+      } else if (email && this.status.requestCode) {
+        this.requestCode();
       }
     });
   }
 
   /** Al pegar o completar los 6 dígitos, confirma sin pulsar el botón. */
-  protected alEscribirCodigo(): void {
-    if (this.erroresApi()['codigo']) {
-      this.erroresApi.set({});
+  protected onWriteCode(): void {
+    if (this.errorsApi()['code']) {
+      this.errorsApi.set({});
     }
-    if (this.form.controls.codigo.value.replace(/\D/g, '').length === 6 && !this.cargando()) {
-      this.confirmarCodigo();
+    if (this.form.controls.code.value.replace(/\D/g, '').length === 6 && !this.loading()) {
+      this.confirmCode();
     }
   }
 
   /** Vuelve a pedir el correo (por ejemplo, si se escribió mal). */
-  protected cambiarCorreo(): void {
-    this.enviadoA.set(null);
+  protected changeEmail(): void {
+    this.aSent.set(null);
     this.error.set(null);
-    this.erroresApi.set({});
-    this.form.controls.codigo.reset();
-    queueMicrotask(() => document.getElementById('correo')?.focus());
+    this.errorsApi.set({});
+    this.form.controls.code.reset();
+    queueMicrotask(() => document.getElementById('email')?.focus());
   }
 
-  protected usarCodigo(): void {
-    this.modo.set('codigo');
+  protected useCode(): void {
+    this.mode.set('code');
     this.error.set(null);
-    queueMicrotask(() => document.getElementById('correo')?.focus());
+    queueMicrotask(() => document.getElementById('email')?.focus());
   }
 
-  protected errorCampo(campo: 'correo' | 'codigo'): string | null {
-    const api = this.erroresApi()[campo];
+  protected fieldError(field: 'email' | 'code'): string | null {
+    const api = this.errorsApi()[field];
     if (api) {
       return api;
     }
-    if (!this.intentado()) {
+    if (!this.attempted()) {
       return null;
     }
-    const control = this.form.controls[campo];
-    if (campo === 'correo') {
+    const control = this.form.controls[field];
+    if (field === 'email') {
       return control.hasError('required')
         ? 'Escribe tu correo.'
         : control.hasError('email')
@@ -255,98 +255,98 @@ export class ConfirmEmailComponent {
     if (control.value.trim() === '') {
       return 'Escribe el código de 6 dígitos que te llegó.';
     }
-    return CODIGO.test(control.value) ? null : 'El código tiene 6 dígitos.';
+    return CODE.test(control.value) ? null : 'El código tiene 6 dígitos.';
   }
 
   /** Primero pide el código; con el código ya pedido, confirma. */
-  protected enviar(event: Event): void {
+  protected send(event: Event): void {
     event.preventDefault();
-    if (this.enviadoA()) {
-      this.confirmarCodigo();
+    if (this.aSent()) {
+      this.confirmCode();
     } else {
-      this.pedirCodigo();
+      this.requestCode();
     }
   }
 
-  protected pedirCodigo(): void {
-    this.intentado.set(true);
-    this.erroresApi.set({});
+  protected requestCode(): void {
+    this.attempted.set(true);
+    this.errorsApi.set({});
     this.error.set(null);
-    if (this.cargando() || this.errorCampo('correo')) {
+    if (this.loading() || this.fieldError('email')) {
       return;
     }
-    const correo = this.form.controls.correo.value.trim();
-    this.cargando.set(true);
-    this.api.pedirCodigoConfirmacion(correo).subscribe({
+    const email = this.form.controls.email.value.trim();
+    this.loading.set(true);
+    this.api.requestConfirmationCode(email).subscribe({
       next: () => {
-        this.cargando.set(false);
-        this.enviadoA.set(correo);
-        this.intentado.set(false);
-        this.form.controls.codigo.reset();
-        queueMicrotask(() => document.getElementById('codigo')?.focus());
+        this.loading.set(false);
+        this.aSent.set(email);
+        this.attempted.set(false);
+        this.form.controls.code.reset();
+        queueMicrotask(() => document.getElementById('code')?.focus());
       },
       error: (error: unknown) => {
-        this.cargando.set(false);
-        this.error.set(mensajeDeError(error));
+        this.loading.set(false);
+        this.error.set(errorMessage(error));
       },
     });
   }
 
-  private confirmarCodigo(): void {
-    this.intentado.set(true);
-    this.erroresApi.set({});
+  private confirmCode(): void {
+    this.attempted.set(true);
+    this.errorsApi.set({});
     this.error.set(null);
-    if (this.cargando() || this.errorCampo('correo') || this.errorCampo('codigo')) {
+    if (this.loading() || this.fieldError('email') || this.fieldError('code')) {
       return;
     }
-    this.cargando.set(true);
-    const correo = this.form.controls.correo.value.trim();
-    const codigo = this.form.controls.codigo.value.replace(/\s+/g, '');
-    this.api.confirmarCorreoConCodigo(correo, codigo).subscribe({
-      next: () => this.entrarOMostrarConfirmado(correo),
+    this.loading.set(true);
+    const email = this.form.controls.email.value.trim();
+    const code = this.form.controls.code.value.replace(/\s+/g, '');
+    this.api.confirmEmailWithCode(email, code).subscribe({
+      next: () => this.enterOShowConfirmed(email),
       error: (error: unknown) => {
-        this.cargando.set(false);
-        const errores = erroresPorCampo(error);
-        if (errores['codigo']) {
-          this.erroresApi.set(errores);
-          this.form.controls.codigo.reset();
+        this.loading.set(false);
+        const errors = errorsByField(error);
+        if (errors['code']) {
+          this.errorsApi.set(errors);
+          this.form.controls.code.reset();
         } else {
-          this.error.set(mensajeDeError(error));
+          this.error.set(errorMessage(error));
         }
       },
     });
   }
 
   /** Con las credenciales en memoria entra de una vez; si no, muestra que ya puede iniciar sesión. */
-  private entrarOMostrarConfirmado(correo: string): void {
-    const entrar = this.auth.entrarTrasConfirmar(correo);
-    if (!entrar) {
-      this.cargando.set(false);
-      this.confirmado.set(true);
+  private enterOShowConfirmed(email: string): void {
+    const enter = this.auth.enterAfterConfirm(email);
+    if (!enter) {
+      this.loading.set(false);
+      this.confirmed.set(true);
       return;
     }
-    entrar.subscribe({
-      next: (resultado) =>
+    enter.subscribe({
+      next: (result) =>
         void this.router.navigateByUrl(
-          resultado === 'segundoFactor' ? RUTAS_AUTH.segundoFactor : this.auth.destinoTrasEntrar(),
+          result === 'secondFactor' ? AUTH_PATHS.secondFactor : this.auth.destinationAfterEnter(),
         ),
       error: () => {
-        this.cargando.set(false);
-        this.confirmado.set(true);
+        this.loading.set(false);
+        this.confirmed.set(true);
       },
     });
   }
 
-  private confirmarEnlace(token: string): void {
-    this.cargando.set(true);
-    this.api.confirmarCorreo(token).subscribe({
+  private confirmLink(token: string): void {
+    this.loading.set(true);
+    this.api.confirmEmail(token).subscribe({
       next: () => {
-        this.cargando.set(false);
-        this.confirmado.set(true);
+        this.loading.set(false);
+        this.confirmed.set(true);
       },
       error: (error: unknown) => {
-        this.cargando.set(false);
-        this.error.set(`${mensajeDeError(error)} Puedes confirmarlo con un código de 6 dígitos.`);
+        this.loading.set(false);
+        this.error.set(`${errorMessage(error)} Puedes confirmarlo con un código de 6 dígitos.`);
       },
     });
   }

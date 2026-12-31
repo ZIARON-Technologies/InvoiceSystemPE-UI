@@ -13,7 +13,7 @@ import { AuthService } from '../../core/services/auth/auth.service';
 import { LayoutService } from '../../core/services/ui/layout.service';
 import { PageService } from '../../core/services/ui/page.service';
 import { ToastService } from '../../core/services/ui/toast.service';
-import { caminoHasta } from '../../core/utils/menu.utils';
+import { pathUntil } from '../../core/utils/menu.utils';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
@@ -51,35 +51,35 @@ export class MainLayoutComponent {
   private readonly toast = inject(ToastService);
 
   /** Clave del contenido: cambia con la empresa activa y obliga a recrear la pantalla. */
-  protected readonly claveEmpresa = computed(() => this.auth.empresa()?.idPublico ?? 'sin-empresa');
+  protected readonly companyPassword = computed(() => this.auth.company()?.publicId ?? 'sin-empresa');
 
   constructor() {
-    let anterior: string | null = null;
+    let previous: string | null = null;
     effect(() => {
-      const actual = this.claveEmpresa();
-      if (anterior !== null && anterior !== actual) {
-        untracked(() => this.revisarPermiso());
+      const current = this.companyPassword();
+      if (previous !== null && previous !== current) {
+        untracked(() => this.reviewPermission());
       }
-      anterior = actual;
+      previous = current;
     });
   }
 
   /** Si la pantalla abierta exige un permiso que el perfil no tiene en la empresa nueva, vuelve al inicio. */
-  private revisarPermiso(): void {
+  private reviewPermission(): void {
     const url = this.router.url.split(/[?#]/)[0];
     // Los permisos de plataforma no dependen de la empresa: no se revisan al cambiarla.
-    const sinPermiso = caminoHasta(MENU, url).some(
-      (opcion) =>
-        opcion.permiso &&
-        !opcion.permiso.startsWith('plataforma.') &&
-        !this.auth.tienePermiso(opcion.permiso),
+    const withoutPermission = pathUntil(MENU, url).some(
+      (option) =>
+        option.permission &&
+        !option.permission.startsWith('plataforma.') &&
+        !this.auth.hasPermission(option.permission),
     );
-    if (sinPermiso) {
-      this.toast.mostrar(
+    if (withoutPermission) {
+      this.toast.show(
         'En esta empresa tu perfil no tiene acceso a esa opción. Te llevamos al inicio.',
         'info',
       );
-      void this.router.navigateByUrl('/inicio');
+      void this.router.navigateByUrl('/start');
     }
   }
 }

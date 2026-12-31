@@ -5,6 +5,7 @@ import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 
 import { ItemFrecuente, UltimaVentaCliente } from '../../../../core/models/comprobante.model';
+import { AuthService } from '../../../../core/services/auth/auth.service';
 
 import { EmitirComponent, errorDocumento } from './emitir.component';
 
@@ -46,6 +47,8 @@ describe('atajos de Emitir', () => {
       imports: [EmitirComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    // Con permiso de emitir: sin él, Emitir redirige al listado y la prueba no llega al formulario.
+    vi.spyOn(TestBed.inject(AuthService), 'tienePermiso').mockReturnValue(true);
     const fixture = TestBed.createComponent(EmitirComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();

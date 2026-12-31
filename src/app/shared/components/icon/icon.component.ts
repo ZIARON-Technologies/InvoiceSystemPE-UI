@@ -6,7 +6,7 @@ import { ICONS, IconName } from './icons';
 /**
  * Icono SVG de Lucide: `<app-icon name="house" />`.
  * Toma el color del texto (`currentColor`) y el tamaño de `size` (px).
- * Los iconos disponibles están en `icons.ts` (se generan con `tools/generar-iconos.mjs`).
+ * Los iconos disponibles están en `icons.ts` (se generan con `tools/generate-icons.mjs`).
  */
 @Component({
   selector: 'app-icon',

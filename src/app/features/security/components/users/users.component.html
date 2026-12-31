@@ -113,18 +113,18 @@
   subtitle="Dale acceso a esta empresa a una persona de tu equipo o a tu contador."
 >
   <form
-    id="form-nuevo"
+    id="form-new"
     class="flex flex-col gap-4"
     novalidate
     [formGroup]="newItem"
     (ngSubmit)="add()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="nuevo-correo">Correo</label>
+      <label class="ui-label" for="new-email">Correo</label>
       <div class="ui-input-wrap">
         <app-icon name="mail" [size]="18" />
         <input
-          id="nuevo-correo"
+          id="new-email"
           type="email"
           class="ui-input"
           formControlName="email"
@@ -141,9 +141,9 @@
     </div>
 
     <div class="ui-field">
-      <label class="ui-label" for="nuevo-perfil">Perfil</label>
+      <label class="ui-label" for="new-role">Perfil</label>
       <select
-        id="nuevo-perfil"
+        id="new-role"
         class="ui-select"
         formControlName="publicIdRole"
         [class.is-invalid]="newError('publicIdRole')"
@@ -174,9 +174,9 @@
         </div>
       }
       <div class="ui-field">
-        <label class="ui-label" for="nuevo-nombres">Nombres</label>
+        <label class="ui-label" for="new-names">Nombres</label>
         <input
-          id="nuevo-nombres"
+          id="new-names"
           class="ui-input"
           formControlName="names"
           autocomplete="off"
@@ -188,9 +188,9 @@
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="ui-field">
-          <label class="ui-label" for="nuevo-apellido-paterno">Apellido paterno</label>
+          <label class="ui-label" for="new-paternal-surname">Apellido paterno</label>
           <input
-            id="nuevo-apellido-paterno"
+            id="new-paternal-surname"
             class="ui-input"
             formControlName="paternalSurname"
             autocomplete="off"
@@ -201,9 +201,9 @@
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="nuevo-apellido-materno">Apellido materno</label>
+          <label class="ui-label" for="new-maternal-surname">Apellido materno</label>
           <input
-            id="nuevo-apellido-materno"
+            id="new-maternal-surname"
             class="ui-input"
             formControlName="maternalSurname"
             autocomplete="off"
@@ -222,7 +222,7 @@
     </button>
     <button
       type="submit"
-      form="form-nuevo"
+      form="form-new"
       class="ui-btn ui-btn-primary"
       [disabled]="newSaving()"
     >
@@ -292,14 +292,14 @@
   width="sm"
 >
   <form
-    id="form-acceso"
+    id="form-access"
     class="flex flex-col gap-4"
     [formGroup]="access"
     (ngSubmit)="saveAccess()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="acceso-perfil">Perfil</label>
-      <select id="acceso-perfil" class="ui-select" formControlName="publicIdRole">
+      <label class="ui-label" for="access-role">Perfil</label>
+      <select id="access-role" class="ui-select" formControlName="publicIdRole">
         @for (p of roles(); track p.publicId) {
           <option [value]="p.publicId">{{ p.name }}</option>
         }
@@ -314,7 +314,7 @@
     <button type="button" class="ui-btn ui-btn-ghost" (click)="editing.set(null)">Cancelar</button>
     <button
       type="submit"
-      form="form-acceso"
+      form="form-access"
       class="ui-btn ui-btn-primary"
       [disabled]="accessSaving()"
     >

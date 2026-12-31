@@ -63,7 +63,7 @@ export const MENU: MenuItem[] = [
         icon: 'truck',
         children: [
           {
-            id: 'guia-nueva',
+            id: 'new-despatch-advice',
             label: 'Emitir guía',
             route: '/sales/issue-despatch-advice',
             permission: PERMISSIONS.issueDespatchAdvices,
@@ -112,7 +112,7 @@ export const MENU: MenuItem[] = [
     icon: 'chart-column',
     children: [
       {
-        id: 'ventas-periodo',
+        id: 'sales-period',
         label: 'Ventas por período',
         icon: 'chart-column',
         route: '/reports/sales',
@@ -155,7 +155,7 @@ export const MENU: MenuItem[] = [
         permission: PERMISSIONS.credentialCompany,
       },
       {
-        id: 'integraciones',
+        id: 'integrations',
         label: 'Integraciones',
         icon: 'webhook',
         children: [
@@ -204,7 +204,7 @@ export const MENU: MenuItem[] = [
         permission: PERMISSIONS.securityManage,
       },
       {
-        id: 'actividad-empresa',
+        id: 'company-activity',
         label: 'Actividad',
         icon: 'history',
         route: '/security/activity',
@@ -218,42 +218,42 @@ export const MENU: MenuItem[] = [
     icon: 'shield-check',
     children: [
       {
-        id: 'plataforma-cuentas',
+        id: 'platform-accounts',
         label: 'Cuentas',
         icon: 'building-2',
         route: '/platform/accounts',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
-        id: 'plataforma-pagos',
+        id: 'platform-payments',
         label: 'Pagos y vouchers',
         icon: 'banknote',
         route: '/platform/payments',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
-        id: 'plataforma-comercial',
+        id: 'commercial-platform',
         label: 'Planes, cupones y bancos',
         icon: 'settings',
         route: '/platform/commercial',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
-        id: 'plataforma-personalizados',
+        id: 'platform-custom-plans',
         label: 'Planes a medida',
         icon: 'package',
         route: '/platform/custom-plans',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
-        id: 'plataforma-permisos',
+        id: 'platform-permissions',
         label: 'Permisos de plataforma',
         icon: 'key-round',
         route: '/platform/permissions',
         permission: PLATFORM_PERMISSIONS.permissionsManage,
       },
       {
-        id: 'plataforma-auditoria',
+        id: 'platform-audit',
         label: 'Auditoría y eventos',
         icon: 'history',
         route: '/platform/audit',

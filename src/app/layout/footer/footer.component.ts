@@ -14,9 +14,9 @@ import { environment } from '../../../environments/environment';
     <span
       >© {{ year }} <strong>{{ name }}</strong> · v{{ version }}</span
     >
-    <span class="app-footer-firma">
+    <span class="app-footer-signature">
       Desarrollado por
-      <span class="app-firma-ziaron">ZIARON Technologies</span>
+      <span class="app-ziaron-signature">ZIARON Technologies</span>
     </span>
   `,
   host: { class: 'app-footer' },

@@ -80,16 +80,16 @@
   title="Nueva serie"
   subtitle="Con una serie nueva, tu primer comprobante sale con el número 1."
   ><form
-    id="form-serie"
+    id="form-series"
     class="flex flex-col gap-4"
     novalidate
     [formGroup]="form"
     (ngSubmit)="save()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="serie-tipo">Tipo de comprobante</label
+      <label class="ui-label" for="series-type">Tipo de comprobante</label
       ><select
-        id="serie-tipo"
+        id="series-type"
         class="ui-select"
         formControlName="documentType"
         [class.is-invalid]="fieldError('documentType')"
@@ -104,9 +104,9 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="serie-codigo">Código de serie</label
+      <label class="ui-label" for="series-code">Código de serie</label
       ><input
-        id="serie-codigo"
+        id="series-code"
         class="ui-input font-mono uppercase"
         maxlength="4"
         formControlName="code"
@@ -118,7 +118,7 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="serie-ultimo"
+      <label class="ui-label" for="series-last"
         >¿Ya emitiste con esta serie en otro sistema? (opcional)</label
       >
       <p class="text-sm text-muted">
@@ -126,7 +126,7 @@
         nueva, déjalo en 0.
       </p>
       <input
-        id="serie-ultimo"
+        id="series-last"
         type="number"
         min="0"
         class="ui-input"
@@ -141,7 +141,7 @@
   <ng-container pie
     ><button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
       <app-icon name="x" [size]="17" />Cancelar</button
-    ><button type="submit" form="form-serie" class="ui-btn ui-btn-primary" [disabled]="saving()">
+    ><button type="submit" form="form-series" class="ui-btn ui-btn-primary" [disabled]="saving()">
       <app-icon
         [name]="saving() ? 'loader-circle' : 'save'"
         [size]="17"

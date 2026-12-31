@@ -15,11 +15,11 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   selector: 'app-account-activity',
   imports: [DatePipe, IconComponent],
   template: `
-    <section class="ui-card" aria-labelledby="actividad-titulo">
+    <section class="ui-card" aria-labelledby="activity-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="actividad-titulo">Actividad reciente</h2>
+          <h2 class="ui-card-title" id="activity-title">Actividad reciente</h2>
           <div class="ui-card-subtitle">
             Si ves algo que no hiciste, cambia tu contraseña y activa la verificación en dos pasos.
           </div>

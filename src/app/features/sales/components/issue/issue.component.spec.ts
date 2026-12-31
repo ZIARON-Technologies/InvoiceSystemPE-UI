@@ -10,7 +10,7 @@ import { AuthService } from '../../../../core/services/auth/auth.service';
 import { IssueComponent, documentError } from './issue.component';
 
 describe('documentError', () => {
-  it('valida RUC, DNI y otros documentos como la API', () => {
+  it('validates RUC, DNI and other documents like the API', () => {
     expect(documentError('6', '20131312955')).toBeNull();
     expect(documentError('6', '20131312956')).toBe('El RUC debe tener 11 dígitos válidos.');
     expect(documentError('1', '4567 8912')).toBeNull();
@@ -20,8 +20,8 @@ describe('documentError', () => {
   });
 });
 
-describe('validaciones de ítems de emisión', () => {
-  it('asocia índices de API desde cero con el control correspondiente', () => {
+describe('issuance item validations', () => {
+  it('maps zero-based API indexes to the matching control', () => {
     const first = new FormControl('');
     const second = new FormControl('');
     const items = new FormArray([
@@ -40,7 +40,7 @@ describe('validaciones de ítems de emisión', () => {
   });
 });
 
-describe('atajos de Emitir', () => {
+describe('Issue shortcuts', () => {
   /** Monta Emitir sin API: las consultas del arranque se responden vacías. */
   async function mount() {
     TestBed.configureTestingModule({
@@ -72,7 +72,7 @@ describe('atajos de Emitir', () => {
     times: 40,
   };
 
-  it('un ítem frecuente ocupa la fila vacía y, si ya tiene datos, agrega otra', async () => {
+  it('a frequent item fills the empty row and, if it already has data, adds another', async () => {
     const issue = await mount();
     issue.addFrequent(frequent);
     expect(issue.items.length).toBe(1);
@@ -87,7 +87,7 @@ describe('atajos de Emitir', () => {
     expect(issue.items.at(1).value.description).toBe('Gaseosa 1 L');
   });
 
-  it('repetir la última venta copia sus ítems y su moneda', async () => {
+  it('repeating the last sale copies its items and currency', async () => {
     const issue = await mount();
     issue.lastSale.set({
       seriesNumber: 'B001-00000120',

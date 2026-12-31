@@ -9,16 +9,16 @@
 <div class="app-sidebar-body ui-scroll">
   <!-- Buscador del menú -->
   <div class="app-menu-search" role="search">
-    <label for="filtro-menu" class="sr-only">Buscar en el menú</label>
+    <label for="menu-filter" class="sr-only">Buscar en el menú</label>
     <app-icon name="search" [size]="15" class="app-menu-search-icon" />
     <input
       #searchInput
-      id="filtro-menu"
+      id="menu-filter"
       type="search"
       placeholder="Buscar en el menú…"
       autocomplete="off"
       spellcheck="false"
-      aria-controls="menu-principal"
+      aria-controls="main-menu"
       [value]="filter()"
       (input)="inputFilterOn($event)"
       (keydown)="onFilterKeydown($event)"
@@ -27,7 +27,7 @@
   </div>
 
   <nav aria-label="Navegación principal">
-    <ul class="app-menu" id="menu-principal">
+    <ul class="app-menu" id="main-menu">
       @for (item of menu(); track item.id) {
         <ng-container *ngTemplateOutlet="node; context: { $implicit: item, level: 1 }" />
       }
@@ -44,7 +44,7 @@
     class="app-menu-item"
     [class]="'app-menu-item lvl-' + level"
     [class.is-open]="isOpen(item)"
-    [class.contiene-activa]="containsActive(item)"
+    [class.contains-active]="containsActive(item)"
   >
     @if (item.children?.length) {
       <button

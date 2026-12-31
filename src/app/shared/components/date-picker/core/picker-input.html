@@ -8,8 +8,8 @@
   class="ui-picker"
   [class.ui-picker-sm]="size() === 'sm'"
   [class.ui-picker-lg]="size() === 'lg'"
-  [class.ui-picker-con-limpiar]="clearable() && text() && !isDisabled()"
-  [class.ui-picker-con-extra]="!!addonTemplate()"
+  [class.ui-picker-with-clear]="clearable() && text() && !isDisabled()"
+  [class.ui-picker-with-extra]="!!addonTemplate()"
 >
   <input
     #input
@@ -31,11 +31,11 @@
     (keydown)="onKeydown($event)"
     (blur)="onBlur($event)"
   />
-  <div class="ui-picker-acciones">
+  <div class="ui-picker-actions">
     @if (clearable() && text() && !isDisabled()) {
       <button
         type="button"
-        class="ui-picker-btn ui-picker-limpiar"
+        class="ui-picker-btn ui-picker-clear"
         tabindex="-1"
         title="Limpiar"
         aria-label="Limpiar"
@@ -51,7 +51,7 @@
       tabindex="-1"
       title="Abrir calendario"
       aria-label="Abrir calendario"
-      [class.is-activo]="isOpen()"
+      [class.is-active]="isOpen()"
       [disabled]="isDisabled()"
       (mousedown)="$event.preventDefault()"
       (click)="toggle()"

@@ -312,7 +312,7 @@ export class DocumentDetailComponent {
     this.destinationEmail.set('');
     this.emailError.set(null);
     this.openEmailModal.set(true);
-    queueMicrotask(() => document.getElementById('correo-destino')?.focus());
+    queueMicrotask(() => document.getElementById('destination-email')?.focus());
   }
 
   protected updateEmail(event: Event): void {

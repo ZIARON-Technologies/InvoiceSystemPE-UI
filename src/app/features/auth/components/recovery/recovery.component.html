@@ -37,11 +37,11 @@
       (submit)="save($event)"
     >
       <div class="ui-field">
-        <label class="ui-label" for="codigo">Código del correo</label>
+        <label class="ui-label" for="code">Código del correo</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" />
           <input
-            id="codigo"
+            id="code"
             class="ui-input font-mono tracking-[0.3em]"
             formControlName="code"
             inputmode="numeric"
@@ -58,11 +58,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="claveNueva">Contraseña nueva</label>
+        <label class="ui-label" for="new-password">Contraseña nueva</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
-            id="claveNueva"
+            id="new-password"
             class="ui-input pr-11"
             formControlName="newPassword"
             autocomplete="new-password"
@@ -79,7 +79,7 @@
             <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
           </button>
         </div>
-        <ul class="ui-reglas">
+        <ul class="ui-rules">
           @for (rule of rules; track rule.text; let i = $index) {
             <li [class.is-ok]="met()[i]">
               <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
@@ -93,11 +93,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="confirmacion">Repite la contraseña nueva</label>
+        <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
-            id="confirmacion"
+            id="confirmation"
             class="ui-input"
             formControlName="confirmation"
             autocomplete="new-password"
@@ -138,11 +138,11 @@
 } @else {
   <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
     <div class="ui-field">
-      <label class="ui-label" for="correo">Correo electrónico</label>
+      <label class="ui-label" for="email">Correo electrónico</label>
       <div class="ui-input-wrap">
         <app-icon name="mail" [size]="18" />
         <input
-          id="correo"
+          id="email"
           type="email"
           class="ui-input"
           placeholder="nombre@empresa.pe"
@@ -152,11 +152,11 @@
           [formControl]="email"
           [class.is-invalid]="invalid()"
           [attr.aria-invalid]="invalid()"
-          [attr.aria-describedby]="invalid() ? 'correo-error' : null"
+          [attr.aria-describedby]="invalid() ? 'email-error' : null"
         />
       </div>
       @if (invalid()) {
-        <p class="ui-field-error" id="correo-error">
+        <p class="ui-field-error" id="email-error">
           {{
             email.hasError('required')
               ? 'Escribe tu correo.'

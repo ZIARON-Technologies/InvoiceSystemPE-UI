@@ -332,7 +332,7 @@ export class NewDespatchAdviceComponent {
   protected addItem(): void {
     this.items.push(this.itemNew());
     queueMicrotask(() =>
-      document.getElementById(`guia-item-${this.items.length - 1}-descripcion`)?.focus(),
+      document.getElementById(`despatch-advice-item-${this.items.length - 1}-descripcion`)?.focus(),
     );
   }
 
@@ -348,7 +348,7 @@ export class NewDespatchAdviceComponent {
     }
     this.documents.push(this.newDocument());
     queueMicrotask(() =>
-      document.getElementById(`guia-doc-${this.documents.length - 1}-numero`)?.focus(),
+      document.getElementById(`despatch-advice-doc-${this.documents.length - 1}-numero`)?.focus(),
     );
   }
 
@@ -618,7 +618,7 @@ export class NewDespatchAdviceComponent {
       this.form.markAllAsTouched();
       queueMicrotask(() =>
         (
-          document.querySelector('app-guia-remision-nueva .is-invalid') as HTMLElement | null
+          document.querySelector('app-new-despatch-advice .is-invalid') as HTMLElement | null
         )?.focus(),
       );
       return;

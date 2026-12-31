@@ -99,7 +99,7 @@ describe('App', () => {
     await promise;
   }
 
-  it('sin sesión lleva a /auth/login (URL limpia) y recuerda en memoria a dónde se iba', async () => {
+  it('without a session leads to /auth/login (clean URL) and remembers in memory where it was going', async () => {
     const html = await navigate('/sales/issue');
 
     expect(TestBed.inject(Router).url).toBe('/auth/login');
@@ -108,44 +108,44 @@ describe('App', () => {
     expect(html.querySelector('.app-sidebar')).toBeNull();
   });
 
-  it('las direcciones anteriores llevan a /auth', async () => {
+  it('the old addresses lead to /auth', async () => {
     await navigate('/login');
     expect(TestBed.inject(Router).url).toBe('/auth/login');
   });
 
-  it('muestra el registro en /auth/register', async () => {
+  it('shows sign-up at /auth/register', async () => {
     const html = await navigate('/auth/register');
     expect(html.querySelector('.auth-title')?.textContent).toContain('Crea tu cuenta');
   });
 
-  it('con sesión muestra el layout con la marca, la empresa y el pie', async () => {
+  it('with a session shows the layout with the brand, the company and the footer', async () => {
     await withSession();
     const html = await navigate('/start');
 
     expect(html.querySelector('.app-page-title')?.textContent).toContain('Inicio');
     expect(html.querySelector('.app-sidebar .app-brand-name')?.textContent).toBe('InvoiceSystem');
-    expect(html.querySelector('.app-user-empresa')?.textContent).toContain(
+    expect(html.querySelector('.app-user-company')?.textContent).toContain(
       'Pollería El Buen Sabor',
     );
     expect(html.querySelector('.app-footer')?.textContent).toContain('ZIARON Technologies');
   });
 
-  it('un usuario sin empresas ve la invitación a registrar la primera', async () => {
+  it('a user without companies sees the invitation to register the first one', async () => {
     await withSession({ ...SESSION, company: null, companiesTotal: 0 });
     const html = await navigate('/start');
 
-    expect(html.querySelector('.app-elegir-usuario')?.textContent).toContain('Wilmer Gómez');
+    expect(html.querySelector('.app-choose-user')?.textContent).toContain('Wilmer Gómez');
     expect(html.textContent).toContain('Registra tu empresa');
   });
 
-  it('con sesión, el inicio de sesión redirige al panel', async () => {
+  it('with a session, sign-in redirects to the dashboard', async () => {
     await withSession();
     await navigate('/auth/login');
 
     expect(TestBed.inject(Router).url).toBe('/start');
   });
 
-  it('el menú solo muestra lo que permite el perfil', async () => {
+  it('the menu only shows what the role allows', async () => {
     await withSession({
       ...SESSION,
       company: { ...SESSION.company!, role: 'Caja', permissions: ['customers.view'] },
@@ -161,14 +161,14 @@ describe('App', () => {
     expect(html.querySelector('.app-header .ui-btn-brand')).toBeNull();
   });
 
-  it('sin permiso, una pantalla protegida vuelve al inicio', async () => {
+  it('without permission, a protected screen returns to start', async () => {
     await withSession({ ...SESSION, company: { ...SESSION.company!, permissions: [] } });
     await navigate('/security/users');
 
     expect(TestBed.inject(Router).url).toBe('/start');
   });
 
-  it('con contraseña temporal solo puede ir a cambiarla', async () => {
+  it('with a temporary password can only go change it', async () => {
     await withSession({ ...SESSION, user: { ...SESSION.user, mustChangePassword: true } });
     const html = await navigate('/start');
 
@@ -176,7 +176,7 @@ describe('App', () => {
     expect(html.querySelector('.auth-title')?.textContent).toContain('Crea tu contraseña');
   });
 
-  it('con varias empresas y ninguna elegida, cualquier pantalla lleva a "Elige tu empresa"', async () => {
+  it('with several companies and none chosen, any screen leads to company selection', async () => {
     await withSession({ ...SESSION, company: null, companiesTotal: 2 });
     const html = await navigate('/sales/issue');
 

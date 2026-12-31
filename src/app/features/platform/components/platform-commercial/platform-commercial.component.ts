@@ -96,7 +96,7 @@ export class PlatformCommercialComponent {
     percentage: ['', Validators.required],
     validFrom: [this.today, Validators.required],
     validUntil: [''],
-    typeDuration: ['months' as 'months' | 'days' | 'siempre'],
+    typeDuration: ['months' as 'months' | 'days' | 'forever'],
     duration: ['1'],
     maxUses: [''],
     planCode: [''],
@@ -277,11 +277,11 @@ export class PlatformCommercialComponent {
       this.errorModal.set('Revisa el código y un porcentaje entre 0 y 100.');
       return;
     }
-    const duration = f.typeDuration === 'siempre' ? null : integer(f.duration);
+    const duration = f.typeDuration === 'forever' ? null : integer(f.duration);
     const ok = await this.confirm.ask({
       title: `¿Crear el cupón ${f.code.trim().toUpperCase()}?`,
       message: `Descuento de ${percentage}% ${
-        f.typeDuration === 'siempre'
+        f.typeDuration === 'forever'
           ? 'mientras dure la suscripción'
           : `por ${duration} ${f.typeDuration === 'months' ? 'mes(es)' : 'día(s)'}`
       }${f.planCode ? ` en el plan ${f.planCode}` : ''}.`,

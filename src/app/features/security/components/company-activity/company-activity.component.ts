@@ -30,11 +30,11 @@ const SIZE = 25;
   selector: 'app-company-activity',
   imports: [DatePipe, ReactiveFormsModule, DatePickerComponent, IconComponent],
   template: `
-    <section class="ui-card" aria-labelledby="actividad-empresa-titulo">
+    <section class="ui-card" aria-labelledby="activity-company-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="actividad-empresa-titulo">Actividad de la empresa</h2>
+          <h2 class="ui-card-title" id="activity-company-title">Actividad de la empresa</h2>
           <div class="ui-card-subtitle">
             Qué se hizo, quién lo hizo y cuándo. Puedes revisar hasta 93 días por consulta.
           </div>
@@ -47,8 +47,8 @@ const SIZE = 25;
         (ngSubmit)="search()"
       >
         <div class="ui-field">
-          <label class="ui-label" for="actividad-tipo">Qué buscar</label>
-          <select id="actividad-tipo" class="ui-select" formControlName="action">
+          <label class="ui-label" for="activity-type">Qué buscar</label>
+          <select id="activity-type" class="ui-select" formControlName="action">
             <option value="">Toda la actividad</option>
             @for (group of groups; track group.value) {
               <option [value]="group.value">{{ group.text }}</option>
@@ -56,8 +56,8 @@ const SIZE = 25;
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="actividad-usuario">Quién</label>
-          <select id="actividad-usuario" class="ui-select" formControlName="userId">
+          <label class="ui-label" for="activity-user">Quién</label>
+          <select id="activity-user" class="ui-select" formControlName="userId">
             <option value="">Todas las personas</option>
             @for (u of users(); track u.publicId) {
               <option [value]="u.publicId">{{ u.names }} {{ u.paternalSurname }}</option>
@@ -65,27 +65,27 @@ const SIZE = 25;
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="actividad-resultado">Resultado</label>
-          <select id="actividad-resultado" class="ui-select" formControlName="result">
+          <label class="ui-label" for="activity-result">Resultado</label>
+          <select id="activity-result" class="ui-select" formControlName="result">
             <option value="">Todos</option>
-            <option value="exito">Realizado</option>
-            <option value="denegado">Sin permiso</option>
-            <option value="fallido">No se completó</option>
+            <option value="success">Realizado</option>
+            <option value="denied">Sin permiso</option>
+            <option value="failed">No se completó</option>
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="actividad-desde">Desde</label>
+          <label class="ui-label" for="activity-from">Desde</label>
           <app-date-picker
-            inputId="actividad-desde"
+            inputId="activity-from"
             formControlName="from"
             [maxDate]="today"
             [clearable]="false"
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="actividad-hasta">Hasta</label>
+          <label class="ui-label" for="activity-until">Hasta</label>
           <app-date-picker
-            inputId="actividad-hasta"
+            inputId="activity-until"
             formControlName="until"
             [maxDate]="today"
             [clearable]="false"

@@ -2,7 +2,7 @@
   type="button"
   class="app-header-btn"
   aria-label="Mostrar u ocultar el menú"
-  aria-controls="menu-principal"
+  aria-controls="main-menu"
   (click)="layout.toggleSidebar()"
 >
   <app-icon name="menu" [size]="21" />
@@ -11,11 +11,11 @@
 <!-- Empresa activa (solo en celular; en pantallas grandes va bajo el nombre del usuario). Solo informa:
      se cambia desde el menú del usuario. -->
 @if (session.activeCompany(); as company) {
-  <div class="app-header-empresa" [attr.aria-label]="'Empresa activa: ' + company.legalName">
+  <div class="app-header-company" [attr.aria-label]="'Empresa activa: ' + company.legalName">
     <span class="app-company-avatar" aria-hidden="true">{{ session.companyInitial() }}</span>
-    <span class="app-header-empresa-text">
-      <span class="app-header-empresa-name">{{ company.legalName }}</span>
-      <span class="app-header-empresa-ruc">RUC {{ company.ruc }}</span>
+    <span class="app-header-company-text">
+      <span class="app-header-company-name">{{ company.legalName }}</span>
+      <span class="app-header-company-ruc">RUC {{ company.ruc }}</span>
     </span>
   </div>
 }
@@ -24,16 +24,16 @@
 
 <!-- La acción principal del sistema, siempre a un clic (en celular está en la barra inferior) -->
 @if (canIssue()) {
-  <a routerLink="/sales/issue" class="ui-btn ui-btn-brand hide-celular">
+  <a routerLink="/sales/issue" class="ui-btn ui-btn-brand hide-mobile">
     <app-icon name="plus" [size]="17" [strokeWidth]="2.4" />
     <span>Emitir<span class="max-lg:hidden">&nbsp;comprobante</span></span>
   </a>
 
-  <span class="app-header-sep hide-celular" aria-hidden="true"></span>
+  <span class="app-header-sep hide-mobile" aria-hidden="true"></span>
 }
 
 <!-- Tema: claro, oscuro o automático -->
-<div class="relative hide-celular" data-desplegable>
+<div class="relative hide-mobile" data-desplegable>
   <button
     type="button"
     class="app-header-btn"
@@ -70,7 +70,7 @@
 <!-- Pantalla completa -->
 <button
   type="button"
-  class="app-header-btn hide-celular"
+  class="app-header-btn hide-mobile"
   [attr.aria-label]="completeScreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
   (click)="toggleCompleteScreen()"
 >
@@ -92,7 +92,7 @@
     <span class="app-user-text">
       <span class="app-user-name">{{ session.fullName() }}</span>
       @if (session.activeCompany(); as company) {
-        <span class="app-user-empresa" [title]="company.legalName + ' · RUC ' + company.ruc">{{
+        <span class="app-user-company" [title]="company.legalName + ' · RUC ' + company.ruc">{{
           company.legalName
         }}</span>
       }

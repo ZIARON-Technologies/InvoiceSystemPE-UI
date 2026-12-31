@@ -3,9 +3,9 @@ import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular
 import { mediaQuery } from '../../utils/layout';
 import { savePreference, readPreference } from './storage';
 
-export type ThemeMode = 'claro' | 'oscuro' | 'auto';
+export type ThemeMode = 'light' | 'dark' | 'auto';
 
-const PASSWORD = 'isp-tema';
+const THEME_KEY = 'isp-theme';
 
 /**
  * Modo claro, oscuro o automático (sigue al sistema operativo).
@@ -22,7 +22,7 @@ export class ThemeService {
 
   /** Tema que se ve realmente (resuelve "auto"). */
   readonly isDark = computed(() =>
-    this.mode() === 'auto' ? this.darkIsSystem() : this.mode() === 'oscuro',
+    this.mode() === 'auto' ? this.darkIsSystem() : this.mode() === 'dark',
   );
 
   constructor() {
@@ -35,11 +35,11 @@ export class ThemeService {
 
   change(mode: ThemeMode): void {
     this.mode.set(mode);
-    savePreference(PASSWORD, mode);
+    savePreference(THEME_KEY, mode);
   }
 
   private readMode(): ThemeMode {
-    const value = readPreference(PASSWORD);
-    return value === 'claro' || value === 'oscuro' ? value : 'auto';
+    const value = readPreference(THEME_KEY);
+    return value === 'light' || value === 'dark' ? value : 'auto';
   }
 }

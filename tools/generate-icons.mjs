@@ -1,9 +1,9 @@
 // Genera src/app/shared/components/icon/icons.ts con los iconos de Lucide que usa la app.
-// Uso: npm i --no-save lucide-static@0.460.0 && node tools/generar-iconos.mjs
+// Uso: npm i --no-save lucide-static@0.460.0 && node tools/generate-icons.mjs
 // Para agregar un icono: añadir su nombre (el de https://lucide.dev/icons) a ICONOS y volver a ejecutar.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const ICONOS = [
+const ICONS = [
   // Layout
   'menu',
   'search',
@@ -97,24 +97,24 @@ const ICONOS = [
 ];
 
 const base = 'node_modules/lucide-static/icons';
-const entradas = ICONOS.map((nombre) => {
-  const svg = readFileSync(`${base}/${nombre}.svg`, 'utf8');
-  const cuerpo = svg
+const entries = ICONS.map((name) => {
+  const svg = readFileSync(`${base}/${name}.svg`, 'utf8');
+  const body = svg
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/^[\s\S]*?<svg[^>]*>/, '')
     .replace(/<\/svg>\s*$/, '')
     .replace(/\s*\n\s*/g, '')
     .trim();
-  return `  '${nombre}': '${cuerpo.replace(/'/g, "\\'")}',`;
+  return `  '${name}': '${body.replace(/'/g, "\\'")}',`;
 });
 
-const salida = `// Archivo generado por tools/generar-iconos.mjs — no editar a mano.
+const output = `// Archivo generado por tools/generate-icons.mjs — no editar a mano.
 // Iconos de Lucide (https://lucide.dev), licencia ISC. Solo el contenido interno de cada <svg>.
 export const ICONS: Record<string, string> = {
-${entradas.join('\n')}
+${entries.join('\n')}
 };
 
-export type IconName = ${ICONOS.map((n) => `'${n}'`).join(' | ')};
+export type IconName = ${ICONS.map((n) => `'${n}'`).join(' | ')};
 `;
-writeFileSync('src/app/shared/components/icon/icons.ts', salida);
-console.log(`${ICONOS.length} iconos generados.`);
+writeFileSync('src/app/shared/components/icon/icons.ts', output);
+console.log(`${ICONS.length} iconos generados.`);

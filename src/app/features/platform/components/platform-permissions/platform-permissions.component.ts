@@ -70,11 +70,11 @@ interface Change {
   ],
   template: `
     <div class="flex flex-col gap-4">
-      <section class="ui-card" aria-labelledby="pp-buscar-titulo">
+      <section class="ui-card" aria-labelledby="pp-search-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="search" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="pp-buscar-titulo">Buscar una persona</h2>
+            <h2 class="ui-card-title" id="pp-search-title">Buscar una persona</h2>
             <div class="ui-card-subtitle">
               Escribe el correo exacto con el que inicia sesión. Debe tener activa la verificación
               en dos pasos para recibir permisos.
@@ -83,9 +83,9 @@ interface Change {
         </div>
         <form class="flex flex-wrap items-end gap-3 p-[1.15rem]" (ngSubmit)="search()">
           <div class="ui-field min-w-64 flex-1">
-            <label class="ui-label" for="pp-correo">Correo</label>
+            <label class="ui-label" for="pp-email">Correo</label>
             <input
-              id="pp-correo"
+              id="pp-email"
               class="ui-input"
               type="email"
               autocomplete="off"
@@ -117,11 +117,11 @@ interface Change {
         }
       </section>
 
-      <section class="ui-card" aria-labelledby="pp-asignados-titulo">
+      <section class="ui-card" aria-labelledby="pp-assigned-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="key-round" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="pp-asignados-titulo">Personas con permisos</h2>
+            <h2 class="ui-card-title" id="pp-assigned-title">Personas con permisos</h2>
             <div class="ui-card-subtitle">Solo se muestran los permisos vigentes.</div>
           </div>
         </div>
@@ -211,9 +211,9 @@ interface Change {
     >
       <div class="flex flex-col gap-3">
         <div class="ui-field">
-          <label class="ui-label" for="pp-motivo">Motivo</label>
+          <label class="ui-label" for="pp-reason">Motivo</label>
           <textarea
-            id="pp-motivo"
+            id="pp-reason"
             class="ui-input min-h-20"
             maxlength="500"
             [(ngModel)]="reason"
@@ -221,8 +221,8 @@ interface Change {
         </div>
         @if (change()?.active) {
           <div class="ui-field">
-            <label class="ui-label" for="pp-vence">Vence (opcional)</label>
-            <app-date-picker inputId="pp-vence" [minDate]="tomorrow" [(ngModel)]="expires" />
+            <label class="ui-label" for="pp-expires">Vence (opcional)</label>
+            <app-date-picker inputId="pp-expires" [minDate]="tomorrow" [(ngModel)]="expires" />
             <p class="m-0 text-xs text-muted">Sin fecha, el permiso queda hasta que se retire.</p>
           </div>
         }

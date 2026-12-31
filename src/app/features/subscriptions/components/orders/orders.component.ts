@@ -40,11 +40,11 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
   selector: 'app-orders',
   imports: [DatePipe, DecimalPipe, IconComponent, ModalComponent],
   template: `
-    <section class="ui-card" aria-labelledby="ordenes-titulo">
+    <section class="ui-card" aria-labelledby="orders-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="receipt-text" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="ordenes-titulo">Tus órdenes</h2>
+          <h2 class="ui-card-title" id="orders-title">Tus órdenes</h2>
           <div class="ui-card-subtitle">El plan se activa en cuanto se confirma el pago.</div>
         </div>
         <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="load()">
@@ -227,11 +227,11 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
               }
             </fieldset>
             <div class="ui-field">
-              <label class="ui-label" for="voucher-archivo"
+              <label class="ui-label" for="voucher-file"
                 >Constancia (PNG o JPG, hasta {{ maxKb(t) }} KB)</label
               >
               <input
-                id="voucher-archivo"
+                id="voucher-file"
                 class="ui-input"
                 type="file"
                 accept="image/png,image/jpeg"

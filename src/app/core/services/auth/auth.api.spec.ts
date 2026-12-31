@@ -7,7 +7,7 @@ import { apiResponseInterceptor } from '../../interceptors/api-response.intercep
 import { AuthApi } from './auth.api';
 
 describe('AuthApi', () => {
-  it('conserva el mensaje y el código de la respuesta de registro', () => {
+  it('keeps the message and code of the sign-up response', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([apiResponseInterceptor])),

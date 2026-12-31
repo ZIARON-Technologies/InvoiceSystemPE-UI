@@ -264,9 +264,9 @@
     id="form-plan"
   >
     <div class="ui-field sm:col-span-2">
-      <label class="ui-label" for="pl-nombre">Nombre</label>
+      <label class="ui-label" for="pl-name">Nombre</label>
       <input
-        id="pl-nombre"
+        id="pl-name"
         class="ui-input"
         formControlName="name"
         [class.is-invalid]="err('plan', 'name')"
@@ -280,9 +280,9 @@
       <input id="pl-desc" class="ui-input" formControlName="description" />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-mes">Precio mensual (S/)</label>
+      <label class="ui-label" for="pl-month">Precio mensual (S/)</label>
       <input
-        id="pl-mes"
+        id="pl-month"
         class="ui-input text-right"
         inputmode="decimal"
         formControlName="monthlyPrice"
@@ -290,9 +290,9 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-anio">Precio anual (S/)</label>
+      <label class="ui-label" for="pl-year">Precio anual (S/)</label>
       <input
-        id="pl-anio"
+        id="pl-year"
         class="ui-input text-right"
         inputmode="decimal"
         formControlName="annualPrice"
@@ -364,7 +364,7 @@
     class="grid gap-3 sm:grid-cols-2"
     [formGroup]="couponForm"
     (ngSubmit)="saveCoupon()"
-    id="form-cupon"
+    id="form-coupon"
   >
     <div class="ui-field">
       <label class="ui-label" for="cu-cod">Código</label>
@@ -380,9 +380,9 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-por">Descuento (%)</label>
+      <label class="ui-label" for="cu-by">Descuento (%)</label>
       <input
-        id="cu-por"
+        id="cu-by"
         class="ui-input text-right"
         inputmode="decimal"
         formControlName="percentage"
@@ -390,36 +390,36 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-desde">Válido desde</label>
+      <label class="ui-label" for="cu-from">Válido desde</label>
       <app-date-picker
-        inputId="cu-desde"
+        inputId="cu-from"
         formControlName="validFrom"
         [minDate]="today"
         [clearable]="false"
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-hasta">Válido hasta (opcional)</label>
-      <app-date-picker inputId="cu-hasta" formControlName="validUntil" [minDate]="today" />
+      <label class="ui-label" for="cu-until">Válido hasta (opcional)</label>
+      <app-date-picker inputId="cu-until" formControlName="validUntil" [minDate]="today" />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-tipo">El descuento dura</label>
-      <select id="cu-tipo" class="ui-select" formControlName="typeDuration">
-        <option value="meses">Meses</option>
-        <option value="dias">Días</option>
-        <option value="siempre">Sin límite</option>
+      <label class="ui-label" for="cu-type">El descuento dura</label>
+      <select id="cu-type" class="ui-select" formControlName="typeDuration">
+        <option value="months">Meses</option>
+        <option value="days">Días</option>
+        <option value="forever">Sin límite</option>
       </select>
     </div>
-    @if (couponForm.controls.typeDuration.value !== 'siempre') {
+    @if (couponForm.controls.typeDuration.value !== 'forever') {
       <div class="ui-field">
         <label class="ui-label" for="cu-dur">Cantidad</label>
         <input id="cu-dur" class="ui-input" inputmode="numeric" formControlName="duration" />
       </div>
     }
     <div class="ui-field">
-      <label class="ui-label" for="cu-usos">Usos máximos (opcional)</label>
+      <label class="ui-label" for="cu-uses">Usos máximos (opcional)</label>
       <input
-        id="cu-usos"
+        id="cu-uses"
         class="ui-input"
         inputmode="numeric"
         formControlName="maxUses"
@@ -445,7 +445,7 @@
     <button class="ui-btn ui-btn-ghost" type="button" (click)="couponModal.set(false)">
       Cancelar
     </button>
-    <button class="ui-btn ui-btn-primary" type="submit" form="form-cupon" [disabled]="busy()">
+    <button class="ui-btn ui-btn-primary" type="submit" form="form-coupon" [disabled]="busy()">
       <app-icon name="plus" [size]="16" />Crear cupón
     </button>
   </ng-container>
@@ -460,7 +460,7 @@
     class="grid gap-3"
     [formGroup]="destinationForm"
     (ngSubmit)="saveDestination()"
-    id="form-destino"
+    id="form-destination"
   >
     <div class="ui-field">
       <label class="ui-label" for="de-ent">Banco</label>
@@ -526,7 +526,7 @@
     <button class="ui-btn ui-btn-ghost" type="button" (click)="destinationModal.set(false)">
       Cancelar
     </button>
-    <button class="ui-btn ui-btn-primary" type="submit" form="form-destino" [disabled]="busy()">
+    <button class="ui-btn ui-btn-primary" type="submit" form="form-destination" [disabled]="busy()">
       <app-icon name="plus" [size]="16" />Agregar
     </button>
   </ng-container>
@@ -537,7 +537,7 @@
     class="grid gap-3"
     [formGroup]="entityForm"
     (ngSubmit)="saveEntity()"
-    id="form-entidad"
+    id="form-entity"
   >
     <div class="ui-field">
       <label class="ui-label" for="en-cod">Código (no se puede cambiar)</label>
@@ -575,7 +575,7 @@
     <button class="ui-btn ui-btn-ghost" type="button" (click)="entityModal.set(false)">
       Cancelar
     </button>
-    <button class="ui-btn ui-btn-primary" type="submit" form="form-entidad" [disabled]="busy()">
+    <button class="ui-btn ui-btn-primary" type="submit" form="form-entity" [disabled]="busy()">
       <app-icon name="save" [size]="16" />Guardar
     </button>
   </ng-container>

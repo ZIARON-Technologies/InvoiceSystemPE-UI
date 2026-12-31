@@ -48,13 +48,13 @@ export class CertificateComponent {
   private base64 = '';
 
   /** Estado útil para orientar la renovación antes de que el certificado impida emitir. */
-  protected expirationStatus(): 'sin-configurar' | 'vigente' | 'proximo' | 'expired' {
+  protected expirationStatus(): 'not-configured' | 'valid' | 'expiring' | 'expired' {
     const credential = this.current();
     if (!credential?.configured) {
-      return 'sin-configurar';
+      return 'not-configured';
     }
     if (!credential.certificateExpiresAt) {
-      return 'vigente';
+      return 'valid';
     }
     const days = Math.ceil(
       (new Date(credential.certificateExpiresAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000),
@@ -62,7 +62,7 @@ export class CertificateComponent {
     if (days < 0) {
       return 'expired';
     }
-    return days <= 60 ? 'proximo' : 'vigente';
+    return days <= 60 ? 'expiring' : 'valid';
   }
 
   /** Mensaje breve que muestra la fecha conocida del certificado sin revelar información sensible. */

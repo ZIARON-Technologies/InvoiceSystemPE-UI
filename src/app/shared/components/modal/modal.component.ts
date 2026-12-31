@@ -50,7 +50,7 @@ import { IconComponent } from '../icon/icon.component';
         </button>
       </div>
       <div class="ui-modal-body ui-scroll"><ng-content /></div>
-      <div class="ui-modal-foot ui-acciones"><ng-content select="[pie]" /></div>
+      <div class="ui-modal-foot ui-actions"><ng-content select="[pie]" /></div>
     </dialog>
   `,
   host: { class: 'contents' },
@@ -64,7 +64,7 @@ export class ModalComponent {
   readonly subtitle = input<string>();
   readonly width = input<'sm' | 'md' | 'lg'>('md');
 
-  protected readonly idTitle = `modal-titulo-${ModalComponent.next++}`;
+  protected readonly idTitle = `modal-title-${ModalComponent.next++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

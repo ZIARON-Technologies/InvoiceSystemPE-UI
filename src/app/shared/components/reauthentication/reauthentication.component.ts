@@ -28,17 +28,17 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
       width="sm"
     >
       <form
-        id="form-reautenticacion"
+        id="form-reauthentication"
         class="flex flex-col gap-4"
         novalidate
         (submit)="confirm($event)"
       >
         <div class="ui-field">
-          <label class="ui-label" for="reauth-clave">Tu contraseña</label>
+          <label class="ui-label" for="reauth-password">Tu contraseña</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
-              id="reauth-clave"
+              id="reauth-password"
               class="ui-input pr-11"
               autocomplete="current-password"
               [type]="passwordView() ? 'text' : 'password'"
@@ -61,13 +61,13 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
         </div>
         @if (reauth.order()?.requiresCode) {
           <div class="ui-field">
-            <label class="ui-label" for="reauth-codigo"
+            <label class="ui-label" for="reauth-code"
               >Código de tu aplicación o de recuperación</label
             >
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
               <input
-                id="reauth-codigo"
+                id="reauth-code"
                 class="ui-input font-mono tracking-[0.2em]"
                 autocomplete="one-time-code"
                 spellcheck="false"
@@ -92,7 +92,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
         <button type="button" class="ui-btn ui-btn-ghost" (click)="cancel()">Cancelar</button>
         <button
           type="submit"
-          form="form-reautenticacion"
+          form="form-reauthentication"
           class="ui-btn ui-btn-primary"
           [disabled]="sending()"
         >
@@ -129,7 +129,7 @@ export class ReauthenticationComponent {
         this.errorGeneral.set(null);
         this.errorsApi.set({});
         this.passwordView.set(false);
-        queueMicrotask(() => document.getElementById('reauth-clave')?.focus());
+        queueMicrotask(() => document.getElementById('reauth-password')?.focus());
       }
     });
   }

@@ -8,20 +8,20 @@ describe('ThemeService', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('aplica la clase dark en <html> y recuerda la elección', () => {
+  it('applies the dark class on <html> and remembers the choice', () => {
     const theme = TestBed.inject(ThemeService);
 
-    theme.change('oscuro');
+    theme.change('dark');
     TestBed.tick();
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('isp-tema')).toBe('oscuro');
+    expect(localStorage.getItem('isp-theme')).toBe('dark');
 
-    theme.change('claro');
+    theme.change('light');
     TestBed.tick();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('sin preferencia guardada usa el modo automático', () => {
+  it('without a saved preference uses the automatic mode', () => {
     expect(TestBed.inject(ThemeService).mode()).toBe('auto');
   });
 });

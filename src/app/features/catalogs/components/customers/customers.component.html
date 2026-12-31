@@ -182,7 +182,7 @@
   subtitle="Sus datos salen en las facturas y boletas que le emitas."
 >
   <form
-    id="form-cliente"
+    id="form-customer"
     class="flex flex-col gap-4"
     novalidate
     [formGroup]="form"
@@ -190,17 +190,17 @@
   >
     <div class="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
       <div class="ui-field">
-        <label class="ui-label" for="cli-tipo">Documento</label>
-        <select id="cli-tipo" class="ui-select" formControlName="documentType">
+        <label class="ui-label" for="customer-type">Documento</label>
+        <select id="customer-type" class="ui-select" formControlName="documentType">
           @for (t of types; track t.code) {
             <option [value]="t.code">{{ t.name }}</option>
           }
         </select>
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="cli-numero">Número</label>
+        <label class="ui-label" for="customer-number">Número</label>
         <input
-          id="cli-numero"
+          id="customer-number"
           class="ui-input font-mono tracking-wide"
           formControlName="documentNumber"
           autocomplete="off"
@@ -219,11 +219,11 @@
     </div>
 
     <div class="ui-field">
-      <label class="ui-label" for="cli-nombre">{{
+      <label class="ui-label" for="customer-name">{{
         isRuc() ? 'Razón social' : 'Nombres y apellidos'
       }}</label>
       <input
-        id="cli-nombre"
+        id="customer-name"
         class="ui-input"
         formControlName="name"
         autocomplete="off"
@@ -235,11 +235,11 @@
     </div>
 
     <div class="ui-field">
-      <label class="ui-label" for="cli-direccion"
+      <label class="ui-label" for="customer-address"
         >Dirección <span class="font-normal text-dim">(opcional)</span></label
       >
       <input
-        id="cli-direccion"
+        id="customer-address"
         class="ui-input"
         formControlName="address"
         autocomplete="off"
@@ -252,11 +252,11 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label" for="cli-correo"
+        <label class="ui-label" for="customer-email"
           >Correo <span class="font-normal text-dim">(opcional)</span></label
         >
         <input
-          id="cli-correo"
+          id="customer-email"
           type="email"
           class="ui-input"
           formControlName="email"
@@ -270,11 +270,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="cli-telefono"
+        <label class="ui-label" for="customer-phone"
           >Teléfono <span class="font-normal text-dim">(opcional)</span></label
         >
         <input
-          id="cli-telefono"
+          id="customer-phone"
           type="tel"
           class="ui-input"
           formControlName="phone"
@@ -299,7 +299,7 @@
     </button>
     <button
       type="submit"
-      form="form-cliente"
+      form="form-customer"
       class="ui-btn ui-btn-primary"
       [disabled]="saving()"
     >

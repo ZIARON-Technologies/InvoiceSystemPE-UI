@@ -9,16 +9,16 @@
   gap: 0.5rem;
 }
 
-.app-range-campo {
+.app-range-field {
   flex: 1 1 0;
   min-width: 0;
 }
 
-.app-range-campo > app-date-picker {
+.app-range-field > app-date-picker {
   display: block;
 }
 
-.app-range-etiqueta {
+.app-range-label {
   display: none;
 }
 
@@ -30,16 +30,16 @@
 }
 
 @media (max-width: 639.98px) {
-  .app-range-split-con-etiquetas {
+  .app-range-split-with-labels {
     display: grid;
     gap: 0.7rem;
   }
 
-  .app-range-split-con-etiquetas .app-range-separator {
+  .app-range-split-with-labels .app-range-separator {
     display: none;
   }
 
-  .app-range-split-con-etiquetas .app-range-etiqueta {
+  .app-range-split-with-labels .app-range-label {
     display: block;
     margin-bottom: 0.35rem;
     font-size: 0.84rem;

@@ -20,14 +20,14 @@ import { AuthApi } from './auth.api';
  * Por qué se llegó al inicio de sesión (se muestra como aviso). `reemplazada`: se inició sesión con la
  * cuenta en otro navegador o dispositivo (la API permite una sola sesión por usuario).
  */
-export type OutputReason = 'salida' | 'expired' | 'replaced';
+export type OutputReason = 'signed-out' | 'expired' | 'replaced';
 
 /** Pantalla para elegir con qué empresa trabajar (a pantalla completa, fuera del layout). */
 export const PATH_CHOOSE_COMPANY = '/choose-company';
 
 /** Mensajes entre pestañas del mismo navegador (comparten la cookie de sesión). */
 type TabMessage =
-  { type: 'input' } | { type: 'salida' } | { type: 'company'; publicId: string };
+  { type: 'input' } | { type: 'signed-out' } | { type: 'company'; publicId: string };
 
 /** Rutas de las pantallas sin sesión. */
 export const AUTH_PATHS = {
@@ -57,7 +57,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly channel =
-    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('isp-sesion');
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('isp-session');
 
   private readonly session = signal<Session | null>(null);
   /** Renovación en curso: si varias peticiones reciben 401 a la vez, se renueva una sola vez. */
@@ -287,10 +287,10 @@ export class AuthService {
    * Cierra la sesión y lleva al inicio de sesión. `vencida`: la sesión ya no se pudo renovar;
    * `reemplazada`: se inició sesión con la cuenta en otro navegador.
    */
-  signOut(reason: OutputReason = 'salida'): void {
-    if (reason === 'salida') {
+  signOut(reason: OutputReason = 'signed-out'): void {
+    if (reason === 'signed-out') {
       this.api.signOut().subscribe({ error: () => undefined });
-      this.notifyOtherTabs({ type: 'salida' });
+      this.notifyOtherTabs({ type: 'signed-out' });
     } else {
       // Al volver a entrar, seguir en la pantalla donde estaba.
       this.rememberDestination(this.router.url);
@@ -351,10 +351,10 @@ export class AuthService {
   /** Otra pestaña del mismo navegador inició o cerró sesión, o cambió de empresa. */
   private onReceiveOtherTab(message: TabMessage): void {
     switch (message.type) {
-      case 'salida':
+      case 'signed-out':
         if (this.authenticated()) {
           this.session.set(null);
-          this.outputReason = 'salida';
+          this.outputReason = 'signed-out';
           void this.router.navigate([AUTH_PATHS.login]);
         }
         break;

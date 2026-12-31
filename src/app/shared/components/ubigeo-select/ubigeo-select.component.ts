@@ -72,7 +72,7 @@ export function ubigeoText(u: Ubigeo): string {
           @for (option of options(); track option.code; let i = $index) {
             <li
               role="option"
-              [class.is-senalada]="i === flagged()"
+              [class.is-flagged]="i === flagged()"
               [attr.aria-selected]="i === flagged()"
               (mouseenter)="flagged.set(i)"
               (mousedown)="$event.preventDefault(); choose(option)"

@@ -48,11 +48,11 @@ interface Row {
   selector: 'app-custom-plan',
   imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
-    <section class="ui-card scroll-mt-20" id="plan-a-medida" aria-labelledby="medida-titulo">
+    <section class="ui-card scroll-mt-20" id="custom-plan" aria-labelledby="custom-plan-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="package" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="medida-titulo">¿Necesitas otro plan?</h2>
+          <h2 class="ui-card-title" id="custom-plan-title">¿Necesitas otro plan?</h2>
           <div class="ui-card-subtitle">
             Cuéntanos cuántas empresas, usuarios y comprobantes necesitas y te enviaremos una
             propuesta.
@@ -197,7 +197,7 @@ interface Row {
         class="grid gap-3 sm:grid-cols-3"
         [formGroup]="form"
         (ngSubmit)="request()"
-        id="form-medida"
+        id="form-custom"
       >
         <div class="ui-field">
           <label class="ui-label" for="me-emp">Empresas</label>
@@ -281,7 +281,7 @@ interface Row {
         <button
           class="ui-btn ui-btn-primary"
           type="submit"
-          form="form-medida"
+          form="form-custom"
           [disabled]="busy()"
         >
           <app-icon name="send" [size]="16" />Enviar solicitud

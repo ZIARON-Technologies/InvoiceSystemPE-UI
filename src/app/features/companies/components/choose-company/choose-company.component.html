@@ -1,38 +1,38 @@
-<header class="app-elegir-head">
+<header class="app-choose-head">
   <div appBrand></div>
   <span class="flex-1"></span>
   <button
     type="button"
     class="app-header-btn"
     [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-    (click)="theme.change(theme.isDark() ? 'claro' : 'oscuro')"
+    (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
   >
     <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
   </button>
   <span class="app-avatar" aria-hidden="true">{{ session.initial() }}</span>
-  <span class="app-elegir-usuario">{{ session.fullName() }}</span>
+  <span class="app-choose-user">{{ session.fullName() }}</span>
   <button
     type="button"
     class="ui-btn ui-btn-ghost ui-btn-sm"
     aria-label="Cerrar sesión"
     (click)="signOut()"
   >
-    <app-icon name="log-out" [size]="16" /><span class="app-elegir-salir">Cerrar sesión</span>
+    <app-icon name="log-out" [size]="16" /><span class="app-choose-exit">Cerrar sesión</span>
   </button>
 </header>
 
-<main class="app-elegir-main">
-  <div class="app-elegir-intro">
-    <h1 class="app-elegir-title">¿Con qué empresa vas a trabajar?</h1>
-    <p class="app-elegir-subtitle">
+<main class="app-choose-main">
+  <div class="app-choose-intro">
+    <h1 class="app-choose-title">¿Con qué empresa vas a trabajar?</h1>
+    <p class="app-choose-subtitle">
       Hola, {{ session.names() }}. Selecciona una empresa y pulsa <strong>Continuar</strong>.
       Podrás cambiarla cuando quieras desde tu nombre, arriba a la derecha.
     </p>
   </div>
 
-  <section class="ui-card app-elegir-tabla">
+  <section class="ui-card app-choose-table">
     <!-- Buscador: filtra la tabla mientras se escribe -->
-    <div class="app-elegir-search">
+    <div class="app-choose-search">
       <app-icon
         [name]="searching() ? 'loader-circle' : 'search'"
         [size]="18"
@@ -44,7 +44,7 @@
         type="text"
         inputmode="search"
         aria-label="Buscar empresa por RUC o razón social"
-        aria-controls="lista-empresas"
+        aria-controls="company-list"
         placeholder="Buscar por RUC o razón social…"
         autocomplete="off"
         autocapitalize="off"
@@ -66,7 +66,7 @@
       }
       <!-- Paginado, junto al buscador para que siempre se vea -->
       @if (result().total > 0) {
-        <div class="app-elegir-pager">
+        <div class="app-choose-pager">
           <span>{{ range() }}</span>
           @if (pagesTotal() > 1) {
             <button
@@ -95,22 +95,22 @@
     </div>
 
     <!-- Encabezado de columnas (desde tablet) -->
-    <div class="app-elegir-cols" aria-hidden="true">
+    <div class="app-choose-cols" aria-hidden="true">
       <span></span>
       <span>Razón social</span>
       <span>RUC</span>
       <span>Tu perfil</span>
     </div>
 
-    <div id="lista-empresas" role="radiogroup" aria-label="Tus empresas">
+    <div id="company-list" role="radiogroup" aria-label="Tus empresas">
       @for (company of result().items; track company.publicId; let i = $index) {
         @let isCurrent = company.publicId === current()?.publicId;
         @let chosen = i === selected();
         <div
           role="radio"
-          class="app-elegir-fila"
+          class="app-choose-row"
           [id]="'empresa-' + i"
-          [class.is-seleccionada]="chosen"
+          [class.is-selected]="chosen"
           [attr.aria-checked]="chosen"
           [attr.aria-disabled]="signingIn()"
           [attr.tabindex]="chosen ? 0 : -1"
@@ -119,35 +119,35 @@
           (keydown.space)="$event.preventDefault(); selected.set(i)"
           (dblclick)="enterDirect(i)"
         >
-          <span class="app-elegir-check" aria-hidden="true">
+          <span class="app-choose-check" aria-hidden="true">
             @if (chosen) {
               <app-icon name="check" [size]="13" />
             }
           </span>
-          <span class="app-elegir-nombre">
+          <span class="app-choose-name">
             <span class="app-company-avatar" aria-hidden="true">{{
               initial(company.legalName)
             }}</span>
             <span class="min-w-0">
               @for (chunk of highlight(company.legalName, text()); track $index) {
-                <span [class.is-coincide]="chunk.matches">{{ chunk.text }}</span>
+                <span [class.is-match]="chunk.matches">{{ chunk.text }}</span>
               }
               @if (isCurrent) {
-                <span class="app-elegir-actual">Actual</span>
+                <span class="app-choose-current">Actual</span>
               }
             </span>
           </span>
-          <span class="app-elegir-ruc">
-            <span class="app-elegir-etiqueta">RUC </span>
+          <span class="app-choose-ruc">
+            <span class="app-choose-label">RUC </span>
             @for (chunk of highlight(company.ruc, text()); track $index) {
-              <span [class.is-coincide]="chunk.matches">{{ chunk.text }}</span>
+              <span [class.is-match]="chunk.matches">{{ chunk.text }}</span>
             }
           </span>
-          <span class="app-elegir-perfil">{{ company.role }}</span>
+          <span class="app-choose-role">{{ company.role }}</span>
         </div>
       } @empty {
         @if (!searching()) {
-          <p class="app-elegir-empty">
+          <p class="app-choose-empty">
             @if (textHas()) {
               No hay empresas que coincidan con «{{ text().trim() }}». Prueba con el RUC o con otra
               parte del nombre.
@@ -161,11 +161,11 @@
   </section>
 
   <!-- Barra de acciones: queda pegada abajo aunque la lista sea larga -->
-  <div class="app-elegir-foot">
+  <div class="app-choose-foot">
     <a [routerLink]="registerPath" class="ui-btn ui-btn-ghost">
       <app-icon name="plus" [size]="16" />Registrar otra empresa
     </a>
-    <span class="app-elegir-ayuda"
+    <span class="app-choose-help"
       >Clic: seleccionar · <kbd>↑</kbd> <kbd>↓</kbd> moverse · <kbd>Enter</kbd> o doble clic:
       continuar
       @if (current()) {
@@ -180,7 +180,7 @@
     }
     <button
       type="button"
-      class="ui-btn ui-btn-primary app-elegir-continuar"
+      class="ui-btn ui-btn-primary app-choose-proceed"
       [disabled]="!selectedCompany() || signingIn()"
       (click)="proceed()"
     >

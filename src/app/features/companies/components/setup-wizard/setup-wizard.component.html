@@ -36,7 +36,7 @@
           type="button"
           class="app-header-btn"
           [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-          (click)="theme.change(theme.isDark() ? 'claro' : 'oscuro')"
+          (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
         >
           <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
         </button>
@@ -46,7 +46,7 @@
           </button>
         } @else if (!canCancel()) {
           <span class="app-avatar max-sm:hidden" aria-hidden="true">{{ session.initial() }}</span>
-          <span class="app-elegir-usuario max-md:hidden">{{ session.fullName() }}</span>
+          <span class="app-choose-user max-md:hidden">{{ session.fullName() }}</span>
           <button
             type="button"
             class="ui-btn ui-btn-ghost ui-btn-sm"
@@ -60,9 +60,9 @@
     </div>
 
     <!-- Avance en celular y tablet (el panel con los pasos solo se ve desde 1024 px) -->
-    <div class="asistente-avance" aria-hidden="true">
+    <div class="wizard-progress" aria-hidden="true">
       <span>Paso {{ progress().current }} de {{ progress().total }} · {{ progress().title }}</span>
-      <span class="asistente-avance-barra"
+      <span class="wizard-progress-bar"
         ><span [style.width.%]="(progress().current / progress().total) * 100"></span
       ></span>
     </div>
@@ -164,7 +164,7 @@
                   <app-icon name="circle-alert" [size]="17" />{{ e }}
                 </div>
               }
-              <div class="asistente-acciones">
+              <div class="wizard-actions">
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="skip()">
                   <app-icon name="clock-3" [size]="17" />Configurar después
                 </button>
@@ -194,7 +194,7 @@
               </p>
             </div>
             <app-certificate (saved)="onSaveCertificate()" />
-            <div class="asistente-acciones">
+            <div class="wizard-actions">
               <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('series')">
                 <app-icon name="arrow-left" [size]="17" />Anterior
               </button>
@@ -216,7 +216,7 @@
                 }
               </p>
             </div>
-            <ul class="asistente-resumen">
+            <ul class="wizard-summary">
               <li class="is-ok">
                 <app-icon name="circle-check" [size]="18" /><span
                   ><strong>Empresa</strong>{{ company()?.legalName ?? 'Registrada' }}</span
@@ -244,7 +244,7 @@
               Te recomendamos activar la verificación en dos pasos desde Mi perfil: así nadie más
               puede entrar con tu contraseña.
             </p>
-            <div class="asistente-acciones">
+            <div class="wizard-actions">
               @if (!readyCertificate()) {
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('certificate')">
                   <app-icon name="arrow-left" [size]="17" />Anterior

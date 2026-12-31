@@ -54,8 +54,8 @@ export class HeaderComponent {
   protected readonly completeScreen = signal(false);
 
   protected readonly modes: { value: ThemeMode; text: string; icon: IconName }[] = [
-    { value: 'claro', text: 'Claro', icon: 'sun' },
-    { value: 'oscuro', text: 'Oscuro', icon: 'moon' },
+    { value: 'light', text: 'Claro', icon: 'sun' },
+    { value: 'dark', text: 'Oscuro', icon: 'moon' },
     { value: 'auto', text: 'Automático (sistema)', icon: 'monitor' },
   ];
 

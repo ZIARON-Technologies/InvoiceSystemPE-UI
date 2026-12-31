@@ -57,62 +57,62 @@ const SIZE = 50;
       >
         @if (currentView() === 'audit') {
           <div class="ui-field">
-            <label class="ui-label" for="pa-accion">Acción (inicio)</label>
-            <input id="pa-accion" class="ui-input" formControlName="action" placeholder="pago." />
+            <label class="ui-label" for="pa-action">Acción (inicio)</label>
+            <input id="pa-action" class="ui-input" formControlName="action" placeholder="pago." />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="pa-resultado">Resultado</label>
-            <select id="pa-resultado" class="ui-select" formControlName="result">
+            <label class="ui-label" for="pa-result">Resultado</label>
+            <select id="pa-result" class="ui-select" formControlName="result">
               <option value="">Todos</option>
-              <option value="exito">Realizado</option>
-              <option value="denegado">Denegado</option>
-              <option value="fallido">Fallido</option>
+              <option value="success">Realizado</option>
+              <option value="denied">Denegado</option>
+              <option value="failed">Fallido</option>
             </select>
           </div>
         } @else {
           <div class="ui-field">
-            <label class="ui-label" for="pa-origen">Origen</label>
-            <select id="pa-origen" class="ui-select" formControlName="source">
+            <label class="ui-label" for="pa-source">Origen</label>
+            <select id="pa-source" class="ui-select" formControlName="source">
               <option value="">Todos</option>
               <option value="api">API</option>
               <option value="worker">Worker</option>
-              <option value="navegador">Navegador</option>
+              <option value="browser">Navegador</option>
             </select>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="pa-tipo">Tipo</label>
-            <select id="pa-tipo" class="ui-select" formControlName="type">
+            <label class="ui-label" for="pa-type">Tipo</label>
+            <select id="pa-type" class="ui-select" formControlName="type">
               <option value="">Todos</option>
-              <option value="error-no-controlado">Error no controlado</option>
-              <option value="tiempo-agotado">Tiempo agotado</option>
-              <option value="solicitud-lenta">Solicitud lenta</option>
-              <option value="trabajo-fallido">Trabajo fallido</option>
-              <option value="error-cliente">Error del navegador</option>
+              <option value="unhandled-error">Error no controlado</option>
+              <option value="timed-out">Tiempo agotado</option>
+              <option value="slow-request">Solicitud lenta</option>
+              <option value="job-failed">Trabajo fallido</option>
+              <option value="client-error">Error del navegador</option>
             </select>
           </div>
         }
         <div class="ui-field">
-          <label class="ui-label" for="pa-correlacion">Código de seguimiento</label>
+          <label class="ui-label" for="pa-correlation">Código de seguimiento</label>
           <input
-            id="pa-correlacion"
+            id="pa-correlation"
             class="ui-input"
             formControlName="correlation"
             autocomplete="off"
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pa-desde">Desde</label>
+          <label class="ui-label" for="pa-from">Desde</label>
           <app-date-picker
-            inputId="pa-desde"
+            inputId="pa-from"
             formControlName="from"
             [maxDate]="today"
             [clearable]="false"
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pa-hasta">Hasta</label>
+          <label class="ui-label" for="pa-until">Hasta</label>
           <app-date-picker
-            inputId="pa-hasta"
+            inputId="pa-until"
             formControlName="until"
             [maxDate]="today"
             [clearable]="false"

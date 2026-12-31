@@ -17,8 +17,8 @@
       (change)="filter('type', $event)"
     >
       <option value="">Remitente y transportista</option>
-      <option value="Remitente">Remitente</option>
-      <option value="Transportista">Transportista</option>
+      <option value="Sender">Remitente</option>
+      <option value="Carrier">Transportista</option>
     </select>
     <select
       class="ui-select w-auto max-sm:w-full"
@@ -35,7 +35,7 @@
       <span>Traslado desde</span>
       <app-date-picker
         class="w-36 max-sm:flex-1"
-        inputId="guias-desde"
+        inputId="despatch-advices-from"
         [formControl]="from"
         [maxDate]="dateUntil()"
       />
@@ -44,7 +44,7 @@
       <span>hasta</span>
       <app-date-picker
         class="w-36 max-sm:flex-1"
-        inputId="guias-hasta"
+        inputId="despatch-advices-until"
         [formControl]="until"
         [minDate]="dateFrom()"
       />

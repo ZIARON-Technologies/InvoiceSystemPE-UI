@@ -50,7 +50,7 @@ class HostComponent {
   readonly clamped = new FormControl<DateRangeValue | null>(null);
 }
 
-describe('Selectores de fecha', () => {
+describe('Date pickers', () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
 
@@ -74,27 +74,27 @@ describe('Selectores de fecha', () => {
     await fixture.whenStable();
   });
 
-  it('aplica la máscara dd/mm/aaaa y emite yyyy-MM-dd', async () => {
+  it('applies the dd/mm/yyyy mask and emits yyyy-MM-dd', async () => {
     const el = await type('date', '15102026');
     expect(el.value).toBe('15/10/2026');
     expect(host.date.value).toBe('2026-10-15');
     expect(host.date.errors).toBeNull();
   });
 
-  it('marca formato incompleto sin emitir valor', async () => {
+  it('flags an incomplete format without emitting a value', async () => {
     const el = await type('date', '1510');
     expect(el.value).toBe('15/10');
     expect(host.date.value).toBeNull();
     expect(host.date.hasError('dateFormat')).toBe(true);
   });
 
-  it('rechaza fechas que no existen', async () => {
+  it('rejects dates that do not exist', async () => {
     await type('date', '31022026');
     expect(host.date.value).toBeNull();
     expect(host.date.hasError('dateInvalid')).toBe(true);
   });
 
-  it('valida fechas bloqueadas, rangos bloqueados y días de la semana', async () => {
+  it('validates blocked dates, blocked ranges and weekdays', async () => {
     await type('date', '30102026');
     expect(host.date.hasError('dateDisabled')).toBe(true);
     await type('date', '11112026');
@@ -105,7 +105,7 @@ describe('Selectores de fecha', () => {
     expect(host.date.errors).toBeNull();
   });
 
-  it('valida mínimo y máximo y revalida al cambiar el mínimo', async () => {
+  it('validates minimum and maximum and revalidates when the minimum changes', async () => {
     await type('date', '01012027');
     expect(host.date.getError('dateMax')).toEqual({ limit: '31/12/2026' });
     await type('date', '15122025');
@@ -117,7 +117,7 @@ describe('Selectores de fecha', () => {
     expect(host.date.value).toBe('2025-12-15');
   });
 
-  it('muestra el valor del formulario en dd/mm/aaaa', async () => {
+  it('shows the form value as dd/mm/yyyy', async () => {
     host.date.setValue('2026-03-05');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -126,12 +126,12 @@ describe('Selectores de fecha', () => {
     expect(host.date.hasError('dateDisabled')).toBe(true);
   });
 
-  it('emite Date con valueType="date"', async () => {
+  it('emits Date with valueType="date"', async () => {
     await type('dateObj', '05032026');
     expect(host.dateObj.value).toEqual(new Date(2026, 2, 5));
   });
 
-  it('fecha y hora: AM/PM, valor ISO en 24 h y hora mínima', async () => {
+  it('date and time: AM/PM, ISO value in 24 h and minimum time', async () => {
     const el = await type('datetime', '050320260730a');
     expect(el.value).toBe('05/03/2026 07:30 AM');
     expect(host.datetime.getError('timeMin')).toEqual({ limit: '08:00 AM' });
@@ -140,7 +140,7 @@ describe('Selectores de fecha', () => {
     expect(host.datetime.value).toBe('2026-03-05T14:45');
   });
 
-  it('hora 12 h: AM/PM, conversión de 24 h y hora máxima', async () => {
+  it('12 h time: AM/PM, 24 h conversion and maximum time', async () => {
     let el = await type('time', '0930');
     expect(el.value).toBe('09:30');
     expect(host.time.hasError('dateFormat')).toBe(true);
@@ -156,7 +156,7 @@ describe('Selectores de fecha', () => {
     expect(host.time.hasError('dateInvalid')).toBe(true);
   });
 
-  it('hora 24 h: sin AM/PM', async () => {
+  it('24 h time: no AM/PM', async () => {
     const el = await type('time24', '1930');
     expect(el.value).toBe('19:30');
     expect(host.time24.value).toBe('19:30');
@@ -164,14 +164,14 @@ describe('Selectores de fecha', () => {
     expect(host.time24.hasError('dateInvalid')).toBe(true);
   });
 
-  it('muestra la hora del formulario en 12 h', async () => {
+  it('shows the form time in 12 h', async () => {
     host.time.setValue('17:05');
     fixture.detectChanges();
     await fixture.whenStable();
     expect(field('time').value).toBe('05:05 PM');
   });
 
-  it('mes: mm/aaaa a yyyy-MM', async () => {
+  it('month: mm/yyyy to yyyy-MM', async () => {
     const el = await type('month', '032026');
     expect(el.value).toBe('03/2026');
     expect(host.month.value).toBe('2026-03');
@@ -179,7 +179,7 @@ describe('Selectores de fecha', () => {
     expect(host.month.hasError('dateInvalid')).toBe(true);
   });
 
-  it('rango en un campo: valor, orden y máximo de días', async () => {
+  it('range in one field: value, order and maximum days', async () => {
     const el = await type('single', '0110202605102026');
     expect(el.value).toBe('01/10/2026 - 05/10/2026');
     expect(host.single.value).toEqual({ start: '2026-10-01', end: '2026-10-05' });
@@ -190,7 +190,7 @@ describe('Selectores de fecha', () => {
     expect(host.single.hasError('rangeMaxDays')).toBe(true);
   });
 
-  it('rango en dos campos: emite cada extremo y avisa si falta uno', async () => {
+  it('range in two fields: emits each end and warns if one is missing', async () => {
     await type('split', '01102026', 0);
     expect(host.split.value).toEqual({ start: '2026-10-01', end: null });
     expect(host.split.hasError('rangeIncomplete')).toBe(true);
@@ -199,7 +199,7 @@ describe('Selectores de fecha', () => {
     expect(host.split.errors).toBeNull();
   });
 
-  it('carga un rango desde el formulario', async () => {
+  it('loads a range from the form', async () => {
     host.split.setValue({ start: '2026-01-02', end: '2026-01-09' });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -207,7 +207,7 @@ describe('Selectores de fecha', () => {
     expect(field('split', 1).value).toBe('09/01/2026');
   });
 
-  it('los rangos rápidos se recortan a la fecha máxima', async () => {
+  it('quick ranges are clipped to the maximum date', async () => {
     // El menú es propio: se abre con el botón del rayo.
     fixture.nativeElement.querySelector('#clamped .ui-picker-menu-toggle').click();
     fixture.detectChanges();
@@ -229,10 +229,10 @@ describe('Selectores de fecha', () => {
     });
   });
 
-  it('la ✕ limpia el valor', async () => {
+  it('the ✕ clears the value', async () => {
     await type('date', '15102026');
     const clear: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '#date .ui-picker-limpiar',
+      '#date .ui-picker-clear',
     );
     clear.click();
     fixture.detectChanges();

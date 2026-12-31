@@ -266,7 +266,7 @@ body {
 
 /* Pantalla de carga (index.html): marca y una barra que avanza mientras llega la aplicación. Angular la reemplaza
    al arrancar. Usa los tokens: el tema ya se aplicó con tema-inicial.js. */
-.app-arranque {
+.app-boot {
   position: fixed;
   inset: 0;
   display: flex;
@@ -278,14 +278,14 @@ body {
   color: var(--text);
 }
 
-.app-arranque-nombre {
+.app-boot-name {
   font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.app-arranque-barra {
+.app-boot-bar {
   position: relative;
   width: 7.5rem;
   height: 3px;
@@ -294,17 +294,17 @@ body {
   background: var(--line);
 }
 
-.app-arranque-barra::after {
+.app-boot-bar::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
   border-radius: inherit;
   background: var(--primary);
-  animation: app-arranque 1.1s ease-in-out infinite;
+  animation: app-boot 1.1s ease-in-out infinite;
 }
 
-@keyframes app-arranque {
+@keyframes app-boot {
   from {
     transform: translateX(-100%);
   }
@@ -336,7 +336,7 @@ body {
 
 /* ── 4.1 Estructura (main-layout) ──────────────────────────────────────────────
    Grilla de 2 columnas: el sidebar ocupa toda la altura; header, contenido y
-   footer van a la derecha. .is-contraido reduce la primera columna a iconos. */
+   footer van a la derecha. .is-collapsed reduce la primera columna a iconos. */
 .app-wrapper {
   /* El fondo de la primera columna es el del sidebar: así se ve continuo hasta abajo
      aunque el sidebar (sticky) mida lo que la ventana y la página sea más larga. */
@@ -355,7 +355,7 @@ body {
   transition: grid-template-columns 0.2s ease;
 }
 
-.app-wrapper.is-contraido {
+.app-wrapper.is-collapsed {
   --col-sidebar: var(--sidebar-w-mini);
   grid-template-columns: var(--sidebar-w-mini) minmax(0, 1fr);
 }
@@ -547,7 +547,7 @@ body {
 }
 
 /* Bajo el nombre: la empresa activa y el perfil del usuario en ella (solo informan) */
-.app-user-empresa {
+.app-user-company {
   max-width: 15rem;
   overflow: hidden;
   font-size: 0.7rem;
@@ -583,7 +583,7 @@ body {
 }
 
 /* Empresa activa en el header del celular (no es un botón: solo informa) */
-.app-header-empresa {
+.app-header-company {
   display: none;
   flex: 1;
   align-items: center;
@@ -592,39 +592,39 @@ body {
   line-height: 1.25;
 }
 
-.app-header-empresa-text {
+.app-header-company-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.app-header-empresa-name,
-.app-header-empresa-ruc {
+.app-header-company-name,
+.app-header-company-ruc {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.app-header-empresa-name {
+.app-header-company-name {
   font-size: 0.82rem;
   font-weight: 600;
 }
 
-.app-header-empresa-ruc {
+.app-header-company-ruc {
   font-family: var(--font-mono);
   font-size: 0.66rem;
   color: var(--dim);
 }
 
 /* Página "Elige tu empresa" */
-.app-elegir {
+.app-choose {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   background: var(--bg);
 }
 
-.app-elegir-head {
+.app-choose-head {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -634,14 +634,14 @@ body {
   background: var(--surface);
 }
 
-.app-elegir-usuario {
+.app-choose-user {
   margin-right: 0.35rem;
   font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.app-elegir-main {
+.app-choose-main {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -652,7 +652,7 @@ body {
   padding: clamp(1.25rem, 4vh, 3rem) 1.25rem 0;
 }
 
-.app-elegir-title {
+.app-choose-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 1.1rem + 1vw, 1.75rem);
@@ -660,14 +660,14 @@ body {
   letter-spacing: -0.02em;
 }
 
-.app-elegir-subtitle {
+.app-choose-subtitle {
   max-width: 40rem;
   margin: 0.4rem 0 0;
   color: var(--muted);
 }
 
 /* Selector de archivo consistente con los controles de la aplicación. */
-.app-certificado-archivo {
+.app-certificate-file {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -679,33 +679,33 @@ body {
   background: var(--surface-2);
 }
 
-.app-certificado-archivo > .app-icon {
+.app-certificate-file > .app-icon {
   flex: 0 0 auto;
   color: var(--muted);
 }
 
-.app-certificado-archivo.is-seleccionado {
+.app-certificate-file.is-selected {
   border-color: var(--ok);
   color: var(--text);
   background: var(--ok-bg);
 }
 
-.app-certificado-archivo.is-seleccionado > .app-icon {
+.app-certificate-file.is-selected > .app-icon {
   color: var(--ok);
 }
 
 @media (min-width: 1280px) {
-  .app-form-dos-columnas {
+  .app-form-two-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* Tabla de empresas: buscador arriba, filas seleccionables y paginado abajo */
-.app-elegir-tabla {
+.app-choose-table {
   overflow: hidden;
 }
 
-.app-elegir-search {
+.app-choose-search {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -715,7 +715,7 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
-.app-elegir-search > .app-icon {
+.app-choose-search > .app-icon {
   position: absolute;
   top: 2rem;
   left: 1.85rem;
@@ -724,7 +724,7 @@ body {
   pointer-events: none;
 }
 
-.app-elegir-search input {
+.app-choose-search input {
   flex: 1 1 14rem;
   min-width: 0;
   height: 2.5rem;
@@ -737,17 +737,17 @@ body {
   outline: none;
 }
 
-.app-elegir-search input:focus {
+.app-choose-search input:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-.app-elegir-search input::placeholder {
+.app-choose-search input::placeholder {
   color: var(--dim);
 }
 
 /* Paginado compacto, a la derecha del buscador: "1–10 de 53  ‹ ›" */
-.app-elegir-pager {
+.app-choose-pager {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -757,13 +757,13 @@ body {
   color: var(--dim);
 }
 
-.app-elegir-pager > span {
+.app-choose-pager > span {
   margin-right: 0.35rem;
 }
 
 /* Columnas: selección · razón social · RUC · perfil */
-.app-elegir-cols,
-.app-elegir-fila {
+.app-choose-cols,
+.app-choose-row {
   display: grid;
   grid-template-columns: 1.3rem minmax(0, 1fr) 8.5rem 10rem;
   align-items: center;
@@ -771,7 +771,7 @@ body {
   padding: 0 1rem;
 }
 
-.app-elegir-cols {
+.app-choose-cols {
   height: 2rem;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
@@ -783,7 +783,7 @@ body {
   background: var(--surface-2);
 }
 
-.app-elegir-fila {
+.app-choose-row {
   min-height: 2.75rem;
   border-bottom: 1px solid var(--line);
   border-left: 3px solid transparent;
@@ -793,32 +793,32 @@ body {
   transition: background-color 0.12s ease;
 }
 
-.app-elegir-fila:last-child {
+.app-choose-row:last-child {
   border-bottom: 0;
 }
 
-.app-elegir-fila:hover {
+.app-choose-row:hover {
   background: var(--surface-2);
 }
 
 /* Seleccionada (con clic o flechas): se entra con "Continuar", doble clic o Enter */
-.app-elegir-fila.is-seleccionada {
+.app-choose-row.is-selected {
   border-left-color: var(--primary);
   background: var(--primary-soft);
 }
 
-.app-elegir-fila:focus-visible {
+.app-choose-row:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
 
-.app-elegir-fila[aria-disabled='true'] {
+.app-choose-row[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.7;
 }
 
 /* Círculo de selección (como un radio) */
-.app-elegir-check {
+.app-choose-check {
   display: grid;
   place-items: center;
   width: 1.2rem;
@@ -827,13 +827,13 @@ body {
   border-radius: 50%;
 }
 
-.app-elegir-fila.is-seleccionada .app-elegir-check {
+.app-choose-row.is-selected .app-choose-check {
   border-color: var(--primary);
   color: var(--on-primary);
   background: var(--primary);
 }
 
-.app-elegir-nombre {
+.app-choose-name {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -842,24 +842,24 @@ body {
   line-height: 1.3;
 }
 
-.app-elegir-nombre .app-company-avatar {
+.app-choose-name .app-company-avatar {
   width: 1.9rem;
   height: 1.9rem;
   font-size: 0.68rem;
 }
 
-.app-elegir-ruc {
+.app-choose-ruc {
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--muted);
 }
 
 /* "RUC" delante del número: solo en celular, donde no hay encabezado de columnas */
-.app-elegir-etiqueta {
+.app-choose-label {
   display: none;
 }
 
-.app-elegir-perfil {
+.app-choose-role {
   overflow: hidden;
   font-size: 0.8rem;
   color: var(--muted);
@@ -867,12 +867,12 @@ body {
   text-overflow: ellipsis;
 }
 
-.app-elegir-fila .is-coincide {
+.app-choose-row .is-match {
   font-weight: 700;
   color: var(--primary-text);
 }
 
-.app-elegir-actual {
+.app-choose-current {
   margin-left: 0.45rem;
   padding: 0.02rem 0.45rem;
   border-radius: 99px;
@@ -883,14 +883,14 @@ body {
   white-space: nowrap;
 }
 
-.app-elegir-empty {
+.app-choose-empty {
   margin: 0;
   padding: 1.5rem 1rem;
   color: var(--dim);
 }
 
 /* Barra de acciones pegada abajo: "Continuar" siempre a la vista */
-.app-elegir-foot {
+.app-choose-foot {
   position: sticky;
   bottom: 0;
   z-index: 1;
@@ -904,16 +904,16 @@ body {
   background: var(--bg);
 }
 
-.app-elegir-ayuda {
+.app-choose-help {
   font-size: 0.72rem;
   color: var(--dim);
 }
 
-.app-elegir-continuar {
+.app-choose-proceed {
   min-width: 9rem;
 }
 
-.app-elegir-foot kbd,
+.app-choose-foot kbd,
 .app-menu-search kbd {
   padding: 0.05rem 0.35rem;
   border: 1px solid var(--line-strong);
@@ -923,7 +923,7 @@ body {
   background: var(--surface);
 }
 
-.app-elegir .app-footer {
+.app-choose .app-footer {
   padding-inline: 1.25rem;
 }
 
@@ -1012,15 +1012,15 @@ body {
 }
 
 /* ── Sidebar contraído (escritorio) ───────────────────────────────────────── */
-.is-contraido .app-sidebar:not(:hover) {
+.is-collapsed .app-sidebar:not(:hover) {
   width: var(--sidebar-w-mini);
 }
 
-.is-contraido .app-sidebar:hover {
+.is-collapsed .app-sidebar:hover {
   box-shadow: 16px 0 40px -20px rgba(0, 0, 0, 0.45);
 }
 
-.is-contraido
+.is-collapsed
   .app-sidebar:not(:hover)
   :is(
     .app-brand-text,
@@ -1033,12 +1033,12 @@ body {
   display: none;
 }
 
-.is-contraido .app-sidebar:not(:hover) .app-brand {
+.is-collapsed .app-sidebar:not(:hover) .app-brand {
   justify-content: center;
   padding: 0;
 }
 
-.is-contraido .app-sidebar:not(:hover) .app-menu-link {
+.is-collapsed .app-sidebar:not(:hover) .app-menu-link {
   justify-content: center;
   padding-inline: 0;
 }
@@ -1165,11 +1165,11 @@ body {
 
 /* Sección o grupo que contiene la pantalla actual (con el sidebar contraído es la pista
    de dónde está el usuario) */
-.app-menu-item.contiene-activa > .app-menu-link > .app-icon:first-child {
+.app-menu-item.contains-active > .app-menu-link > .app-icon:first-child {
   color: var(--primary-text);
 }
 
-.app-menu-item.lvl-2.contiene-activa > .app-menu-link {
+.app-menu-item.lvl-2.contains-active > .app-menu-link {
   color: var(--text);
 }
 
@@ -1253,12 +1253,12 @@ body {
   color: var(--text);
 }
 
-.app-footer-firma {
+.app-footer-signature {
   margin-left: auto;
 }
 
 /* "ZIARON Technologies" con el degradado de la marca */
-.app-firma-ziaron {
+.app-ziaron-signature {
   font-weight: 600;
   color: var(--primary-text);
   background: var(--z-gradient);
@@ -1282,7 +1282,7 @@ body {
    - Pantallas grandes (≥ 1920 px, 2K, 4K): se escala todo para que no se vea diminuto. */
 @media (max-width: 991.98px) {
   .app-wrapper,
-  .app-wrapper.is-contraido {
+  .app-wrapper.is-collapsed {
     grid-template-columns: minmax(0, 1fr);
     background: var(--bg);
   }
@@ -1294,7 +1294,7 @@ body {
   }
 
   .app-sidebar,
-  .is-contraido .app-sidebar:not(:hover) {
+  .is-collapsed .app-sidebar:not(:hover) {
     position: fixed;
     top: 0;
     bottom: 0;
@@ -1305,22 +1305,22 @@ body {
     transform: translateX(-102%);
   }
 
-  .is-contraido
+  .is-collapsed
     .app-sidebar:not(:hover)
     :is(.app-brand-text, .app-menu-search, .app-menu-label, .app-menu-caret, .app-menu-badge) {
     display: revert;
   }
 
-  .is-contraido .app-sidebar:not(:hover) .app-menu-children {
+  .is-collapsed .app-sidebar:not(:hover) .app-menu-children {
     display: flex;
   }
 
-  .is-contraido .app-sidebar:not(:hover) .app-brand {
+  .is-collapsed .app-sidebar:not(:hover) .app-brand {
     justify-content: flex-start;
     padding: 0 1rem;
   }
 
-  .is-contraido .app-sidebar:not(:hover) .app-menu-link {
+  .is-collapsed .app-sidebar:not(:hover) .app-menu-link {
     justify-content: flex-start;
     padding-inline: 0.65rem;
   }
@@ -1334,12 +1334,12 @@ body {
     min-height: 2.6rem;
   }
 
-  .is-panel-abierto .app-sidebar {
+  .is-panel-open .app-sidebar {
     transform: translateX(0);
     box-shadow: 24px 0 48px -24px rgba(0, 0, 0, 0.6);
   }
 
-  .is-panel-abierto .app-scrim {
+  .is-panel-open .app-scrim {
     position: fixed;
     inset: 0;
     z-index: 50;
@@ -1367,7 +1367,7 @@ body {
     backdrop-filter: none;
   }
 
-  .app-header .hide-celular,
+  .app-header .hide-mobile,
   .app-user-text,
   .app-user > .app-icon {
     display: none;
@@ -1378,32 +1378,32 @@ body {
   }
 
   /* La empresa activa ocupa el espacio libre del header (en celular no se ve bajo el usuario) */
-  .app-header-empresa {
+  .app-header-company {
     display: flex;
   }
 
-  .app-elegir-head {
+  .app-choose-head {
     gap: 0.35rem;
     padding: 0 0.6rem 0 0.9rem;
   }
 
-  .app-elegir-head .app-avatar,
-  .app-elegir-usuario,
-  .app-elegir-salir {
+  .app-choose-head .app-avatar,
+  .app-choose-user,
+  .app-choose-exit {
     display: none;
   }
 
-  .app-elegir-search input {
+  .app-choose-search input {
     font-size: 1rem;
     /* 16px: evita el zoom automático de iOS al enfocar */
   }
 
   /* Tabla de empresas en celular: sin encabezado; nombre arriba y RUC · perfil debajo */
-  .app-elegir-cols {
+  .app-choose-cols {
     display: none;
   }
 
-  .app-elegir-fila {
+  .app-choose-row {
     grid-template-columns: 1.2rem minmax(0, 1fr) auto;
     grid-template-areas:
       'check nombre nombre'
@@ -1412,57 +1412,57 @@ body {
     padding-block: 0.6rem;
   }
 
-  .app-elegir-check {
+  .app-choose-check {
     grid-area: check;
   }
 
-  .app-elegir-nombre {
+  .app-choose-name {
     grid-area: nombre;
   }
 
-  .app-elegir-nombre .app-company-avatar {
+  .app-choose-name .app-company-avatar {
     display: none;
   }
 
-  .app-elegir-ruc {
+  .app-choose-ruc {
     grid-area: ruc;
     font-size: 0.72rem;
   }
 
-  .app-elegir-etiqueta {
+  .app-choose-label {
     display: inline;
   }
 
-  .app-elegir-perfil {
+  .app-choose-role {
     grid-area: perfil;
     max-width: 9rem;
     font-size: 0.72rem;
   }
 
-  .app-elegir-search {
+  .app-choose-search {
     padding: 0.65rem 0.75rem;
   }
 
-  .app-elegir-search > .app-icon {
+  .app-choose-search > .app-icon {
     top: 1.9rem;
     left: 1.55rem;
   }
 
   /* En celular no hay teclado: sin leyenda y "Continuar" ocupa el ancho */
-  .app-elegir-ayuda {
+  .app-choose-help {
     display: none;
   }
 
-  .app-elegir-foot > .ui-btn {
+  .app-choose-foot > .ui-btn {
     flex: 1 1 100%;
   }
 
-  .app-elegir-foot > .app-elegir-continuar {
+  .app-choose-foot > .app-choose-proceed {
     order: -1;
   }
 
   /* En "Elige tu empresa" no hay barra inferior */
-  .app-elegir .app-footer {
+  .app-choose .app-footer {
     padding-bottom: 0.9rem;
   }
 
@@ -1474,7 +1474,7 @@ body {
     padding-bottom: calc(var(--bottom-nav-h) + 0.9rem);
   }
 
-  .app-footer-firma {
+  .app-footer-signature {
     margin-left: 0;
   }
 
@@ -1538,8 +1538,8 @@ body {
 }
 
 @media (max-width: 639.98px) {
-  .ui-acciones > .ui-btn,
-  .ui-acciones > a.ui-btn {
+  .ui-actions > .ui-btn,
+  .ui-actions > a.ui-btn {
     flex: 1 1 100%;
     width: 100%;
   }
@@ -1551,20 +1551,20 @@ body {
 }
 
 @media (min-width: 640px) {
-  .ui-btn-icono-movil {
+  .ui-btn-icon-mobile {
     width: auto;
     padding-inline: 1rem;
   }
 
-  .ui-btn-icono-movil .ui-btn-texto {
+  .ui-btn-icon-mobile .ui-btn-text {
     display: inline;
   }
 }
 
 /* Celulares muy angostos (320 px): el nombre de la empresa cede espacio */
 @media (max-width: 359.98px) {
-  .app-header-empresa > .app-company-avatar,
-  .app-elegir-head .app-brand-tagline {
+  .app-header-company > .app-company-avatar,
+  .app-choose-head .app-brand-tagline {
     display: none;
   }
 }
@@ -1694,7 +1694,7 @@ body {
   }
 
   /* Pie de acciones reutilizable para formularios y tarjetas. */
-  .ui-acciones {
+  .ui-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1702,19 +1702,19 @@ body {
     gap: 0.5rem;
   }
 
-  .ui-acciones--card {
+  .ui-actions--card {
     margin-top: 0.25rem;
     padding: 0.85rem 1.15rem;
     border-top: 1px solid var(--line);
   }
 
   /* En móvil conserva el nombre accesible, pero solo muestra el icono. */
-  .ui-btn-icono-movil {
+  .ui-btn-icon-mobile {
     width: 2.5rem;
     padding-inline: 0;
   }
 
-  .ui-btn-icono-movil .ui-btn-texto {
+  .ui-btn-icon-mobile .ui-btn-text {
     display: none;
   }
 
@@ -1782,11 +1782,11 @@ body {
   }
 
   /* Botón dentro del campo, a la derecha (p. ej. la lupa del RUC) */
-  .ui-input-con-accion {
+  .ui-input-with-action {
     padding-right: 3rem;
   }
 
-  .ui-input-wrap > .ui-input-accion {
+  .ui-input-wrap > .ui-input-action {
     position: absolute;
     top: 50%;
     right: 0.3rem;
@@ -1804,16 +1804,16 @@ body {
     transition: background 0.15s ease;
   }
 
-  .ui-input-wrap > .ui-input-accion:hover:not(:disabled) {
+  .ui-input-wrap > .ui-input-action:hover:not(:disabled) {
     background: var(--primary-hover);
   }
 
-  .ui-input-wrap > .ui-input-accion:focus-visible {
+  .ui-input-wrap > .ui-input-action:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
-  .ui-input-wrap > .ui-input-accion:disabled {
+  .ui-input-wrap > .ui-input-action:disabled {
     cursor: progress;
     opacity: 0.75;
   }
@@ -1881,7 +1881,7 @@ body {
     height: 2.4rem;
   }
 
-  .ui-compact .ui-input-wrap > .ui-input-accion {
+  .ui-compact .ui-input-wrap > .ui-input-action {
     width: 1.9rem;
     height: 1.9rem;
     right: 0.2rem;
@@ -1905,7 +1905,7 @@ body {
   }
 
   /* Reglas de la contraseña: se marcan en verde mientras se escribe (registro) */
-  .ui-reglas {
+  .ui-rules {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
@@ -1916,13 +1916,13 @@ body {
     list-style: none;
   }
 
-  .ui-reglas li {
+  .ui-rules li {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
   }
 
-  .ui-reglas li.is-ok {
+  .ui-rules li.is-ok {
     color: var(--ok);
   }
 
@@ -2059,7 +2059,7 @@ body {
     background: currentColor;
   }
 
-  .ui-env.is-produccion {
+  .ui-env.is-production {
     color: var(--ok);
     background: var(--ok-bg);
   }
@@ -2545,7 +2545,7 @@ body {
     cursor: pointer;
   }
 
-  .ui-suggest li.is-senalada {
+  .ui-suggest li.is-flagged {
     background: var(--surface-2);
   }
 
@@ -2588,7 +2588,7 @@ body {
   }
 
   /* Códigos de recuperación: se muestran una sola vez, en dos columnas desde 360 px */
-  .ui-codigos {
+  .ui-codes {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.4rem;
@@ -2603,12 +2603,12 @@ body {
     background: var(--primary-soft);
   }
 
-  .ui-codigos li {
+  .ui-codes li {
     text-align: center;
   }
 
   @media (min-width: 360px) {
-    .ui-codigos {
+    .ui-codes {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -2683,31 +2683,31 @@ body {
   max-width: 37rem;
 }
 
-.auth-form-ancho {
+.auth-form-wide {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem 1rem;
 }
 
 @media (min-width: 640px) {
-  .auth-form-ancho {
+  .auth-form-wide {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .auth-form-ancho > * {
+  .auth-form-wide > * {
     grid-column: span 6;
   }
 
-  .auth-form-ancho > .auth-col-apellido,
-  .auth-form-ancho > .auth-col-mitad {
+  .auth-form-wide > .auth-col-surname,
+  .auth-form-wide > .auth-col-half {
     grid-column: span 3;
   }
 }
 
 /* Con espacio suficiente, nombres y apellidos van en una sola fila */
 @media (min-width: 768px) {
-  .auth-form-ancho > .auth-col-nombres,
-  .auth-form-ancho > .auth-col-apellido {
+  .auth-form-wide > .auth-col-names,
+  .auth-form-wide > .auth-col-surname {
     grid-column: span 2;
   }
 }
@@ -2856,7 +2856,7 @@ body {
   }
 
   /* Crear cuenta: los pasos para empezar, numerados */
-  .auth-aside-pasos {
+  .auth-aside-steps {
     display: flex;
     flex-direction: column;
     gap: 1.1rem;
@@ -2867,19 +2867,19 @@ body {
     list-style: none;
   }
 
-  .auth-aside-pasos li {
+  .auth-aside-steps li {
     display: flex;
     align-items: flex-start;
     gap: 0.85rem;
   }
 
-  .auth-aside-pasos strong {
+  .auth-aside-steps strong {
     display: block;
     font-weight: 600;
     color: #f2f5f9;
   }
 
-  .auth-aside-numero {
+  .auth-aside-number {
     display: grid;
     flex: none;
     place-items: center;
@@ -2894,24 +2894,24 @@ body {
   }
 
   /* Estados de los pasos (app-pasos-inicio): el actual resaltado, los hechos con check */
-  .auth-aside-pasos li.is-pendiente,
-  .auth-aside-pasos li.is-omitido {
+  .auth-aside-steps li.is-pending,
+  .auth-aside-steps li.is-skipped {
     opacity: 0.62;
   }
 
-  .auth-aside-pasos li.is-actual .auth-aside-numero {
+  .auth-aside-steps li.is-current .auth-aside-number {
     border-color: #22d3ee;
     color: #080a0f;
     background: #22d3ee;
   }
 
-  .auth-aside-pasos li.is-hecho .auth-aside-numero {
+  .auth-aside-steps li.is-done .auth-aside-number {
     border-color: rgba(52, 211, 153, 0.55);
     color: #34d399;
     background: rgba(52, 211, 153, 0.1);
   }
 
-  .auth-aside-pasos small {
+  .auth-aside-steps small {
     margin-left: 0.4rem;
     padding: 0.05rem 0.45rem;
     border: 1px solid rgba(230, 237, 247, 0.25);
@@ -2921,7 +2921,7 @@ body {
     color: rgba(230, 237, 247, 0.75);
   }
 
-  .auth-aside-nota {
+  .auth-aside-note {
     display: flex;
     align-items: flex-start;
     gap: 0.55rem;
@@ -2931,7 +2931,7 @@ body {
     color: rgba(230, 237, 247, 0.6);
   }
 
-  .auth-aside-nota .app-icon {
+  .auth-aside-note .app-icon {
     margin-top: 0.1rem;
     color: #22d3ee;
   }
@@ -2948,7 +2948,7 @@ body {
 
 /* Asistente de inicio (empresa, series y certificado): mismo marco que crear cuenta. En celular y tablet, una
    barra de avance reemplaza al panel de pasos. */
-.asistente-avance {
+.wizard-progress {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -2958,14 +2958,14 @@ body {
   color: var(--muted);
 }
 
-.asistente-avance-barra {
+.wizard-progress-bar {
   height: 4px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--line);
 }
 
-.asistente-avance-barra > span {
+.wizard-progress-bar > span {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -2974,13 +2974,13 @@ body {
 }
 
 @media (min-width: 1024px) {
-  .asistente-avance {
+  .wizard-progress {
     display: none;
   }
 }
 
 /* Botones del pie de cada paso: "Anterior" y "Configurar después" a la izquierda, la acción principal a la derecha */
-.asistente-acciones {
+.wizard-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2988,18 +2988,18 @@ body {
   gap: 0.6rem;
 }
 
-.asistente-acciones > .ui-btn-ghost:first-child {
+.wizard-actions > .ui-btn-ghost:first-child {
   margin-right: auto;
 }
 
 @media (max-width: 639.98px) {
-  .asistente-acciones > .ui-btn {
+  .wizard-actions > .ui-btn {
     flex: 1 1 100%;
   }
 }
 
 /* Resumen del último paso */
-.asistente-resumen {
+.wizard-summary {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -3008,7 +3008,7 @@ body {
   list-style: none;
 }
 
-.asistente-resumen li {
+.wizard-summary li {
   display: flex;
   align-items: flex-start;
   gap: 0.7rem;
@@ -3019,49 +3019,49 @@ body {
   background: var(--surface);
 }
 
-.asistente-resumen li > .app-icon {
+.wizard-summary li > .app-icon {
   margin-top: 0.1rem;
   color: var(--warn);
 }
 
-.asistente-resumen li.is-ok > .app-icon {
+.wizard-summary li.is-ok > .app-icon {
   color: var(--ok);
 }
 
-.asistente-resumen strong {
+.wizard-summary strong {
   display: block;
   color: var(--text);
 }
 
 /* Formulario de empresa del asistente: sin las cabeceras de tarjeta (los campos se explican solos) para que entre
    sin scroll junto al panel; el contacto sí conserva la suya porque es lo que se pliega. */
-.empresa-asistente .ui-card > div.ui-card-header {
+.company-wizard .ui-card > div.ui-card-header {
   display: none;
 }
 
-.empresa-asistente .ui-card > .grid {
+.company-wizard .ui-card > .grid {
   padding: 1rem;
 }
 
 /* Contacto plegado en el formulario de empresa del asistente */
-.empresa-contacto > summary {
+.company-contact > summary {
   list-style: none;
 }
 
-.empresa-contacto > summary::-webkit-details-marker {
+.company-contact > summary::-webkit-details-marker {
   display: none;
 }
 
-.empresa-contacto:not([open]) > summary {
+.company-contact:not([open]) > summary {
   border-bottom: 0;
 }
 
-.empresa-contacto-flecha {
+.company-contact-arrow {
   color: var(--dim);
   transition: transform 0.15s ease;
 }
 
-.empresa-contacto[open] .empresa-contacto-flecha {
+.company-contact[open] .company-contact-arrow {
   transform: rotate(180deg);
 }
 
@@ -3085,12 +3085,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.ui-picker-con-limpiar > .ui-input,
-.ui-picker-con-extra > .ui-input {
+.ui-picker-with-clear > .ui-input,
+.ui-picker-with-extra > .ui-input {
   padding-right: 4rem;
 }
 
-.ui-picker-con-limpiar.ui-picker-con-extra > .ui-input {
+.ui-picker-with-clear.ui-picker-with-extra > .ui-input {
   padding-right: 5.8rem;
 }
 
@@ -3100,20 +3100,20 @@ body {
     padding-left: 0.55rem;
   }
 
-  .ui-picker:not(.ui-picker-con-limpiar):not(.ui-picker-con-extra) > .ui-input {
+  .ui-picker:not(.ui-picker-with-clear):not(.ui-picker-with-extra) > .ui-input {
     padding-right: 1.85rem;
   }
 
-  .ui-picker.ui-picker-con-limpiar:not(.ui-picker-con-extra) > .ui-input,
-  .ui-picker.ui-picker-con-extra:not(.ui-picker-con-limpiar) > .ui-input {
+  .ui-picker.ui-picker-with-clear:not(.ui-picker-with-extra) > .ui-input,
+  .ui-picker.ui-picker-with-extra:not(.ui-picker-with-clear) > .ui-input {
     padding-right: 4rem;
   }
 
-  .ui-picker.ui-picker-con-limpiar.ui-picker-con-extra > .ui-input {
+  .ui-picker.ui-picker-with-clear.ui-picker-with-extra > .ui-input {
     padding-right: 6rem;
   }
 
-  .ui-picker-acciones {
+  .ui-picker-actions {
     right: 0.1rem;
   }
 }
@@ -3127,7 +3127,7 @@ body {
   height: 3.2rem;
 }
 
-.ui-picker-acciones {
+.ui-picker-actions {
   position: absolute;
   top: 50%;
   right: 0.25rem;
@@ -3150,7 +3150,7 @@ body {
 }
 
 .ui-picker-btn:hover:not(:disabled),
-.ui-picker-btn.is-activo {
+.ui-picker-btn.is-active {
   color: var(--primary-text);
   background: var(--surface-2);
 }
@@ -3161,7 +3161,7 @@ body {
 }
 
 /* La ✕ más discreta que el botón del calendario. */
-.ui-picker-limpiar:hover:not(:disabled) {
+.ui-picker-clear:hover:not(:disabled) {
   color: var(--err);
 }
 

@@ -44,11 +44,11 @@ const integer = (value: string): number | null => {
     ModalComponent,
   ],
   template: `
-    <section class="ui-card" aria-labelledby="pers-titulo">
+    <section class="ui-card" aria-labelledby="custom-requests-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="package" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="pers-titulo">Solicitudes de plan a medida</h2>
+          <h2 class="ui-card-title" id="custom-requests-title">Solicitudes de plan a medida</h2>
           <div class="ui-card-subtitle">
             Lo que pidió cada cuenta y la propuesta que tiene vigente.
           </div>
@@ -129,7 +129,7 @@ const integer = (value: string): number | null => {
         class="grid gap-3 sm:grid-cols-2"
         [formGroup]="form"
         (ngSubmit)="propose()"
-        id="form-propuesta"
+        id="form-proposal"
       >
         <div class="ui-field">
           <label class="ui-label" for="pp-base">Plan base</label>
@@ -140,16 +140,16 @@ const integer = (value: string): number | null => {
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-ciclo">Ciclo</label>
-          <select id="pp-ciclo" class="ui-select" formControlName="cycle">
-            <option value="Mensual">Mensual</option>
-            <option value="Anual">Anual</option>
+          <label class="ui-label" for="pp-cycle">Ciclo</label>
+          <select id="pp-cycle" class="ui-select" formControlName="cycle">
+            <option value="Monthly">Mensual</option>
+            <option value="Annual">Anual</option>
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-precio">Precio (S/)</label>
+          <label class="ui-label" for="pp-price">Precio (S/)</label>
           <input
-            id="pp-precio"
+            id="pp-price"
             class="ui-input text-right"
             inputmode="decimal"
             formControlName="price"
@@ -183,9 +183,9 @@ const integer = (value: string): number | null => {
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-vence">Vence</label>
+          <label class="ui-label" for="pp-expires">Vence</label>
           <app-date-picker
-            inputId="pp-vence"
+            inputId="pp-expires"
             formControlName="expiresAt"
             [minDate]="today"
             [clearable]="false"
@@ -218,7 +218,7 @@ const integer = (value: string): number | null => {
         <button
           class="ui-btn ui-btn-primary"
           type="submit"
-          form="form-propuesta"
+          form="form-proposal"
           [disabled]="busy()"
         >
           <app-icon name="send" [size]="16" />Publicar propuesta
@@ -232,8 +232,8 @@ const integer = (value: string): number | null => {
       subtitle="El cliente verá el motivo."
     >
       <div class="ui-field">
-        <label class="ui-label" for="pp-motivo">Motivo</label>
-        <textarea id="pp-motivo" class="ui-input min-h-20" maxlength="500" #reason></textarea>
+        <label class="ui-label" for="pp-reason">Motivo</label>
+        <textarea id="pp-reason" class="ui-input min-h-20" maxlength="500" #reason></textarea>
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="closingModal.set(false)">

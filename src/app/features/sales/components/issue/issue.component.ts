@@ -159,7 +159,7 @@ type StatusQuery =
   | { type: 'nada' }
   | { type: 'searching' }
   | { type: 'found'; source: string; notice: string | null }
-  | { type: 'no-encontrado'; message: string };
+  | { type: 'not-found'; message: string };
 
 /**
  * Emitir factura o boleta, pensado para escribir rápido con el teclado:
@@ -538,7 +538,7 @@ export class IssueComponent {
     // Al marcar "Identificar al cliente", el cursor va al documento.
     this.form.controls.withCustomer.valueChanges
       .pipe(distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe((withItem) => withItem && this.focus('emitir-cli-num'));
+      .subscribe((withItem) => withItem && this.focus('issue-customer-number'));
 
     // Listo para escribir: la boleta empieza por lo que se vende.
     afterNextRender(() => this.focus('item-desc-0'));
@@ -597,7 +597,7 @@ export class IssueComponent {
       }
     }
     this.errors.set([]);
-    this.focus(type === '01' ? 'emitir-cli-num' : 'item-desc-0');
+    this.focus(type === '01' ? 'issue-customer-number' : 'item-desc-0');
   }
 
   protected isInvoice(): boolean {
@@ -810,11 +810,11 @@ export class IssueComponent {
       return;
     }
     keyboard.preventDefault();
-    if (field.id === 'emitir-cli-num') {
+    if (field.id === 'issue-customer-number') {
       this.queryDocument();
     }
     const last = this.items.length - 1;
-    if (field.id === `item-precio-${last}` && this.itemWithData(last)) {
+    if (field.id === `item-price-${last}` && this.itemWithData(last)) {
       this.format(last, 'price');
       this.addItem();
       return;
@@ -1084,7 +1084,7 @@ export class IssueComponent {
         const notFound = error instanceof HttpErrorResponse && error.status === 404;
         const datum = type === '6' ? 'la razón social' : 'el nombre';
         this.query.set({
-          type: 'no-encontrado',
+          type: 'not-found',
           message: notFound
             ? `No lo encontramos: escribe ${datum}. Quedará guardado para la próxima.`
             : `No pudimos buscarlo ahora: escribe ${datum}.`,
@@ -1376,7 +1376,7 @@ export class IssueComponent {
     this.result.set(null);
     this.password = idempotencyNewPassword();
     this.loadSeries();
-    this.focus(this.isInvoice() ? 'emitir-cli-num' : 'item-desc-0');
+    this.focus(this.isInvoice() ? 'issue-customer-number' : 'item-desc-0');
   }
 
   /** Título y explicación del resultado (lo que se muestra arriba del detalle). */

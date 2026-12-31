@@ -39,7 +39,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       } @else {
         <span></span>
       }
-      <button type="button" aria-controls="menu-principal" (click)="layout.openPanel()">
+      <button type="button" aria-controls="main-menu" (click)="layout.openPanel()">
         <app-icon name="menu" [size]="21" />Menú
       </button>
     </nav>

@@ -78,7 +78,7 @@ export class AccountSecurityComponent {
   protected readonly windowError = signal<string | null>(null);
   protected readonly passwordView = signal(false);
   /** Ventana para confirmar el correo o verificar el celular con un código. */
-  protected readonly verifying = signal<'email' | 'celular' | null>(null);
+  protected readonly verifying = signal<'email' | 'phone' | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     code: ['', Validators.required],
@@ -334,7 +334,7 @@ export class AccountSecurityComponent {
     this.saved.set(false);
     this.window.set(true);
     queueMicrotask(() =>
-      document.getElementById(step === 'deactivate' ? 'mfa-clave' : 'mfa-codigo')?.focus(),
+      document.getElementById(step === 'deactivate' ? 'mfa-password' : 'mfa-code')?.focus(),
     );
   }
 

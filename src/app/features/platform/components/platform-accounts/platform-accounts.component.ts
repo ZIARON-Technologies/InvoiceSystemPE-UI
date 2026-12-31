@@ -80,10 +80,10 @@ const STATUSES: Record<PlatformAccountStatus, { text: string; class: string }> =
 
       <app-platform-trends />
 
-      <section class="ui-card" aria-labelledby="cuentas-titulo">
+      <section class="ui-card" aria-labelledby="accounts-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="building-2" [size]="17" /></span>
-          <h2 class="ui-card-title min-w-0 flex-1" id="cuentas-titulo">Cuentas</h2>
+          <h2 class="ui-card-title min-w-0 flex-1" id="accounts-title">Cuentas</h2>
         </div>
         <form
           class="grid gap-3 border-b border-line p-[1.15rem] sm:grid-cols-[2fr_1fr_auto_auto]"
@@ -91,12 +91,12 @@ const STATUSES: Record<PlatformAccountStatus, { text: string; class: string }> =
           (ngSubmit)="search()"
         >
           <div class="ui-field">
-            <label class="ui-label" for="cp-texto">Nombre o correo</label>
-            <input id="cp-texto" class="ui-input" formControlName="text" autocomplete="off" />
+            <label class="ui-label" for="cp-text">Nombre o correo</label>
+            <input id="cp-text" class="ui-input" formControlName="text" autocomplete="off" />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="cp-estado">Estado</label>
-            <select id="cp-estado" class="ui-select" formControlName="status">
+            <label class="ui-label" for="cp-status">Estado</label>
+            <select id="cp-status" class="ui-select" formControlName="status">
               <option value="">Todos</option>
               @for (e of statuses; track e.value) {
                 <option [value]="e.value">{{ e.text }}</option>
@@ -239,9 +239,9 @@ const STATUSES: Record<PlatformAccountStatus, { text: string; class: string }> =
           </p>
           @if (canResolver()) {
             <div class="ui-field mt-3">
-              <label class="ui-label" for="cp-rehabilitar">Motivo (qué se resolvió)</label>
+              <label class="ui-label" for="cp-reinstate">Motivo (qué se resolvió)</label>
               <textarea
-                id="cp-rehabilitar"
+                id="cp-reinstate"
                 class="ui-input min-h-16"
                 maxlength="500"
                 [(ngModel)]="reason"

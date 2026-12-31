@@ -100,9 +100,9 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div class="ui-field">
-            <label class="ui-label" for="guia-serie">Serie</label>
+            <label class="ui-label" for="despatch-advice-series">Serie</label>
             <select
-              id="guia-serie"
+              id="despatch-advice-series"
               class="ui-select"
               formControlName="series"
               [class.is-invalid]="error('series')"
@@ -116,9 +116,9 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="guia-numero">Número</label>
+            <label class="ui-label" for="despatch-advice-number">Número</label>
             <input
-              id="guia-numero"
+              id="despatch-advice-number"
               class="ui-input font-mono"
               readonly
               tabindex="-1"
@@ -130,9 +130,9 @@
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="guia-fecha">Inicio del traslado</label>
+          <label class="ui-label" for="despatch-advice-date">Inicio del traslado</label>
           <app-date-picker
-            inputId="guia-fecha"
+            inputId="despatch-advice-date"
             formControlName="transferStartDate"
             [minDate]="today"
             [clearable]="false"
@@ -146,9 +146,9 @@
 
         @if (isSender()) {
           <div class="ui-field">
-            <label class="ui-label" for="guia-motivo">Motivo del traslado</label>
+            <label class="ui-label" for="despatch-advice-reason">Motivo del traslado</label>
             <select
-              id="guia-motivo"
+              id="despatch-advice-reason"
               class="ui-select"
               formControlName="transferReason"
               [class.is-invalid]="error('transferReason')"
@@ -163,9 +163,9 @@
           </div>
           @if (withReasonDescription()) {
             <div class="ui-field">
-              <label class="ui-label" for="guia-motivo-desc">Describe el motivo</label>
+              <label class="ui-label" for="despatch-advice-reason-desc">Describe el motivo</label>
               <input
-                id="guia-motivo-desc"
+                id="despatch-advice-reason-desc"
                 class="ui-input"
                 maxlength="100"
                 formControlName="reasonDescription"
@@ -177,11 +177,11 @@
             </div>
           }
           <div class="flex flex-col gap-1.5">
-            <span class="ui-label" id="guia-modalidad">Transporte</span>
+            <span class="ui-label" id="despatch-advice-mode">Transporte</span>
             <div
               class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
               role="radiogroup"
-              aria-labelledby="guia-modalidad"
+              aria-labelledby="despatch-advice-mode"
             >
               @for (m of modes(); track m.code) {
                 @let chosen = form.controls.transportMode.value === m.code;
@@ -217,11 +217,11 @@
           </div>
         } @else {
           <div class="flex flex-col gap-1.5">
-            <span class="ui-label" id="guia-pagador">¿Quién paga el flete?</span>
+            <span class="ui-label" id="despatch-advice-payer">¿Quién paga el flete?</span>
             <div
               class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
               role="radiogroup"
-              aria-labelledby="guia-pagador"
+              aria-labelledby="despatch-advice-payer"
             >
               @for (p of ['Sender', 'Tercero']; track p) {
                 @let chosen = form.controls.freightPayer.value === p;
@@ -240,9 +240,9 @@
             </div>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="guia-mtc">Registro MTC de tu empresa (opcional)</label>
+            <label class="ui-label" for="despatch-advice-mtc">Registro MTC de tu empresa (opcional)</label>
             <input
-              id="guia-mtc"
+              id="despatch-advice-mtc"
               class="ui-input font-mono uppercase"
               maxlength="20"
               formControlName="mtcRecord"
@@ -290,7 +290,7 @@
             }
             <app-ubigeo-select
               formControlName="ubigeo"
-              [inputId]="'guia-ubigeo-' + point"
+              [inputId]="'despatch-advice-ubigeo-' + point"
               [initial]="point === 'departure' ? initialDepartureUbigeo() : null"
               [invalid]="!!error(point + '.ubigeo')"
             />
@@ -298,7 +298,7 @@
               <p class="ui-field-error">{{ e }}</p>
             }
             @if (withEstablishments()) {
-              <label class="ui-label mt-1.5" [for]="'guia-establecimiento-' + point"
+              <label class="ui-label mt-1.5" [for]="'despatch-advice-establishment-' + point"
                 >Código de establecimiento SUNAT</label
               >
               <input
@@ -307,7 +307,7 @@
                 maxlength="4"
                 placeholder="0000"
                 formControlName="establishmentCode"
-                [id]="'guia-establecimiento-' + point"
+                [id]="'despatch-advice-establishment-' + point"
                 [class.is-invalid]="error(point + '.codigoEstablecimiento')"
               />
               @if (error(point + '.codigoEstablecimiento'); as e) {
@@ -330,7 +330,7 @@
           <h2 class="m-0 text-sm font-semibold">Transportista</h2>
           <div class="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <div class="ui-field">
-              <label class="ui-label" for="guia-transp-ruc">RUC</label>
+              <label class="ui-label" for="despatch-advice-carrier-ruc">RUC</label>
               <div class="ui-input-wrap">
                 <app-icon
                   [name]="searching() === 'carrier' ? 'loader-circle' : 'search'"
@@ -338,7 +338,7 @@
                   [class.ui-spin]="searching() === 'carrier'"
                 />
                 <input
-                  id="guia-transp-ruc"
+                  id="despatch-advice-carrier-ruc"
                   class="ui-input"
                   inputmode="numeric"
                   maxlength="11"
@@ -353,9 +353,9 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="guia-transp-nombre">Razón social</label>
+              <label class="ui-label" for="despatch-advice-carrier-name">Razón social</label>
               <input
-                id="guia-transp-nombre"
+                id="despatch-advice-carrier-name"
                 class="ui-input"
                 formControlName="legalName"
                 [class.is-invalid]="error('carrier.legalName')"
@@ -366,9 +366,9 @@
             </div>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="guia-transp-mtc">Registro MTC (opcional)</label>
+            <label class="ui-label" for="despatch-advice-carrier-mtc">Registro MTC (opcional)</label>
             <input
-              id="guia-transp-mtc"
+              id="despatch-advice-carrier-mtc"
               class="ui-input font-mono uppercase sm:max-w-60"
               maxlength="20"
               formControlName="mtcRecord"
@@ -386,9 +386,9 @@
           <h2 class="m-0 text-sm font-semibold">Vehículo y conductor</h2>
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="ui-field">
-              <label class="ui-label" for="guia-placa">Placa</label>
+              <label class="ui-label" for="despatch-advice-plate">Placa</label>
               <input
-                id="guia-placa"
+                id="despatch-advice-plate"
                 class="ui-input font-mono uppercase"
                 maxlength="10"
                 placeholder="ABC123"
@@ -400,9 +400,9 @@
               }
             </div>
             <div class="ui-field" formGroupName="driver">
-              <label class="ui-label" for="guia-licencia">Licencia de conducir</label>
+              <label class="ui-label" for="despatch-advice-license">Licencia de conducir</label>
               <input
-                id="guia-licencia"
+                id="despatch-advice-license"
                 class="ui-input font-mono uppercase"
                 maxlength="10"
                 placeholder="Q12345678"
@@ -416,17 +416,17 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]" formGroupName="driver">
             <div class="ui-field">
-              <label class="ui-label" for="guia-cond-tipo">Documento</label>
-              <select id="guia-cond-tipo" class="ui-select" formControlName="documentType">
+              <label class="ui-label" for="despatch-advice-driver-type">Documento</label>
+              <select id="despatch-advice-driver-type" class="ui-select" formControlName="documentType">
                 @for (t of driverDocuments; track t.code) {
                   <option [value]="t.code">{{ t.name }}</option>
                 }
               </select>
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="guia-cond-doc">Número</label>
+              <label class="ui-label" for="despatch-advice-driver-doc">Número</label>
               <input
-                id="guia-cond-doc"
+                id="despatch-advice-driver-doc"
                 class="ui-input"
                 maxlength="15"
                 formControlName="documentNumber"
@@ -439,9 +439,9 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-2" formGroupName="driver">
             <div class="ui-field">
-              <label class="ui-label" for="guia-cond-nombres">Nombres del conductor</label>
+              <label class="ui-label" for="despatch-advice-driver-names">Nombres del conductor</label>
               <input
-                id="guia-cond-nombres"
+                id="despatch-advice-driver-names"
                 class="ui-input"
                 formControlName="names"
                 [class.is-invalid]="error('driver.names')"
@@ -451,9 +451,9 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="guia-cond-apellidos">Apellidos del conductor</label>
+              <label class="ui-label" for="despatch-advice-driver-surnames">Apellidos del conductor</label>
               <input
-                id="guia-cond-apellidos"
+                id="despatch-advice-driver-surnames"
                 class="ui-input"
                 formControlName="surnames"
                 [class.is-invalid]="error('driver.surnames')"
@@ -491,11 +491,11 @@
               [formGroupName]="i"
             >
               <div class="ui-field sm:col-span-3">
-                <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-tipo'">Tipo</label>
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-tipo'">Tipo</label>
                 <select
                   class="ui-select"
                   formControlName="documentType"
-                  [id]="'guia-doc-' + i + '-tipo'"
+                  [id]="'despatch-advice-doc-' + i + '-tipo'"
                   [class.is-invalid]="error('documentos.' + i + '.tipoDocumento')"
                 >
                   @for (t of relatedDocumentTypes(); track t.code) {
@@ -507,7 +507,7 @@
                 }
               </div>
               <div class="ui-field">
-                <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-numero'"
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-numero'"
                   >Serie y número</label
                 >
                 <input
@@ -515,7 +515,7 @@
                   maxlength="100"
                   placeholder="F001-123"
                   formControlName="number"
-                  [id]="'guia-doc-' + i + '-numero'"
+                  [id]="'despatch-advice-doc-' + i + '-numero'"
                   [class.is-invalid]="error('documentos.' + i + '.numero')"
                 />
                 @if (error('documentos.' + i + '.numero'); as e) {
@@ -524,7 +524,7 @@
               </div>
               <div class="ui-field">
                 @if (documentWithRuc(i)) {
-                  <label class="ui-label sm:sr-only" [for]="'guia-doc-' + i + '-ruc'"
+                  <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-ruc'"
                     >RUC del emisor</label
                   >
                   <input
@@ -533,7 +533,7 @@
                     maxlength="11"
                     placeholder="RUC del emisor"
                     formControlName="issuerRuc"
-                    [id]="'guia-doc-' + i + '-ruc'"
+                    [id]="'despatch-advice-doc-' + i + '-ruc'"
                     [class.is-invalid]="error('documentos.' + i + '.rucEmisor')"
                   />
                   @if (error('documentos.' + i + '.rucEmisor'); as e) {
@@ -571,13 +571,13 @@
               [formGroupName]="i"
             >
               <div class="ui-field">
-                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-descripcion'"
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-descripcion'"
                   >Descripción</label
                 >
                 <input
                   class="ui-input"
                   placeholder="Descripción del bien"
-                  [id]="'guia-item-' + i + '-descripcion'"
+                  [id]="'despatch-advice-item-' + i + '-descripcion'"
                   formControlName="description"
                   [class.is-invalid]="error('description', i)"
                 />
@@ -589,12 +589,12 @@
                 />
               </div>
               <div class="ui-field">
-                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-unidad'"
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-unidad'"
                   >Unidad</label
                 >
                 <select
                   class="ui-select"
-                  [id]="'guia-item-' + i + '-unidad'"
+                  [id]="'despatch-advice-item-' + i + '-unidad'"
                   formControlName="unitOfMeasure"
                 >
                   @for (u of goodsUnits; track u.code) {
@@ -603,14 +603,14 @@
                 </select>
               </div>
               <div class="ui-field">
-                <label class="ui-label sm:sr-only" [for]="'guia-item-' + i + '-cantidad'"
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-cantidad'"
                   >Cantidad</label
                 >
                 <input
                   class="ui-input text-right"
                   inputmode="decimal"
                   placeholder="0.00"
-                  [id]="'guia-item-' + i + '-cantidad'"
+                  [id]="'despatch-advice-item-' + i + '-cantidad'"
                   formControlName="quantity"
                   [class.is-invalid]="error('quantity', i)"
                   (focus)="$any($event.target).select()"
@@ -632,9 +632,9 @@
 
         <div class="grid gap-3 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <div class="ui-field">
-            <label class="ui-label" for="guia-peso">Peso bruto total</label>
+            <label class="ui-label" for="despatch-advice-weight">Peso bruto total</label>
             <input
-              id="guia-peso"
+              id="despatch-advice-weight"
               class="ui-input text-right"
               inputmode="decimal"
               placeholder="0.00"
@@ -652,8 +652,8 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="guia-unidad-peso">Unidad</label>
-            <select id="guia-unidad-peso" class="ui-select" formControlName="weightUnit">
+            <label class="ui-label" for="despatch-advice-weight-unit">Unidad</label>
+            <select id="despatch-advice-weight-unit" class="ui-select" formControlName="weightUnit">
               @for (u of weightUnits; track u.code) {
                 <option [value]="u.code">{{ u.name }}</option>
               }
@@ -663,9 +663,9 @@
       </section>
 
       <div class="ui-field">
-        <label class="ui-label" for="guia-observaciones">Observaciones (opcional)</label>
+        <label class="ui-label" for="despatch-advice-observations">Observaciones (opcional)</label>
         <input
-          id="guia-observaciones"
+          id="despatch-advice-observations"
           class="ui-input"
           maxlength="250"
           formControlName="observations"

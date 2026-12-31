@@ -105,14 +105,14 @@ export class RolesComponent {
     this.permissionsError.set(null);
   }
 
-  protected moduleStatus(module: PermissionModule): 'todos' | 'algunos' | 'ninguno' {
+  protected moduleStatus(module: PermissionModule): 'all' | 'some' | 'none' {
     const checked = module.permissions.filter((p) => this.checked().has(p.code)).length;
-    return checked === 0 ? 'ninguno' : checked === module.permissions.length ? 'todos' : 'algunos';
+    return checked === 0 ? 'none' : checked === module.permissions.length ? 'all' : 'some';
   }
 
   /** Marca o desmarca todos los permisos del módulo. */
   protected toggleModule(module: PermissionModule): void {
-    const mark = this.moduleStatus(module) !== 'todos';
+    const mark = this.moduleStatus(module) !== 'all';
     this.checked.update((current) => {
       const newItem = new Set(current);
       for (const p of module.permissions) {

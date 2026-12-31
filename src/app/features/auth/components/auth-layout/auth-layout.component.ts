@@ -33,7 +33,7 @@ import {
               <em>empiezas a facturar.</em>
             </h2>
             <app-start-steps [steps]="recordSteps" />
-            <p class="auth-aside-nota">
+            <p class="auth-aside-note">
               <app-icon name="monitor" [size]="16" />Funciona en el navegador de tu computadora,
               tablet o celular. No hay nada que instalar.
             </p>
@@ -63,7 +63,7 @@ import {
             type="button"
             class="app-header-btn"
             [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-            (click)="theme.change(theme.isDark() ? 'claro' : 'oscuro')"
+            (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
           >
             <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
           </button>

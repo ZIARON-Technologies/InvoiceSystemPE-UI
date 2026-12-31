@@ -21,63 +21,63 @@
     </a>
   </section>
 } @else {
-  <form class="auth-form-ancho" novalidate [formGroup]="form" (ngSubmit)="register()">
+  <form class="auth-form-wide" novalidate [formGroup]="form" (ngSubmit)="register()">
     <!-- Nombres y apellidos: una fila en pantallas anchas; en las demás, nombres y luego los apellidos -->
-    <div class="ui-field auth-col-nombres">
-      <label class="ui-label" for="nombres">Nombres</label>
+    <div class="ui-field auth-col-names">
+      <label class="ui-label" for="names">Nombres</label>
       <input
-        id="nombres"
+        id="names"
         class="ui-input"
         formControlName="names"
         autocomplete="given-name"
         [class.is-invalid]="showError('names')"
         [attr.aria-invalid]="showError('names')"
-        [attr.aria-describedby]="showError('names') ? 'nombres-error' : null"
+        [attr.aria-describedby]="showError('names') ? 'names-error' : null"
         (input)="clearErrorApi('names')"
       />
       @if (showError('names')) {
-        <p class="ui-field-error" id="nombres-error">{{ message('names') }}</p>
+        <p class="ui-field-error" id="names-error">{{ message('names') }}</p>
       }
     </div>
-    <div class="ui-field auth-col-apellido">
-      <label class="ui-label" for="apellido-paterno">Apellido paterno</label>
+    <div class="ui-field auth-col-surname">
+      <label class="ui-label" for="paternal-surname">Apellido paterno</label>
       <input
-        id="apellido-paterno"
+        id="paternal-surname"
         class="ui-input"
         formControlName="paternalSurname"
         autocomplete="family-name"
         [class.is-invalid]="showError('paternalSurname')"
         [attr.aria-invalid]="showError('paternalSurname')"
-        [attr.aria-describedby]="showError('paternalSurname') ? 'apellido-paterno-error' : null"
+        [attr.aria-describedby]="showError('paternalSurname') ? 'paternal-surname-error' : null"
         (input)="clearErrorApi('paternalSurname')"
       />
       @if (showError('paternalSurname')) {
-        <p class="ui-field-error" id="apellido-paterno-error">{{ message('paternalSurname') }}</p>
+        <p class="ui-field-error" id="paternal-surname-error">{{ message('paternalSurname') }}</p>
       }
     </div>
-    <div class="ui-field auth-col-apellido">
-      <label class="ui-label" for="apellido-materno">Apellido materno</label>
+    <div class="ui-field auth-col-surname">
+      <label class="ui-label" for="maternal-surname">Apellido materno</label>
       <input
-        id="apellido-materno"
+        id="maternal-surname"
         class="ui-input"
         formControlName="maternalSurname"
         autocomplete="off"
         [class.is-invalid]="showError('maternalSurname')"
         [attr.aria-invalid]="showError('maternalSurname')"
-        [attr.aria-describedby]="showError('maternalSurname') ? 'apellido-materno-error' : null"
+        [attr.aria-describedby]="showError('maternalSurname') ? 'maternal-surname-error' : null"
         (input)="clearErrorApi('maternalSurname')"
       />
       @if (showError('maternalSurname')) {
-        <p class="ui-field-error" id="apellido-materno-error">{{ message('maternalSurname') }}</p>
+        <p class="ui-field-error" id="maternal-surname-error">{{ message('maternalSurname') }}</p>
       }
     </div>
 
-    <div class="ui-field auth-col-completa">
-      <label class="ui-label" for="correo">Correo electrónico</label>
+    <div class="ui-field auth-col-full">
+      <label class="ui-label" for="email">Correo electrónico</label>
       <div class="ui-input-wrap">
         <app-icon name="mail" [size]="18" />
         <input
-          id="correo"
+          id="email"
           type="email"
           class="ui-input"
           formControlName="email"
@@ -87,17 +87,17 @@
           spellcheck="false"
           [class.is-invalid]="showError('email') || registeredEmail()"
           [attr.aria-invalid]="showError('email') || registeredEmail()"
-          [attr.aria-describedby]="showError('email') ? 'correo-error' : null"
+          [attr.aria-describedby]="showError('email') ? 'email-error' : null"
           (input)="clearErrorApi('email')"
         />
       </div>
       @if (showError('email')) {
-        <p class="ui-field-error" id="correo-error">{{ message('email') }}</p>
+        <p class="ui-field-error" id="email-error">{{ message('email') }}</p>
       }
     </div>
 
     @if (registeredEmail()) {
-      <div class="ui-alert is-warn auth-col-completa" role="alert">
+      <div class="ui-alert is-warn auth-col-full" role="alert">
         <app-icon name="triangle-alert" [size]="17" />
         <span>
           <strong>Ese correo ya tiene una cuenta.</strong>
@@ -107,19 +107,19 @@
       </div>
     }
 
-    <div class="ui-field auth-col-mitad">
-      <label class="ui-label" for="clave">Contraseña</label>
+    <div class="ui-field auth-col-half">
+      <label class="ui-label" for="password">Contraseña</label>
       <div class="ui-input-wrap">
         <app-icon name="lock" [size]="18" />
         <input
-          id="clave"
+          id="password"
           class="ui-input pr-11"
           formControlName="password"
           autocomplete="new-password"
           [type]="passwordView() ? 'text' : 'password'"
           [class.is-invalid]="showError('password')"
           [attr.aria-invalid]="showError('password')"
-          aria-describedby="clave-reglas"
+          aria-describedby="password-rules"
           (input)="clearErrorApi('password')"
         />
         <button
@@ -137,28 +137,28 @@
       }
     </div>
 
-    <div class="ui-field auth-col-mitad">
-      <label class="ui-label" for="confirmacion">Repite la contraseña</label>
+    <div class="ui-field auth-col-half">
+      <label class="ui-label" for="confirmation">Repite la contraseña</label>
       <div class="ui-input-wrap">
         <app-icon name="lock" [size]="18" />
         <input
-          id="confirmacion"
+          id="confirmation"
           class="ui-input"
           formControlName="confirmation"
           autocomplete="new-password"
           [type]="passwordView() ? 'text' : 'password'"
           [class.is-invalid]="showError('confirmation')"
           [attr.aria-invalid]="showError('confirmation')"
-          [attr.aria-describedby]="showError('confirmation') ? 'confirmacion-error' : null"
+          [attr.aria-describedby]="showError('confirmation') ? 'confirmation-error' : null"
         />
       </div>
       @if (showError('confirmation')) {
-        <p class="ui-field-error" id="confirmacion-error">{{ message('confirmation') }}</p>
+        <p class="ui-field-error" id="confirmation-error">{{ message('confirmation') }}</p>
       }
     </div>
 
     <!-- Las reglas se marcan mientras se escribe -->
-    <ul class="ui-reglas auth-col-completa -mt-1.5" id="clave-reglas">
+    <ul class="ui-rules auth-col-full -mt-1.5" id="password-rules">
       @for (rule of rules; track rule.text; let i = $index) {
         <li [class.is-ok]="met()[i]">
           <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />
@@ -167,7 +167,7 @@
       }
     </ul>
 
-    <div class="ui-field auth-col-completa">
+    <div class="ui-field auth-col-full">
       <label class="ui-check items-start!">
         <input type="checkbox" formControlName="accepts" class="mt-0.5" />
         <span>Acepto los términos de uso y la política de privacidad de InvoiceSystem.</span>
@@ -178,7 +178,7 @@
     </div>
 
     @if (error(); as message) {
-      <div class="ui-alert is-err auth-col-completa" role="alert">
+      <div class="ui-alert is-err auth-col-full" role="alert">
         <app-icon name="circle-alert" [size]="17" />
         <span>{{ message }}</span>
       </div>
@@ -186,7 +186,7 @@
 
     <button
       type="submit"
-      class="ui-btn ui-btn-primary ui-btn-lg auth-col-completa w-full"
+      class="ui-btn ui-btn-primary ui-btn-lg auth-col-full w-full"
       [disabled]="sending()"
     >
       @if (sending()) {

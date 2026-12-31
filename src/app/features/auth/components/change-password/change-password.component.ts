@@ -40,11 +40,11 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
 
     <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-field">
-        <label class="ui-label" for="claveActual">Contraseña temporal</label>
+        <label class="ui-label" for="current-password">Contraseña temporal</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" />
           <input
-            id="claveActual"
+            id="current-password"
             class="ui-input"
             formControlName="currentPassword"
             autocomplete="current-password"
@@ -58,17 +58,17 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="claveNueva">Contraseña nueva</label>
+        <label class="ui-label" for="new-password">Contraseña nueva</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
-            id="claveNueva"
+            id="new-password"
             class="ui-input pr-11"
             formControlName="newPassword"
             autocomplete="new-password"
             [type]="passwordView() ? 'text' : 'password'"
             [class.is-invalid]="error('newPassword')"
-            aria-describedby="reglas-clave"
+            aria-describedby="password-rules"
           />
           <button
             type="button"
@@ -80,7 +80,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
             <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
           </button>
         </div>
-        <ul class="ui-reglas" id="reglas-clave">
+        <ul class="ui-rules" id="password-rules">
           @for (rule of rules; track rule.text; let i = $index) {
             <li [class.is-ok]="met()[i]">
               <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
@@ -95,11 +95,11 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="confirmacion">Repite la contraseña nueva</label>
+        <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
-            id="confirmacion"
+            id="confirmation"
             class="ui-input"
             formControlName="confirmation"
             autocomplete="new-password"

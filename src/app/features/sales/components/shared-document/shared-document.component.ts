@@ -46,7 +46,7 @@ export class SharedDocumentComponent {
     this.api.downloadSharedPdf(this.token).subscribe({
       next: (response) => {
         this.downloading.set(false);
-        saveFile(response, 'comprobante-electronico.pdf');
+        saveFile(response, 'electronic-document.pdf');
       },
       error: () => {
         this.downloading.set(false);

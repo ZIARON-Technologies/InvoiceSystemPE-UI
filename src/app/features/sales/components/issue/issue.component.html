@@ -75,10 +75,10 @@
           <app-icon name="info" [size]="18" />Estás emitiendo una nota sobre
           {{ source.seriesNumber }}.
         </div>
-        <label class="block text-sm font-medium" for="motivo-nota">Sustento de la nota</label>
-        <label class="mt-3 block text-sm font-medium" for="motivo-nota-codigo">Motivo SUNAT</label>
+        <label class="block text-sm font-medium" for="note-reason">Sustento de la nota</label>
+        <label class="mt-3 block text-sm font-medium" for="note-reason-code">Motivo SUNAT</label>
         <select
-          id="motivo-nota-codigo"
+          id="note-reason-code"
           class="ui-select mt-1 w-full"
           formControlName="codeNoteReason"
         >
@@ -88,7 +88,7 @@
           }
         </select>
         <textarea
-          id="motivo-nota"
+          id="note-reason"
           class="ui-input min-h-20 w-full"
           maxlength="500"
           formControlName="noteReason"
@@ -155,9 +155,9 @@
       <!-- El número no se elige ni se envía: la API lo asigna al emitir (sin saltos ni duplicados). -->
       <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3">
         <div class="ui-field">
-          <label class="ui-label" for="emitir-serie">Serie</label>
+          <label class="ui-label" for="issue-series">Serie</label>
           <select
-            id="emitir-serie"
+            id="issue-series"
             class="ui-select font-mono"
             formControlName="series"
             [class.is-invalid]="errorSeries()"
@@ -171,22 +171,22 @@
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="emitir-numero">Número</label>
+          <label class="ui-label" for="issue-number">Número</label>
           <input
-            id="emitir-numero"
+            id="issue-number"
             class="ui-input font-mono"
             disabled
             [value]="referentialNumber()"
             title="Es el siguiente número de la serie. El número final se asigna al emitir: si otra persona emite antes con esta serie, a este comprobante le toca el siguiente."
-            aria-describedby="emitir-numero-ayuda"
+            aria-describedby="issue-number-help"
           />
-          <span id="emitir-numero-ayuda" class="text-[0.7rem] text-dim">
+          <span id="issue-number-help" class="text-[0.7rem] text-dim">
             Referencial: se confirma al emitir.
           </span>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="emitir-moneda">Moneda</label>
-          <select id="emitir-moneda" class="ui-select" formControlName="currency">
+          <label class="ui-label" for="issue-currency">Moneda</label>
+          <select id="issue-currency" class="ui-select" formControlName="currency">
             @for (m of currencies; track m.code) {
               <option [value]="m.code">{{ m.name }} ({{ m.symbol }})</option>
             }
@@ -194,9 +194,9 @@
         </div>
         <!-- Fecha de emisión: hoy por defecto; se puede elegir hasta 3 días atrás (plazo de SUNAT) -->
         <div class="ui-field">
-          <label class="ui-label" for="emitir-fecha">Fecha de emisión</label>
+          <label class="ui-label" for="issue-date">Fecha de emisión</label>
           <app-date-picker
-            inputId="emitir-fecha"
+            inputId="issue-date"
             formControlName="issueDate"
             [minDate]="minDate"
             [maxDate]="today"
@@ -215,11 +215,11 @@
       <!-- Forma de pago (solo factura): al contado o al crédito con cuotas -->
       @if (isInvoice()) {
         <div class="flex flex-col gap-2">
-          <span class="ui-label" id="emitir-forma-pago">Forma de pago</span>
+          <span class="ui-label" id="issue-payment-terms">Forma de pago</span>
           <div
             class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
             role="radiogroup"
-            aria-labelledby="emitir-forma-pago"
+            aria-labelledby="issue-payment-terms"
           >
             <button
               type="button"
@@ -260,7 +260,7 @@
                 >
                   <span class="self-center text-[0.85rem] text-muted">{{ i + 1 }}</span>
                   <div class="ui-field">
-                    <label class="sr-only" [for]="'cuota-monto-' + i"
+                    <label class="sr-only" [for]="'installment-amount-' + i"
                       >Monto de la cuota {{ i + 1 }}</label
                     >
                     <input
@@ -268,7 +268,7 @@
                       autocomplete="off"
                       class="ui-input text-right"
                       formControlName="amount"
-                      [id]="'cuota-monto-' + i"
+                      [id]="'installment-amount-' + i"
                       [class.is-invalid]="installmentError(i, 'amount')"
                       (focus)="select($event)"
                       (blur)="formatInstallment(i)"
@@ -278,12 +278,12 @@
                     }
                   </div>
                   <div class="ui-field">
-                    <label class="sr-only" [for]="'cuota-vence-' + i"
+                    <label class="sr-only" [for]="'installment-due-' + i"
                       >Vencimiento de la cuota {{ i + 1 }}</label
                     >
                     <app-date-picker
                       formControlName="dueDate"
-                      [inputId]="'cuota-vence-' + i"
+                      [inputId]="'installment-due-' + i"
                       [minDate]="expirationMin()"
                       [clearable]="false"
                       [showToday]="false"
@@ -335,9 +335,9 @@
         <div class="flex flex-col gap-3 border-t border-line pt-4">
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="ui-field">
-              <label class="ui-label" for="emitir-operacion">Tipo de operación</label>
+              <label class="ui-label" for="issue-operation">Tipo de operación</label>
               <select
-                id="emitir-operacion"
+                id="issue-operation"
                 class="ui-select"
                 formControlName="operationType"
                 (change)="onChangeOperation()"
@@ -349,9 +349,9 @@
             </div>
             @if (!enSoles()) {
               <div class="ui-field">
-                <label class="ui-label" for="emitir-tipo-cambio">Tipo de cambio (S/ por US$)</label>
+                <label class="ui-label" for="issue-exchange-rate">Tipo de cambio (S/ por US$)</label>
                 <input
-                  id="emitir-tipo-cambio"
+                  id="issue-exchange-rate"
                   class="ui-input text-right"
                   inputmode="decimal"
                   autocomplete="off"
@@ -376,9 +376,9 @@
           @if (withDetraction()) {
             <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]">
               <div class="ui-field">
-                <label class="ui-label" for="emitir-det-codigo">Bien o servicio</label>
+                <label class="ui-label" for="issue-detraction-code">Bien o servicio</label>
                 <select
-                  id="emitir-det-codigo"
+                  id="issue-detraction-code"
                   class="ui-select"
                   formControlName="detractionCode"
                   [class.is-invalid]="operationError('detractionCode')"
@@ -393,9 +393,9 @@
                 }
               </div>
               <div class="ui-field">
-                <label class="ui-label" for="emitir-det-porcentaje">%</label>
+                <label class="ui-label" for="issue-detraction-percentage">%</label>
                 <input
-                  id="emitir-det-porcentaje"
+                  id="issue-detraction-percentage"
                   class="ui-input text-right"
                   inputmode="decimal"
                   autocomplete="off"
@@ -411,9 +411,9 @@
             }
             <div class="grid gap-3 sm:grid-cols-2">
               <div class="ui-field">
-                <label class="ui-label" for="emitir-det-cuenta">Cuenta de detracciones</label>
+                <label class="ui-label" for="issue-detraction-account">Cuenta de detracciones</label>
                 <input
-                  id="emitir-det-cuenta"
+                  id="issue-detraction-account"
                   class="ui-input font-mono"
                   autocomplete="off"
                   maxlength="30"
@@ -430,9 +430,9 @@
                 }
               </div>
               <div class="ui-field">
-                <label class="ui-label" for="emitir-det-medio">Medio de pago</label>
+                <label class="ui-label" for="issue-detraction-method">Medio de pago</label>
                 <select
-                  id="emitir-det-medio"
+                  id="issue-detraction-method"
                   class="ui-select"
                   formControlName="detractionPaymentMethod"
                 >
@@ -455,8 +455,8 @@
 
           @if (withPerception()) {
             <div class="ui-field">
-              <label class="ui-label" for="emitir-percepcion">Régimen de percepción</label>
-              <select id="emitir-percepcion" class="ui-select" formControlName="perceptionCode">
+              <label class="ui-label" for="issue-perception">Régimen de percepción</label>
+              <select id="issue-perception" class="ui-select" formControlName="perceptionCode">
                 @for (r of perceptionRegimes; track r.code) {
                   <option [value]="r.code">{{ r.name }}</option>
                 }
@@ -519,8 +519,8 @@
           >
             @if (!isInvoice() || export()) {
               <div class="ui-field">
-                <label class="ui-label" for="emitir-cli-tipo">Documento</label>
-                <select id="emitir-cli-tipo" class="ui-select" formControlName="typeCustomer">
+                <label class="ui-label" for="issue-customer-type">Documento</label>
+                <select id="issue-customer-type" class="ui-select" formControlName="typeCustomer">
                   @for (t of customerDocuments(); track t.code) {
                     <option [value]="t.code">
                       {{ t.code === '4' ? 'C. ext.' : t.name }}
@@ -530,12 +530,12 @@
               </div>
             }
             <div class="ui-field">
-              <label class="ui-label" for="emitir-cli-num">
+              <label class="ui-label" for="issue-customer-number">
                 {{ isInvoice() && !export() ? 'RUC del cliente' : 'Número' }}
               </label>
               <div class="ui-input-wrap">
                 <input
-                  id="emitir-cli-num"
+                  id="issue-customer-number"
                   class="ui-input pr-9 font-mono"
                   autocomplete="off"
                   formControlName="numberCustomer"
@@ -598,9 +598,9 @@
                 </div>
               }
             }
-            @case ('no-encontrado') {
+            @case ('not-found') {
               @let c = query();
-              @if (c.type === 'no-encontrado') {
+              @if (c.type === 'not-found') {
                 <p class="m-0 -mt-1 text-xs text-dim">{{ c.message }}</p>
               }
             }
@@ -612,11 +612,11 @@
             }
           }
           <div class="ui-field relative">
-            <label class="ui-label" for="emitir-cli-nombre">
+            <label class="ui-label" for="issue-customer-name">
               {{ isRuc() ? 'Razón social' : 'Nombre' }}
             </label>
             <input
-              id="emitir-cli-nombre"
+              id="issue-customer-name"
               class="ui-input"
               autocomplete="off"
               formControlName="customerName"
@@ -639,11 +639,11 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="emitir-cli-dir">
+            <label class="ui-label" for="issue-customer-address">
               Dirección <span class="font-normal text-dim">(opcional)</span>
             </label>
             <input
-              id="emitir-cli-dir"
+              id="issue-customer-address"
               class="ui-input"
               autocomplete="off"
               formControlName="customerAddress"
@@ -744,7 +744,7 @@
       </div>
 
       @if (products().length) {
-        <datalist id="emitir-productos">
+        <datalist id="issue-products">
           @for (product of products(); track product.publicId) {
             <option [value]="product.description">
               {{ product.code }} · {{ product.unitPrice | number: '1.2-2' }}
@@ -765,7 +765,7 @@
               placeholder="Qué vendes (o código del producto)"
               formControlName="description"
               [id]="'item-desc-' + i"
-              [attr.list]="products().length ? 'emitir-productos' : null"
+              [attr.list]="products().length ? 'issue-products' : null"
               (change)="completeProduct(i)"
               [class.is-invalid]="errorItem(i, 'description')"
             />
@@ -790,13 +790,13 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label md:sr-only" [for]="'item-precio-' + i">Precio</label>
+            <label class="ui-label md:sr-only" [for]="'item-price-' + i">Precio</label>
             <input
               inputmode="decimal"
               autocomplete="off"
               class="ui-input text-right"
               formControlName="price"
-              [id]="'item-precio-' + i"
+              [id]="'item-price-' + i"
               [class.is-invalid]="errorItem(i, 'price')"
               (focus)="select($event)"
               (blur)="format(i, 'price')"
@@ -806,7 +806,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label md:sr-only" [for]="'item-desc-monto-' + i"
+            <label class="ui-label md:sr-only" [for]="'item-discount-amount-' + i"
               >Descuento <span class="font-normal text-dim">(opcional)</span></label
             >
             <input
@@ -816,7 +816,7 @@
               placeholder="0.00"
               title="Descuento de la línea, con IGV (lo que el cliente deja de pagar)"
               formControlName="discount"
-              [id]="'item-desc-monto-' + i"
+              [id]="'item-discount-amount-' + i"
               [class.is-invalid]="discountError(i)"
               (focus)="select($event)"
               (blur)="format(i, 'discount')"

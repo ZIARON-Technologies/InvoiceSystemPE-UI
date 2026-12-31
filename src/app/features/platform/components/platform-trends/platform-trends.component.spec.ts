@@ -17,8 +17,8 @@ const month = (m: number, charged: number): PlatformMonthlyTrend => ({
   gatewayCharged: charged,
 });
 
-describe('TendenciasPlataformaComponent', () => {
-  it('dibuja un gráfico por indicador con una columna por mes y la tabla de respaldo', async () => {
+describe('PlatformTrendsComponent', () => {
+  it('draws one chart per indicator with one column per month and the fallback table', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });

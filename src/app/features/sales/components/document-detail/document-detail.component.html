@@ -321,9 +321,9 @@
   <p class="m-0 text-sm text-muted">
     Indica el motivo que se enviará a SUNAT. Esta solicitud no se puede deshacer.
   </p>
-  <label class="mt-4 block text-sm font-medium" for="motivo-anulacion">Motivo</label>
+  <label class="mt-4 block text-sm font-medium" for="voiding-reason">Motivo</label>
   <textarea
-    id="motivo-anulacion"
+    id="voiding-reason"
     class="ui-input mt-1 min-h-24 w-full"
     maxlength="100"
     [value]="voidingReason()"
@@ -351,9 +351,9 @@
       Este enlace permite descargar el PDF hasta el
       {{ link.expiresAt | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
     </p>
-    <label class="ui-label mt-4" for="enlace-compartido">Enlace temporal</label>
+    <label class="ui-label mt-4" for="shared-link">Enlace temporal</label>
     <input
-      id="enlace-compartido"
+      id="shared-link"
       class="ui-input mt-1 w-full font-mono text-xs"
       [value]="link.documentUrl"
       readonly
@@ -376,7 +376,7 @@
 
 <app-modal [(isOpen)]="openEmailModal" title="Enviar por correo" width="sm">
   <form
-    id="form-correo-comprobante"
+    id="form-document-email"
     class="flex flex-col gap-3"
     novalidate
     (submit)="sendEmail($event)"
@@ -386,9 +386,9 @@
       PDF y el XML.
     </p>
     <div class="ui-field">
-      <label class="ui-label" for="correo-destino">Correo del cliente</label>
+      <label class="ui-label" for="destination-email">Correo del cliente</label>
       <input
-        id="correo-destino"
+        id="destination-email"
         type="email"
         class="ui-input"
         autocomplete="off"
@@ -414,7 +414,7 @@
     </button>
     <button
       type="submit"
-      form="form-correo-comprobante"
+      form="form-document-email"
       class="ui-btn ui-btn-primary"
       [disabled]="emailSending()"
     >

@@ -54,11 +54,11 @@ const SERIES: readonly Series[] = [
   selector: 'app-platform-trends',
   imports: [DecimalPipe, IconComponent],
   template: `
-    <section class="ui-card" aria-labelledby="tendencias-titulo">
+    <section class="ui-card" aria-labelledby="trends-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="chart-column" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="tendencias-titulo">Cómo va el negocio</h2>
+          <h2 class="ui-card-title" id="trends-title">Cómo va el negocio</h2>
           <div class="ui-card-subtitle">
             Últimos 12 meses (hora de Perú). El mes actual va hasta hoy.
           </div>

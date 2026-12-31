@@ -30,7 +30,7 @@ export interface PlatformAuditRecord {
 /** Evento técnico (errores, lentitud, fallos del Worker y del navegador). */
 export interface TechnicalEvent {
   date: string;
-  source: 'api' | 'worker' | 'navegador';
+  source: 'api' | 'worker' | 'browser';
   type: string;
   path: string | null;
   method: string | null;

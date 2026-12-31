@@ -1,12 +1,12 @@
 <div
   class="app-wrapper"
-  [class.is-contraido]="layout.collapsed() && !layout.isMobile()"
-  [class.is-panel-abierto]="layout.isPanelOpen()"
+  [class.is-collapsed]="layout.collapsed() && !layout.isMobile()"
+  [class.is-panel-open]="layout.isPanelOpen()"
 >
   <app-sidebar />
   <app-header />
 
-  <main class="app-main" id="contenido">
+  <main class="app-main" id="content">
     <!-- Título de la página y breadcrumb: salen del menú (core/config/menu.config.ts) -->
     <div class="app-content-header">
       <h1 class="app-page-title">{{ page.pageTitle() }}</h1>

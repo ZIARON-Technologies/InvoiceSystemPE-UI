@@ -34,7 +34,7 @@ describe('apiResponseInterceptor', () => {
 
   afterEach(() => http.verify());
 
-  it('no modifica respuestas ni errores de servicios externals con una forma similar', () => {
+  it('does not change responses or errors from external services with a similar shape', () => {
     const body = { status: true, value: 'external', message: 'Listo', errorCode: null };
     let result: unknown;
     let failure: HttpErrorResponse | undefined;
@@ -49,7 +49,7 @@ describe('apiResponseInterceptor', () => {
     expect(failure?.error).toEqual(body);
   });
 
-  it('recupera el mensaje JSON cuando falla una descarga Blob', async () => {
+  it('recovers the JSON message when a Blob download fails', async () => {
     const response = new Promise<HttpErrorResponse>((resolve) => {
       client
         .get('/api/documents/1/pdf', { responseType: 'blob' })
@@ -76,7 +76,7 @@ describe('apiResponseInterceptor', () => {
     expect(messageCode(error)).toBe('Error.NotFound');
   });
 
-  it('conserva el archivo y las cabeceras de una descarga correcta', () => {
+  it('keeps the file and headers of a successful download', () => {
     const file = new Blob(['content'], { type: 'application/pdf' });
     let response: import('@angular/common/http').HttpResponse<Blob> | undefined;
     client
@@ -90,7 +90,7 @@ describe('apiResponseInterceptor', () => {
     expect(response?.headers.get('Content-Disposition')).toContain('factura.pdf');
   });
 
-  it('conserva el error original si el Blob JSON no se puede interpretar', async () => {
+  it('keeps the original error if the JSON Blob cannot be parsed', async () => {
     const file = new Blob(['{'], { type: 'application/json' });
     const response = new Promise<HttpErrorResponse>((resolve) => {
       client
@@ -104,7 +104,7 @@ describe('apiResponseInterceptor', () => {
     expect((await response).error).toBe(file);
   });
 
-  it('conserva el código existente y el identificador trazable en un error', () => {
+  it('keeps the existing code and the trace identifier in an error', () => {
     let result: HttpErrorResponse | undefined;
     client
       .get('/api/test')
@@ -134,7 +134,7 @@ describe('apiResponseInterceptor', () => {
     });
   });
 
-  it('conserva los metadatos necesarios para reautenticación y trazabilidad', () => {
+  it('keeps the metadata needed for reauthentication and tracing', () => {
     let result: HttpErrorResponse | undefined;
     client
       .get('/api/protected')
@@ -146,17 +146,17 @@ describe('apiResponseInterceptor', () => {
         message: 'Confirma tu identidad.',
         errorCode: 'reauthentication-required',
         messageCode: 'HttpErrors.Message008',
-        metadata: { requiresCode: true, traceId: 'seguimiento-123' },
+        metadata: { requiresCode: true, traceId: 'trace-123' },
       },
       { status: 403, statusText: 'Forbidden' },
     );
 
     expect(result?.error.requiresCode).toBe(true);
-    expect(result?.error.traceId).toBe('seguimiento-123');
+    expect(result?.error.traceId).toBe('trace-123');
     expect(result?.error.errors).toEqual({});
-    expect(result?.error.metadata).toEqual({ requiresCode: true, traceId: 'seguimiento-123' });
+    expect(result?.error.metadata).toEqual({ requiresCode: true, traceId: 'trace-123' });
   });
-  it('permite mostrar el código de seguimiento de un error inesperado', () => {
+  it('allows showing the trace code of an unexpected error', () => {
     let result: HttpErrorResponse | undefined;
     client
       .get('/api/failure')
@@ -176,7 +176,7 @@ describe('apiResponseInterceptor', () => {
     expect(errorMessage(result)).toContain('Código de seguimiento: 0HNABC:0001');
     expect(messageCode(result)).toBe('Error.UnexpectedError');
   });
-  it('lleva los errores anidados de la API hasta el control del formulario', () => {
+  it('routes nested API errors to the form control', () => {
     const quantity = new FormControl(1);
     const formElement = new FormGroup({ items: new FormArray([new FormGroup({ quantity })]) });
     let result: HttpErrorResponse | undefined;
@@ -202,7 +202,7 @@ describe('apiResponseInterceptor', () => {
       'Error.InvalidFieldValue',
     ]);
   });
-  it('desempaqueta el valor para los consumidores existentes', () => {
+  it('unwraps the value for existing consumers', () => {
     let result: unknown;
     client.get('/api/test').subscribe((value) => (result = value));
     http.expectOne('/api/test').flush({
@@ -216,7 +216,7 @@ describe('apiResponseInterceptor', () => {
     expect(result).toEqual([1]);
   });
 
-  it('deja intacta una respuesta externa con propiedades status y value', () => {
+  it('leaves an external response with status and value properties untouched', () => {
     let result: unknown;
     const response = { status: 'active', value: [1], message: 'Proveedor' };
     client.get('/external').subscribe((value) => (result = value));
@@ -224,7 +224,7 @@ describe('apiResponseInterceptor', () => {
 
     expect(result).toEqual(response);
   });
-  it('permite conservar el mensaje y su código cuando la pantalla lo solicita', () => {
+  it('allows keeping the message and its code when the screen asks for it', () => {
     let result: ApiResponse<number[]> | undefined;
     client
       .get<ApiResponse<number[]>>('/api/test', {

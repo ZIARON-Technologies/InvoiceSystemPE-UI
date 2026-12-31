@@ -2,9 +2,9 @@
   <section class="ui-card p-[1.15rem]">
     <form class="flex flex-wrap items-end gap-3" [formGroup]="form" (ngSubmit)="query()">
       <div class="min-w-0 flex-1 max-sm:basis-full">
-        <label class="ui-label" for="reporte-rango">Período</label
+        <label class="ui-label" for="report-range">Período</label
         ><app-date-range-picker
-          inputId="reporte-rango"
+          inputId="report-range"
           formControlName="range"
           layout="split"
           [mobileLabels]="true"
@@ -13,8 +13,8 @@
         />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="reporte-tipo">Tipo</label>
-        <select id="reporte-tipo" class="ui-select" formControlName="documentType">
+        <label class="ui-label" for="report-type">Tipo</label>
+        <select id="report-type" class="ui-select" formControlName="documentType">
           <option value="">Todos</option>
           @for (t of types; track t.code) {
             <option [value]="t.code">{{ t.name }}</option>
@@ -22,15 +22,15 @@
         </select>
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="reporte-estado">Estado</label>
-        <select id="reporte-estado" class="ui-select" formControlName="status">
+        <label class="ui-label" for="report-status">Estado</label>
+        <select id="report-status" class="ui-select" formControlName="status">
           <option value="">Todos</option>
           @for (e of statuses; track e.code) {
             <option [value]="e.code">{{ e.name }}</option>
           }
         </select>
       </div>
-      <div class="ui-acciones basis-full sm:basis-auto">
+      <div class="ui-actions basis-full sm:basis-auto">
         <button class="ui-btn ui-btn-primary" type="submit" [disabled]="loading()">
           <app-icon
             [name]="loading() ? 'loader-circle' : 'search'"

@@ -18,11 +18,11 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   selector: 'app-company-actions',
   imports: [IconComponent],
   template: `
-    <section class="ui-card" aria-labelledby="empresa-acciones-titulo">
+    <section class="ui-card" aria-labelledby="company-actions-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon text-err"><app-icon name="power" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="empresa-acciones-titulo">Dejar de usar esta empresa</h2>
+          <h2 class="ui-card-title" id="company-actions-title">Dejar de usar esta empresa</h2>
           <div class="ui-card-subtitle">
             Nada se borra: los comprobantes, las guías y el historial se conservan.
           </div>

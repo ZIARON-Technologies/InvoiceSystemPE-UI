@@ -40,7 +40,7 @@ const session = (token: string, active: SessionCompany | null = null, companiesT
   companiesTotal,
 });
 
-describe('AuthService e interceptor', () => {
+describe('AuthService and interceptor', () => {
   let auth: AuthService;
   let http: HttpTestingController;
 
@@ -65,7 +65,7 @@ describe('AuthService e interceptor', () => {
     await promise;
   }
 
-  it('guarda el token solo en memoria', async () => {
+  it('keeps the token only in memory', async () => {
     await enter();
 
     expect(auth.authenticated()).toBe(true);
@@ -75,7 +75,7 @@ describe('AuthService e interceptor', () => {
     ).not.toContain('token-1');
   });
 
-  it('con verificación en dos pasos, la contraseña sola no abre sesión ni guarda token', async () => {
+  it('with two-step verification, the password alone neither opens a session nor stores a token', async () => {
     const step1 = firstValueFrom(auth.signIn({ email: 'w@e.pe', password: 'Factura2027' }));
     http
       .expectOne(API.auth.signIn)
@@ -100,7 +100,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.pendingSecondFactor()).toBe(false);
   });
 
-  it('un código incorrecto no abre sesión y descartar el paso lo olvida', async () => {
+  it('a wrong code does not open a session and discarding the step forgets it', async () => {
     const step1 = firstValueFrom(auth.signIn({ email: 'w@e.pe', password: 'Factura2027' }));
     http
       .expectOne(API.auth.signIn)
@@ -119,7 +119,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.pendingSecondFactor()).toBe(false);
   });
 
-  it('restaura la sesión con la cookie y no falla si no hay ninguna', async () => {
+  it('restores the session with the cookie and does not fail if there is none', async () => {
     const withoutSession = auth.restore();
     http
       .expectOne(API.auth.renew)
@@ -133,7 +133,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.token()).toBe('token-r');
   });
 
-  it('agrega el token y, ante un 401, renueva una sola vez y repite la llamada', async () => {
+  it('adds the token and, on a 401, renews once and retries the call', async () => {
     await enter();
     const client = TestBed.inject(HttpClient);
     const a = firstValueFrom(client.get(API.companies));
@@ -157,7 +157,7 @@ describe('AuthService e interceptor', () => {
     await expect(Promise.all([a, b])).resolves.toHaveLength(2);
   });
 
-  it('una acción crítica pide confirmar la identidad y se repite con el token nuevo', async () => {
+  it('a critical action asks to confirm identity and is retried with the new token', async () => {
     await enter();
     const reauth = TestBed.inject(ReauthenticationService);
     const call = firstValueFrom(TestBed.inject(HttpClient).post(API.security.roles, {}));
@@ -185,7 +185,7 @@ describe('AuthService e interceptor', () => {
     expect(reauth.order()).toBeNull();
   });
 
-  it('si no se confirma la identidad, la acción crítica no se hace', async () => {
+  it('if identity is not confirmed, the critical action is not performed', async () => {
     await enter();
     const reauth = TestBed.inject(ReauthenticationService);
     const call = firstValueFrom(
@@ -202,7 +202,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.token()).toBe('token-1');
   });
 
-  it('si no se puede renovar, cierra la sesión con el aviso de sesión vencida', async () => {
+  it('if it cannot renew, signs out with the expired-session notice', async () => {
     await enter();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const call = firstValueFrom(TestBed.inject(HttpClient).get(API.companies));
@@ -217,7 +217,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.takeOutputReason()).toBeNull();
   });
 
-  it('no envía el token a otros dominios', async () => {
+  it('does not send the token to other domains', async () => {
     await enter();
     void firstValueFrom(TestBed.inject(HttpClient).get('https://otro.pe/datos'));
 
@@ -226,7 +226,7 @@ describe('AuthService e interceptor', () => {
     );
   });
 
-  it('al cerrar sesión avisa a la API y vuelve al inicio de sesión', async () => {
+  it('on sign-out notifies the API and returns to sign-in', async () => {
     await enter();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
@@ -235,10 +235,10 @@ describe('AuthService e interceptor', () => {
     http.expectOne(API.auth.signOut).flush(null, { status: 204, statusText: 'No Content' });
     expect(auth.token()).toBeNull();
     expect(navigate).toHaveBeenCalledWith([AUTH_PATHS.login]);
-    expect(auth.takeOutputReason()).toBe('salida');
+    expect(auth.takeOutputReason()).toBe('signed-out');
   });
 
-  it('con varias empresas y ninguna elegida, después de entrar pide elegir la empresa', async () => {
+  it('with several companies and none chosen, asks to choose the company after signing in', async () => {
     auth.rememberDestination('/sales/issue');
     await enter('token-1', session('token-1', null, 3));
 
@@ -248,14 +248,14 @@ describe('AuthService e interceptor', () => {
     expect(auth.takeDestination()).toBe('/sales/issue');
   });
 
-  it('con una empresa entra directo', async () => {
+  it('with one company signs in directly', async () => {
     await enter('token-1', session('token-1', company('e1'), 1));
 
     expect(auth.mustChooseCompany()).toBe(false);
     expect(auth.destinationAfterEnter()).toBe('/start');
   });
 
-  it('cada llamada lleva la empresa de la pantalla y la conserva al repetirla tras renovar', async () => {
+  it('every call carries the active screen company and keeps it when retried after renewing', async () => {
     await enter('token-1', session('token-1', company('e1'), 2));
     const call = firstValueFrom(TestBed.inject(HttpClient).get(API.series));
 
@@ -274,14 +274,14 @@ describe('AuthService e interceptor', () => {
     expect(auth.company()?.publicId).toBe('e2');
   });
 
-  it('las llamadas de sesión no llevan la empresa de la pantalla', async () => {
+  it('session calls do not carry the active screen company', async () => {
     await enter('token-1', session('token-1', company('e1'), 1));
     void firstValueFrom(auth.renew());
 
     expect(http.expectOne(API.auth.renew).request.headers.has('X-Company')).toBe(false);
   });
 
-  it('si se inició sesión en otro dispositivo, sale con ese aviso', async () => {
+  it('if signed in on another device, exits with that notice', async () => {
     await enter();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const call = firstValueFrom(TestBed.inject(HttpClient).get(API.companies));
@@ -297,7 +297,7 @@ describe('AuthService e interceptor', () => {
     expect(auth.takeOutputReason()).toBe('replaced');
   });
 
-  it('al confirmar el correo entra con las credenciales en memoria solo una vez y solo para ese correo', async () => {
+  it('after confirming the email signs in with the in-memory credentials only once and only for that email', async () => {
     auth.rememberForConfirm({ email: 'W@e.pe', password: 'Factura2027' }, true);
     expect(auth.recordConfirming()).toBe(true);
     expect(auth.enterAfterConfirm('otro@e.pe')).toBeNull();
@@ -309,7 +309,7 @@ describe('AuthService e interceptor', () => {
     const promise = firstValueFrom(input!);
     const request = http.expectOne(API.auth.signIn);
     expect(request.request.body).toEqual({ email: 'W@e.pe', password: 'Factura2027' });
-    request.flush(session('t-confirmado', company('e1'), 1));
+    request.flush(session('t-confirmed', company('e1'), 1));
     expect(await promise).toBe('session');
     expect(auth.enterAfterConfirm('w@e.pe')).toBeNull();
   });

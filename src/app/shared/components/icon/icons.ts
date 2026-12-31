@@ -1,4 +1,4 @@
-// Archivo generado por tools/generar-iconos.mjs — no editar a mano.
+// Archivo generado por tools/generate-icons.mjs — no editar a mano.
 // Iconos de Lucide (https://lucide.dev), licencia ISC. Solo el contenido interno de cada <svg>.
 export const ICONS: Record<string, string> = {
   menu: '<line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" />',

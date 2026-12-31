@@ -17,7 +17,7 @@
   <form
     class="flex w-full flex-col gap-4"
     novalidate
-    [class.empresa-asistente]="wizard()"
+    [class.company-wizard]="wizard()"
     [class.ui-compact]="wizard()"
     [formGroup]="form"
     (ngSubmit)="save()"
@@ -67,13 +67,13 @@
             <input
               id="ruc"
               class="ui-input font-mono tracking-wide"
-              [class.ui-input-con-accion]="mode() !== 'edit'"
+              [class.ui-input-with-action]="mode() !== 'edit'"
               formControlName="ruc"
               inputmode="numeric"
               maxlength="11"
               autocomplete="off"
               placeholder="20123456789"
-              aria-describedby="ruc-ayuda"
+              aria-describedby="ruc-help"
               [class.is-invalid]="error('ruc')"
               (input)="digitOnly($event)"
               (blur)="queryRuc()"
@@ -82,7 +82,7 @@
             @if (mode() !== 'edit') {
               <button
                 type="button"
-                class="ui-input-accion"
+                class="ui-input-action"
                 title="Buscar en SUNAT"
                 aria-label="Buscar el RUC en SUNAT"
                 [disabled]="queryingRuc()"
@@ -100,9 +100,9 @@
           @if (error('ruc'); as e) {
             <p class="ui-field-error">{{ e }}</p>
           } @else if (mode() === 'edit') {
-            <p id="ruc-ayuda" class="ui-field-help">El RUC no se puede cambiar.</p>
+            <p id="ruc-help" class="ui-field-help">El RUC no se puede cambiar.</p>
           } @else if (!showData()) {
-            <p id="ruc-ayuda" class="ui-field-help">
+            <p id="ruc-help" class="ui-field-help">
               Pulsa Enter o la lupa: traemos la razón social y el domicilio desde SUNAT.
             </p>
           }
@@ -117,9 +117,9 @@
         }
         @if (showData()) {
           <div class="ui-field">
-            <label class="ui-label" for="razonSocial">Razón social</label>
+            <label class="ui-label" for="legal-name">Razón social</label>
             <input
-              id="razonSocial"
+              id="legal-name"
               class="ui-input"
               formControlName="legalName"
               autocomplete="organization"
@@ -131,11 +131,11 @@
             }
           </div>
           <div class="ui-field" [class]="wizard() ? 'sm:col-span-2' : ''">
-            <label class="ui-label" for="nombreComercial">
+            <label class="ui-label" for="trade-name">
               Nombre comercial <span class="font-normal text-dim">(opcional)</span>
             </label>
             <input
-              id="nombreComercial"
+              id="trade-name"
               class="ui-input"
               formControlName="tradeName"
               placeholder="El nombre con el que te conocen tus clientes"
@@ -150,7 +150,7 @@
     </section>
 
     @if (showData()) {
-      <div class="grid items-start gap-4" [class.app-form-dos-columnas]="!wizard()">
+      <div class="grid items-start gap-4" [class.app-form-two-columns]="!wizard()">
         <section class="ui-card">
           <div class="ui-card-header">
             <span class="ui-kpi-icon"><app-icon name="map-pin" [size]="17" /></span>
@@ -161,11 +161,11 @@
           </div>
           <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
             <div class="ui-field sm:col-span-2">
-              <label class="ui-label" for="direccion"
+              <label class="ui-label" for="address"
                 >Dirección{{ wizard() ? ' del domicilio fiscal' : '' }}</label
               >
               <input
-                id="direccion"
+                id="address"
                 class="ui-input"
                 formControlName="address"
                 autocomplete="street-address"
@@ -191,11 +191,11 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="urbanizacion">
+              <label class="ui-label" for="neighborhood">
                 Urbanización <span class="font-normal text-dim">(opcional)</span>
               </label>
               <input
-                id="urbanizacion"
+                id="neighborhood"
                 class="ui-input"
                 formControlName="neighborhood"
                 [class.is-invalid]="error('neighborhood')"
@@ -208,7 +208,7 @@
         </section>
 
         @if (wizard()) {
-          <details class="ui-card empresa-contacto">
+          <details class="ui-card company-contact">
             <summary class="ui-card-header cursor-pointer">
               <span class="ui-kpi-icon"><app-icon name="phone" [size]="17" /></span>
               <span class="min-w-0 flex-1">
@@ -220,7 +220,7 @@
                   >Correo, teléfono y cuenta de detracciones. Puedes completarlos después.</span
                 >
               </span>
-              <app-icon name="chevron-down" [size]="17" class="empresa-contacto-flecha" />
+              <app-icon name="chevron-down" [size]="17" class="company-contact-arrow" />
             </summary>
             <ng-container [ngTemplateOutlet]="fieldContact" />
           </details>
@@ -246,7 +246,7 @@
                 </div>
               </div>
               <ng-container [ngTemplateOutlet]="fieldContact" />
-              <div class="ui-acciones ui-acciones--card">
+              <div class="ui-actions ui-actions--card">
                 @if (mode() === 'register') {
                   <a routerLink="/start" class="ui-btn ui-btn-ghost">
                     <app-icon name="x" [size]="17" />Cancelar
@@ -290,11 +290,11 @@
   <div [formGroup]="form">
     <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label" for="correo">Correo</label>
+        <label class="ui-label" for="email">Correo</label>
         <div class="ui-input-wrap">
           <app-icon name="mail" [size]="18" />
           <input
-            id="correo"
+            id="email"
             type="email"
             class="ui-input"
             formControlName="email"
@@ -308,11 +308,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="telefono">Teléfono</label>
+        <label class="ui-label" for="phone">Teléfono</label>
         <div class="ui-input-wrap">
           <app-icon name="phone" [size]="18" />
           <input
-            id="telefono"
+            id="phone"
             type="tel"
             class="ui-input"
             formControlName="phone"
@@ -326,11 +326,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="cuentaDetracciones"
+        <label class="ui-label" for="detraction-account"
           >Cuenta de detracciones <span class="font-normal text-dim">(opcional)</span></label
         >
         <input
-          id="cuentaDetracciones"
+          id="detraction-account"
           class="ui-input font-mono"
           formControlName="detractionAccount"
           autocomplete="off"

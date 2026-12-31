@@ -25,19 +25,19 @@
       (change)="filterStatus($event)"
     >
       <option value="">Activos y desactivados</option>
-      <option value="activos">Solo activos</option>
-      <option value="desactivados">Solo desactivados</option>
+      <option value="active">Solo activos</option>
+      <option value="inactive">Solo desactivados</option>
     </select>
     <span class="flex-1 max-sm:hidden"></span>
     @if (canEdit()) {
       <button
         type="button"
-        class="ui-btn ui-btn-primary ui-btn-icono-movil"
+        class="ui-btn ui-btn-primary ui-btn-icon-mobile"
         aria-label="Nuevo producto"
         title="Nuevo producto"
         (click)="open(null)"
       >
-        <app-icon name="plus" [size]="17" /><span class="ui-btn-texto">Nuevo producto</span>
+        <app-icon name="plus" [size]="17" /><span class="ui-btn-text">Nuevo producto</span>
       </button>
     }
   </div>
@@ -117,16 +117,16 @@
   [title]="editing() ? 'Editar producto' : 'Nuevo producto'"
   subtitle="Se podrá elegir al emitir comprobantes."
 >
-  <form id="form-producto" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+  <form id="form-product" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label" for="producto-codigo">Código</label
-        ><input id="producto-codigo" class="ui-input" formControlName="code" />
+        <label class="ui-label" for="product-code">Código</label
+        ><input id="product-code" class="ui-input" formControlName="code" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="producto-precioUnitario">Precio unitario</label
+        <label class="ui-label" for="product-unit-price">Precio unitario</label
         ><input
-          id="producto-precioUnitario"
+          id="product-unit-price"
           class="ui-input"
           type="number"
           min="0"
@@ -136,31 +136,31 @@
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="producto-descripcion">Descripción</label
-      ><input id="producto-descripcion" class="ui-input" formControlName="description" />
+      <label class="ui-label" for="product-description">Descripción</label
+      ><input id="product-description" class="ui-input" formControlName="description" />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="ui-field">
-        <label class="ui-label" for="producto-unidadMedida">Unidad SUNAT</label
-        ><input id="producto-unidadMedida" class="ui-input" formControlName="unitOfMeasure" />
+        <label class="ui-label" for="product-unit-of-measure">Unidad SUNAT</label
+        ><input id="product-unit-of-measure" class="ui-input" formControlName="unitOfMeasure" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="producto-moneda">Moneda</label
-        ><input id="producto-moneda" class="ui-input" formControlName="currency" />
+        <label class="ui-label" for="product-currency">Moneda</label
+        ><input id="product-currency" class="ui-input" formControlName="currency" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="producto-tipoAfectacionIgv">Afectación IGV</label
+        <label class="ui-label" for="product-igv-affectation-type">Afectación IGV</label
         ><input
-          id="producto-tipoAfectacionIgv"
+          id="product-igv-affectation-type"
           class="ui-input"
           formControlName="igvAffectationType"
         />
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="producto-codigoProductoSunat">Código SUNAT (opcional)</label
+      <label class="ui-label" for="product-sunat-product-code">Código SUNAT (opcional)</label
       ><input
-        id="producto-codigoProductoSunat"
+        id="product-sunat-product-code"
         class="ui-input"
         formControlName="sunatProductCode"
       />
@@ -171,7 +171,7 @@
       <app-icon name="x" [size]="17" />Cancelar</button
     ><button
       type="submit"
-      form="form-producto"
+      form="form-product"
       class="ui-btn ui-btn-primary"
       [disabled]="saving()"
     >

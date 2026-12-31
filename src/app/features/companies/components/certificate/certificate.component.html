@@ -8,7 +8,7 @@
     @if (current()?.configured) {
       @if (expirationStatus() === 'expired') {
         <span class="ui-status is-err">Vencido</span>
-      } @else if (expirationStatus() === 'proximo') {
+      } @else if (expirationStatus() === 'expiring') {
         <span class="ui-status is-warn">Próximo a vencer</span>
       } @else {
         <span class="ui-status is-ok">Configurado</span>
@@ -21,23 +21,23 @@
       @if (credential.configured) {
         <div
           class="ui-alert"
-          [class.is-ok]="expirationStatus() === 'vigente'"
-          [class.is-warn]="expirationStatus() === 'proximo'"
+          [class.is-ok]="expirationStatus() === 'valid'"
+          [class.is-warn]="expirationStatus() === 'expiring'"
           [class.is-err]="expirationStatus() === 'expired'"
         >
           <app-icon
-            [name]="expirationStatus() === 'vigente' ? 'circle-check' : 'circle-alert'"
+            [name]="expirationStatus() === 'valid' ? 'circle-check' : 'circle-alert'"
             [size]="18"
           />
           <span
             ><strong class="block">{{
               expirationStatus() === 'expired'
                 ? 'Certificado vencido'
-                : expirationStatus() === 'proximo'
+                : expirationStatus() === 'expiring'
                   ? 'Renovación recomendada'
                   : 'Certificado configurado'
             }}</strong>
-            @if (expirationStatus() === 'vigente') {
+            @if (expirationStatus() === 'valid') {
               Titular: {{ credential.holderCertificate ?? 'No disponible' }} · Usuario SOL:
               {{ credential.solUser ?? 'No disponible' }}
             } @else {
@@ -62,10 +62,10 @@
 
     <form class="grid gap-4 xl:grid-cols-2" novalidate [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-field">
-        <label class="ui-label" for="certificado-usuario-sol">Usuario SOL</label>
+        <label class="ui-label" for="certificate-sol-user">Usuario SOL</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" /><input
-            id="certificado-usuario-sol"
+            id="certificate-sol-user"
             class="ui-input"
             formControlName="solUser"
             autocomplete="username"
@@ -78,10 +78,10 @@
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificado-clave-sol">Clave SOL</label>
+        <label class="ui-label" for="certificate-sol-password">Clave SOL</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" /><input
-            id="certificado-clave-sol"
+            id="certificate-sol-password"
             class="ui-input"
             type="password"
             formControlName="solPassword"
@@ -95,21 +95,21 @@
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificado-archivo">Certificado digital (.pfx)</label>
+        <label class="ui-label" for="certificate-file">Certificado digital (.pfx)</label>
         <input
           #inputFile
-          id="certificado-archivo"
+          id="certificate-file"
           class="sr-only"
           type="file"
           accept=".pfx"
           (change)="file($event)"
         />
-        <div class="app-certificado-archivo" [class.is-seleccionado]="selectedFile()">
+        <div class="app-certificate-file" [class.is-selected]="selectedFile()">
           <app-icon [name]="selectedFile() ? 'file-check-2' : 'shield'" [size]="20" />
           <span class="min-w-0 flex-1 truncate">{{
             selectedFile() ?? 'Ningún archivo seleccionado'
           }}</span>
-          <label for="certificado-archivo" class="ui-btn ui-btn-ghost ui-btn-sm"
+          <label for="certificate-file" class="ui-btn ui-btn-ghost ui-btn-sm"
             ><app-icon name="files" [size]="16" />Seleccionar</label
           >
         </div>
@@ -120,10 +120,10 @@
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificado-clave">Contraseña del certificado</label>
+        <label class="ui-label" for="certificate-password">Contraseña del certificado</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" /><input
-            id="certificado-clave"
+            id="certificate-password"
             class="ui-input"
             type="password"
             formControlName="certificatePassword"

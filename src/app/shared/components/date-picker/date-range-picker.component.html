@@ -7,7 +7,7 @@
     aria-label="Rangos rápidos"
     aria-haspopup="menu"
     [attr.aria-expanded]="openMenu()"
-    [class.is-activo]="openMenu()"
+    [class.is-active]="openMenu()"
     [disabled]="isDisabled()"
     (click)="toggleMenu()"
   >
@@ -52,10 +52,10 @@
     [addonTemplate]="hasPresets() ? presetsTpl : null"
   />
 } @else {
-  <div class="app-range-split" [class.app-range-split-con-etiquetas]="mobileLabels()">
-    <div class="app-range-campo">
+  <div class="app-range-split" [class.app-range-split-with-labels]="mobileLabels()">
+    <div class="app-range-field">
       @if (mobileLabels()) {
-        <span class="app-range-etiqueta">Desde</span>
+        <span class="app-range-label">Desde</span>
       }
       <app-date-picker
         #startPicker
@@ -81,9 +81,9 @@
       />
     </div>
     <span class="app-range-separator">{{ separatorText() }}</span>
-    <div class="app-range-campo">
+    <div class="app-range-field">
       @if (mobileLabels()) {
-        <span class="app-range-etiqueta">Hasta</span>
+        <span class="app-range-label">Hasta</span>
       }
       <app-date-picker
         #endPicker

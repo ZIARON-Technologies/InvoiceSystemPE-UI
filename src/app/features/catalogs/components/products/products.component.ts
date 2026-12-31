@@ -30,10 +30,10 @@ export class ProductsComponent {
   protected readonly search = signal('');
   /** Filtros: afectación del IGV y estado (todos, activos o desactivados). */
   protected readonly affectation = signal('');
-  protected readonly status = signal<'' | 'activeItems' | 'desactivados'>('');
+  protected readonly status = signal<'' | 'active' | 'inactive'>('');
   protected readonly visibles = computed(() =>
     this.products().filter(
-      (p) => !this.status() || (this.status() === 'activeItems' ? p.active : !p.active),
+      (p) => !this.status() || (this.status() === 'active' ? p.active : !p.active),
     ),
   );
   protected readonly affectations: Record<string, string> = {
@@ -87,7 +87,7 @@ export class ProductsComponent {
   }
 
   protected filterStatus(event: Event): void {
-    this.status.set((event.target as HTMLSelectElement).value as '' | 'activeItems' | 'desactivados');
+    this.status.set((event.target as HTMLSelectElement).value as '' | 'active' | 'inactive');
   }
   protected open(product: Product | null): void {
     this.editing.set(product);

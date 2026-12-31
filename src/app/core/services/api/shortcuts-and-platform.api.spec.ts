@@ -7,7 +7,7 @@ import { DocumentsApi } from './documents.api';
 import { CheckoutApi, ImmediateProposalQuote } from './checkout.api';
 import { PlatformApi } from './platform.api';
 
-describe('APIs de atajos de emisión, planes a medida y plataforma', () => {
+describe('Issuance shortcut, custom plan and platform APIs', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('APIs de atajos de emisión, planes a medida y plataforma', () => {
 
   afterEach(() => http.verify());
 
-  it('pide la última venta del cliente y los ítems frecuentes de la moneda', () => {
+  it('requests the last customer sale and the frequent items for the currency', () => {
     const api = TestBed.inject(DocumentsApi);
     api.lastSale('20100070970').subscribe();
     api.frequentItems('USD').subscribe();
@@ -35,7 +35,7 @@ describe('APIs de atajos de emisión, planes a medida y plataforma', () => {
     frequent.flush([]);
   });
 
-  it('la mejora inmediata envía el cálculo confirmado con su clave y la aceptación', () => {
+  it('the immediate upgrade sends the confirmed quote with its key and the acceptance', () => {
     const quote: ImmediateProposalQuote = {
       proposalId: 'p1',
       queriedAt: '2027-01-15T14:00:00Z',
@@ -45,24 +45,24 @@ describe('APIs de atajos de emisión, planes a medida y plataforma', () => {
       proportionalCost: 70,
       referentialAmount: 50,
     };
-    TestBed.inject(CheckoutApi).createImmediateProposalOrder(quote, 'clave-1').subscribe();
+    TestBed.inject(CheckoutApi).createImmediateProposalOrder(quote, 'key-1').subscribe();
     const request = http.expectOne(`${API.customPlan}/proposals/immediate-orders`);
     expect(request.request.body).toEqual({
-      idempotencyKey: 'clave-1',
+      idempotencyKey: 'key-1',
       accepts: true,
       quote,
     });
     request.flush({});
   });
 
-  it('aplicar sin cobro una propuesta declara la aceptación', () => {
+  it('applying a proposal without charge declares the acceptance', () => {
     TestBed.inject(CheckoutApi).applyProposalWithoutCharge('o1').subscribe();
     const request = http.expectOne(`${API.customPlan}/orders/o1/apply-free`);
     expect(request.request.body).toEqual({ accepts: true });
     request.flush({});
   });
 
-  it('la búsqueda por correo lo envía en el cuerpo, nunca en la URL', () => {
+  it('searching by email sends it in the body, never in the URL', () => {
     TestBed.inject(PlatformApi).searchPlatformUser('ana@andina.pe').subscribe();
     const request = http.expectOne(`${API.platform.permissions}/users/search`);
     expect(request.request.method).toBe('POST');
@@ -71,7 +71,7 @@ describe('APIs de atajos de emisión, planes a medida y plataforma', () => {
     request.flush({});
   });
 
-  it('rehabilitar períodos envía el motivo y las tendencias piden los meses', () => {
+  it('reinstating periods sends the reason and the trends request the months', () => {
     const api = TestBed.inject(PlatformApi);
     api.reinstatePeriods('c1', 'Disputa resuelta').subscribe();
     api.trends(6).subscribe();

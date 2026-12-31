@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { API } from '../../config/api.config';
 import { ErrorReportService } from './error-report.service';
 
-describe('ReporteErroresService', () => {
+describe('ErrorReportService', () => {
   let service: ErrorReportService;
   let http: HttpTestingController;
 
@@ -19,7 +19,7 @@ describe('ReporteErroresService', () => {
 
   afterEach(() => http.verify());
 
-  it('reporta un error una sola vez, sin parámetros de la URL', () => {
+  it('reports an error only once, without URL parameters', () => {
     service.report(new Error('Falló algo'));
     service.report(new Error('Falló algo'));
 
@@ -31,7 +31,7 @@ describe('ReporteErroresService', () => {
     request.flush(null, { status: 202, statusText: 'Accepted' });
   });
 
-  it('no reporta errores HTTP ni falla si el reporte no llega', () => {
+  it('does not report HTTP errors nor fail if the report is not delivered', () => {
     service.report(new HttpErrorResponse({ status: 500 }));
     http.expectNone(API.customerErrors);
 

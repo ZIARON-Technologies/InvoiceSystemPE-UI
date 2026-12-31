@@ -51,14 +51,14 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
     } @else {
       <form class="flex flex-col gap-4" novalidate (submit)="verify($event)">
         <div class="ui-field">
-          <label class="ui-label" for="codigo">
+          <label class="ui-label" for="code">
             {{ withRecovery() ? 'Código de recuperación' : 'Código de 6 dígitos' }}
           </label>
           <div class="ui-input-wrap">
             <app-icon [name]="withRecovery() ? 'key-round' : 'lock'" [size]="18" />
             @if (withRecovery()) {
               <input
-                id="codigo"
+                id="code"
                 class="ui-input font-mono tracking-wider uppercase"
                 placeholder="ABCDE-12345"
                 autocomplete="off"
@@ -68,11 +68,11 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
                 [formControl]="code"
                 [class.is-invalid]="fieldError()"
                 [attr.aria-invalid]="!!fieldError()"
-                [attr.aria-describedby]="fieldError() ? 'codigo-error' : 'codigo-ayuda'"
+                [attr.aria-describedby]="fieldError() ? 'code-error' : 'code-help'"
               />
             } @else {
               <input
-                id="codigo"
+                id="code"
                 class="ui-input font-mono text-lg tracking-[0.35em]"
                 placeholder="000000"
                 inputmode="numeric"
@@ -81,15 +81,15 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
                 [formControl]="code"
                 [class.is-invalid]="fieldError()"
                 [attr.aria-invalid]="!!fieldError()"
-                [attr.aria-describedby]="fieldError() ? 'codigo-error' : 'codigo-ayuda'"
+                [attr.aria-describedby]="fieldError() ? 'code-error' : 'code-help'"
                 (input)="onWrite()"
               />
             }
           </div>
           @if (fieldError(); as e) {
-            <p class="ui-field-error" id="codigo-error">{{ e }}</p>
+            <p class="ui-field-error" id="code-error">{{ e }}</p>
           } @else if (expires(); as hour) {
-            <p class="ui-field-help" id="codigo-ayuda">
+            <p class="ui-field-help" id="code-help">
               Por seguridad, este paso vence a las {{ hour | date: 'HH:mm' }}.
             </p>
           }

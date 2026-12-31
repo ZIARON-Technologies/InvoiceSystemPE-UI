@@ -17,15 +17,15 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <!-- Tema guardado antes de que cargue Angular (sin script en línea, por la CSP: docs/SEGURIDAD.md). -->
-    <script src="tema-inicial.js"></script>
+    <script src="initial-theme.js"></script>
   </head>
   <body>
     <app-root>
       <!-- Pantalla de carga: se ve mientras llega la aplicación y Angular la reemplaza al arrancar. -->
-      <div class="app-arranque" role="status">
+      <div class="app-boot" role="status">
         <img src="favicon.svg" alt="" width="56" height="56" />
-        <span class="app-arranque-nombre">InvoiceSystem</span>
-        <span class="app-arranque-barra" aria-hidden="true"></span>
+        <span class="app-boot-name">InvoiceSystem</span>
+        <span class="app-boot-bar" aria-hidden="true"></span>
         <span class="sr-only">Cargando…</span>
       </div>
     </app-root>

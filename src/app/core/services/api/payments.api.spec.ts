@@ -7,7 +7,7 @@ import { CheckoutApi } from './checkout.api';
 import { TradePlatformApi } from './commercial-platform.api';
 import { PlatformApi } from './platform.api';
 
-describe('APIs de contratación y pagos de plataforma', () => {
+describe('Checkout and platform payment APIs', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -19,20 +19,20 @@ describe('APIs de contratación y pagos de plataforma', () => {
 
   afterEach(() => http.verify());
 
-  it('crea la orden con la clave de idempotencia y el importe que vio el usuario', () => {
-    TestBed.inject(CheckoutApi).createOrder('PYME', 'Annual', 480, 'clave-1').subscribe();
+  it('creates the order with the idempotency key and the amount the user saw', () => {
+    TestBed.inject(CheckoutApi).createOrder('PYME', 'Annual', 480, 'key-1').subscribe();
     const request = http.expectOne(API.ordersPlan);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       planCode: 'PYME',
       cycle: 'Annual',
       expectedAmount: 480,
-      idempotencyKey: 'clave-1',
+      idempotencyKey: 'key-1',
     });
     request.flush({});
   });
 
-  it('envía la constancia como formulario con las condiciones aceptadas', () => {
+  it('sends the voucher as a form with the accepted terms', () => {
     const file = new File(['x'], 'constancia.png', { type: 'image/png' });
     const terms = { orderId: 'o1' } as never;
     TestBed.inject(CheckoutApi).sendVoucher('o1', file, 'd1', terms).subscribe();
@@ -45,7 +45,7 @@ describe('APIs de contratación y pagos de plataforma', () => {
     request.flush({});
   });
 
-  it('cerrar un intento siempre declara que no hubo cobro', () => {
+  it('closing an attempt always declares there was no charge', () => {
     TestBed.inject(PlatformApi).closeAttempt('o1', 'Revisado en el proveedor').subscribe();
     const request = http.expectOne(`${API.platform.orders}/o1/close-attempt`);
     expect(request.request.body).toEqual({
@@ -55,7 +55,7 @@ describe('APIs de contratación y pagos de plataforma', () => {
     request.flush(true);
   });
 
-  it('la búsqueda de cuentas no envía filtros vacíos', () => {
+  it('the account search does not send empty filters', () => {
     TestBed.inject(PlatformApi)
       .accounts({ text: ' ', status: '', expireInDays: null, pageNumber: 1, size: 20 })
       .subscribe();
@@ -64,7 +64,7 @@ describe('APIs de contratación y pagos de plataforma', () => {
     request.flush({ items: [], total: 0, pageNumber: 1, size: 20 });
   });
 
-  it('editar beneficios manda la versión esperada para no pisar otro cambio', () => {
+  it('editing benefits sends the expected version to avoid overwriting another change', () => {
     TestBed.inject(TradePlatformApi)
       .updateBenefits('PYME', ['Soporte'], 'v1')
       .subscribe();
@@ -74,7 +74,7 @@ describe('APIs de contratación y pagos de plataforma', () => {
     request.flush({});
   });
 
-  it('la sesión de Izipay manda las condiciones aceptadas de la orden', () => {
+  it('the Izipay session sends the accepted order terms', () => {
     const terms = { planCode: 'PYME', cycle: 'Monthly', amount: 49 } as never;
     TestBed.inject(CheckoutApi).izipaySession('o1', terms).subscribe();
     const request = http.expectOne(`${API.ordersPlan}/o1/izipay/session`);

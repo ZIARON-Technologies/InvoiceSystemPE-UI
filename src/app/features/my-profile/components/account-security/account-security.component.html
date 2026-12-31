@@ -1,8 +1,8 @@
-<section class="ui-card" aria-labelledby="seguridad-titulo">
+<section class="ui-card" aria-labelledby="security-title">
   <div class="ui-card-header">
     <span class="ui-kpi-icon"><app-icon name="shield-check" [size]="17" /></span>
     <div class="min-w-0 flex-1">
-      <h2 class="ui-card-title" id="seguridad-titulo">Seguridad de tu cuenta</h2>
+      <h2 class="ui-card-title" id="security-title">Seguridad de tu cuenta</h2>
       <div class="ui-card-subtitle">{{ subtitle() }}</div>
       @if (status() && level().text) {
         <span class="ui-status mt-2 sm:hidden!" [class]="level().class">{{ level().text }}</span>
@@ -192,7 +192,7 @@
             <button
               type="button"
               class="ui-btn ui-btn-ghost ui-btn-sm"
-              (click)="verifying.set('celular')"
+              (click)="verifying.set('phone')"
             >
               <app-icon name="phone" [size]="16" />Verificar
             </button>
@@ -228,7 +228,7 @@
           o impresos).</span
         >
       </div>
-      <ul class="ui-codigos" aria-label="Códigos de recuperación">
+      <ul class="ui-codes" aria-label="Códigos de recuperación">
         @for (code of codes(); track code) {
           <li>{{ code }}</li>
         }
@@ -322,11 +322,11 @@
           >
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="mfa-clave">Tu contraseña</label>
+          <label class="ui-label" for="mfa-password">Tu contraseña</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
-              id="mfa-clave"
+              id="mfa-password"
               class="ui-input pr-11"
               autocomplete="current-password"
               [type]="passwordView() ? 'text' : 'password'"
@@ -350,7 +350,7 @@
       }
 
       <div class="ui-field">
-        <label class="ui-label" for="mfa-codigo">
+        <label class="ui-label" for="mfa-code">
           {{
             step() === 'deactivate'
               ? 'Código de tu aplicación o de recuperación'
@@ -360,7 +360,7 @@
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" />
           <input
-            id="mfa-codigo"
+            id="mfa-code"
             class="ui-input font-mono tracking-[0.25em]"
             autocomplete="one-time-code"
             spellcheck="false"

@@ -97,7 +97,7 @@ export class PlanComponent {
     const plan = this.plan();
     if (!plan) return;
     if (!this.renewable()) {
-      document.getElementById('plan-a-medida')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('custom-plan')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
     this.checkout()?.prepare(plan.code, plan.cycle ?? 'Monthly');

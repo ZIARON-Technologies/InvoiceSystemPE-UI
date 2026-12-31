@@ -12,7 +12,7 @@ import { ERROR_CODES, errorCode, errorMessage } from '../../../../core/utils/api
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 /** Correo recordado en este navegador (solo si el usuario marca la casilla). */
-const EMAIL_PASSWORD = 'isp-correo';
+const EMAIL_KEY = 'isp-email';
 
 /**
  * Inicio de sesión (/auth/login). Errores en lenguaje claro: credenciales, bloqueo por intentos (423),
@@ -40,7 +40,7 @@ export class LoginComponent {
   protected readonly sending = signal(false);
   protected readonly sent = signal(false);
   protected readonly error = signal<string | null>(null);
-  private readonly rememberedEmail = readPreference(EMAIL_PASSWORD) ?? '';
+  private readonly rememberedEmail = readPreference(EMAIL_KEY) ?? '';
 
   protected readonly form = this.fb.nonNullable.group({
     email: [this.rememberedEmail, [Validators.required, Validators.email]],
@@ -65,9 +65,9 @@ export class LoginComponent {
     this.auth.signIn({ email: email.trim(), password }).subscribe({
       next: (result) => {
         if (remember) {
-          savePreference(EMAIL_PASSWORD, email.trim());
+          savePreference(EMAIL_KEY, email.trim());
         } else {
-          deletePreference(EMAIL_PASSWORD);
+          deletePreference(EMAIL_KEY);
         }
         void this.router.navigateByUrl(
           result === 'secondFactor' ? AUTH_PATHS.secondFactor : this.auth.destinationAfterEnter(),

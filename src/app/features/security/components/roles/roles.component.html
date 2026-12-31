@@ -97,7 +97,7 @@
   subtitle="Marca lo que podrán hacer las personas con este perfil."
 >
   <form
-    id="form-perfil"
+    id="form-role"
     class="flex flex-col gap-4"
     novalidate
     [formGroup]="form"
@@ -105,9 +105,9 @@
   >
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div class="ui-field">
-        <label class="ui-label" for="perfil-nombre">Nombre</label>
+        <label class="ui-label" for="role-name">Nombre</label>
         <input
-          id="perfil-nombre"
+          id="role-name"
           class="ui-input"
           formControlName="name"
           placeholder="Ejemplo: Caja"
@@ -118,11 +118,11 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="perfil-descripcion"
+        <label class="ui-label" for="role-description"
           >Descripción <span class="font-normal text-dim">(opcional)</span></label
         >
         <input
-          id="perfil-descripcion"
+          id="role-description"
           class="ui-input"
           formControlName="description"
           placeholder="Para qué sirve este perfil"
@@ -145,8 +145,8 @@
           >
             <input
               type="checkbox"
-              [checked]="status === 'todos'"
-              [indeterminate]="status === 'algunos'"
+              [checked]="status === 'all'"
+              [indeterminate]="status === 'some'"
               (change)="toggleModule(module)"
             />
             {{ module.name }}
@@ -176,7 +176,7 @@
   </form>
   <ng-container pie>
     <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cancelar</button>
-    <button type="submit" form="form-perfil" class="ui-btn ui-btn-primary" [disabled]="saving()">
+    <button type="submit" form="form-role" class="ui-btn ui-btn-primary" [disabled]="saving()">
       @if (saving()) {
         <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
       } @else {

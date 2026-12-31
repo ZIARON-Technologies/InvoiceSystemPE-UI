@@ -1,13 +1,13 @@
 import { initial, fullName, highlight } from './text';
 
 describe('text', () => {
-  it('saca las iniciales de las dos primeras palabras', () => {
+  it('takes the initials of the first two words', () => {
     expect(initial('Pollería El Buen Sabor S.A.C.')).toBe('PE');
     expect(initial('  maría   quispe huamán')).toBe('MQ');
     expect(initial('Andina')).toBe('A');
   });
 
-  it('arma el nombre completo sin espacios de más', () => {
+  it('builds the full name without extra spaces', () => {
     expect(
       fullName({ names: 'Wilmer', paternalSurname: 'Gómez', maternalSurname: 'Prado' }),
     ).toBe('Wilmer Gómez Prado');
@@ -19,7 +19,7 @@ describe('text', () => {
     ).toBe('Ana Torres');
   });
 
-  it('resalta la coincidencia sin distinguir tildes ni mayúsculas', () => {
+  it('highlights the match ignoring accents and case', () => {
     expect(highlight('Pollería Lima', 'polleria')).toEqual([
       { text: 'Pollería', matches: true },
       { text: ' Lima', matches: false },
@@ -31,7 +31,7 @@ describe('text', () => {
     ]);
   });
 
-  it('devuelve el texto entero si no hay coincidencia o no se buscó nada', () => {
+  it('returns the whole text if there is no match or nothing was searched', () => {
     expect(highlight('Botica San Martín', 'xyz')).toEqual([
       { text: 'Botica San Martín', matches: false },
     ]);

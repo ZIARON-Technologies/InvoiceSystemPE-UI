@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 import { QUERY_MOBILE, QUERY_MOBILE_SIDEBAR, mediaQuery } from '../../utils/layout';
 import { savePreference, readPreference } from './storage';
 
-const COLLAPSED_PASSWORD = 'isp-sidebar-contraido';
+const COLLAPSED_KEY = 'isp-sidebar-collapsed';
 
 /**
  * Estado del layout: sidebar contraído (escritorio) o abierto como panel (tablet y celular).
@@ -19,7 +19,7 @@ export class LayoutService {
   /** Pantalla menor a 768 px: se muestra la barra de navegación inferior. */
   readonly isPhone = signal(this.phoneQuery.matches);
   /** Escritorio: sidebar reducido a iconos (se expande al pasar el mouse). Se recuerda. */
-  readonly collapsed = signal(readPreference(COLLAPSED_PASSWORD) === '1');
+  readonly collapsed = signal(readPreference(COLLAPSED_KEY) === '1');
   /** Tablet y celular: panel del menú abierto. */
   readonly isPanelOpen = signal(false);
 
@@ -38,7 +38,7 @@ export class LayoutService {
       return;
     }
     this.collapsed.update((v) => !v);
-    savePreference(COLLAPSED_PASSWORD, this.collapsed() ? '1' : '0');
+    savePreference(COLLAPSED_KEY, this.collapsed() ? '1' : '0');
   }
 
   openPanel(): void {

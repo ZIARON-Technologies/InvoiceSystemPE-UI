@@ -51,7 +51,7 @@ export class MainLayoutComponent {
   private readonly toast = inject(ToastService);
 
   /** Clave del contenido: cambia con la empresa activa y obliga a recrear la pantalla. */
-  protected readonly companyPassword = computed(() => this.auth.company()?.publicId ?? 'sin-empresa');
+  protected readonly companyPassword = computed(() => this.auth.company()?.publicId ?? 'no-company');
 
   constructor() {
     let previous: string | null = null;

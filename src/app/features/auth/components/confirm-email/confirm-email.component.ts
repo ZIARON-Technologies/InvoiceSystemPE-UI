@@ -75,11 +75,11 @@ interface NavigationStatus {
     } @else {
       <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="send($event)">
         <div class="ui-field" [hidden]="aSent()">
-          <label class="ui-label" for="correo">Correo electrónico</label>
+          <label class="ui-label" for="email">Correo electrónico</label>
           <div class="ui-input-wrap">
             <app-icon name="mail" [size]="18" />
             <input
-              id="correo"
+              id="email"
               type="email"
               class="ui-input"
               formControlName="email"
@@ -106,11 +106,11 @@ interface NavigationStatus {
             >
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="codigo">Código del correo</label>
+            <label class="ui-label" for="code">Código del correo</label>
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
               <input
-                id="codigo"
+                id="code"
                 class="ui-input font-mono tracking-[0.3em]"
                 formControlName="code"
                 inputmode="numeric"

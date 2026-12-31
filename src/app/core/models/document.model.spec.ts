@@ -1,14 +1,14 @@
 import { resultMessage, statusView } from './document.model';
 
 describe('statusView', () => {
-  it('pinta el semáforo de SUNAT', () => {
+  it('paints the SUNAT status light', () => {
     expect(statusView('Accepted').class).toBe('is-ok');
     expect(statusView('AcceptedWithObservations').class).toBe('is-warn');
     expect(statusView('Rejected').class).toBe('is-err');
     expect(statusView('SubmissionPending').class).toBe('is-info');
   });
 
-  it('distingue el error que se reintenta solo del que hay que corregir', () => {
+  it('tells the error that retries by itself from the one that must be fixed', () => {
     expect(statusView('SubmissionError', '2027-01-01T10:00:00Z')).toEqual({
       text: 'Reintentando envío',
       class: 'is-warn',
@@ -18,7 +18,7 @@ describe('statusView', () => {
 });
 
 describe('resultMessage', () => {
-  it('felicita y dice qué hacer, con el número', () => {
+  it('congratulates and says what to do, with the number', () => {
     const r = resultMessage({
       documentType: '03',
       seriesNumber: 'B001-00000001',
@@ -31,7 +31,7 @@ describe('resultMessage', () => {
     expect(r.notice).toBe('ok');
   });
 
-  it('distingue el reintento automático del error que hay que corregir', () => {
+  it('tells the automatic retry from the error that must be fixed', () => {
     const base = {
       documentType: '01',
       seriesNumber: 'F001-00000002',

@@ -48,11 +48,11 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
     } @else {
       <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="save()">
         <div class="ui-field">
-          <label class="ui-label" for="claveNueva">Contraseña nueva</label>
+          <label class="ui-label" for="new-password">Contraseña nueva</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
-              id="claveNueva"
+              id="new-password"
               class="ui-input pr-11"
               formControlName="newPassword"
               autocomplete="new-password"
@@ -68,7 +68,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
               <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
             </button>
           </div>
-          <ul class="ui-reglas">
+          <ul class="ui-rules">
             @for (rule of rules; track rule.text; let i = $index) {
               <li [class.is-ok]="met()[i]">
                 <app-icon [name]="met()[i] ? 'circle-check' : 'circle'" [size]="15" />{{
@@ -82,10 +82,10 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="confirmacion">Repite la contraseña nueva</label>
+          <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" /><input
-              id="confirmacion"
+              id="confirmation"
               class="ui-input"
               formControlName="confirmation"
               autocomplete="new-password"

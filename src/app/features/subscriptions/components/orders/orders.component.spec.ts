@@ -20,16 +20,16 @@ const canApplyWithoutCharge = (r: OrderSummary): boolean =>
     OrdersComponent.prototype as unknown as { canApplyWithoutCharge(r: OrderSummary): boolean }
   ).canApplyWithoutCharge(r);
 
-describe('órdenes que se aplican sin cobro', () => {
-  it('ofrece aplicar una propuesta a medida de importe cero', () => {
+describe('orders applied without charge', () => {
+  it('offers applying a zero-amount custom proposal', () => {
     expect(canApplyWithoutCharge(summary({ proposalOf: true }))).toBe(true);
   });
 
-  it('ofrece aplicar un cambio cubierto por el crédito', () => {
+  it('offers applying a change covered by the credit', () => {
     expect(canApplyWithoutCharge(summary({ changeOnFinish: false }))).toBe(true);
   });
 
-  it('no lo ofrece si la orden cuesta algo, ya se pagó o tiene un intento abierto', () => {
+  it('does not offer it if the order costs something, is paid or has an open attempt', () => {
     expect(canApplyWithoutCharge(summary({ proposalOf: true, amount: 10 }))).toBe(false);
     expect(canApplyWithoutCharge(summary({ proposalOf: true }, { verifiedPayment: true }))).toBe(
       false,
@@ -39,7 +39,7 @@ describe('órdenes que se aplican sin cobro', () => {
     ).toBe(false);
   });
 
-  it('no lo ofrece para una orden de catálogo sin cupón ni cambio', () => {
+  it('does not offer it for a catalog order without coupon or change', () => {
     expect(canApplyWithoutCharge(summary({}))).toBe(false);
   });
 });

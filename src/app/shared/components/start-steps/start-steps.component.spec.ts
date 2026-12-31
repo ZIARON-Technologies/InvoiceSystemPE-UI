@@ -1,27 +1,27 @@
 import { startSteps } from './start-steps.component';
 
-describe('pasos del inicio', () => {
-  it('marca los hechos, el actual, lo dejado para después y lo pendiente', () => {
+describe('start steps', () => {
+  it('marks the done, current, postponed and pending steps', () => {
     expect(startSteps(3, [2]).map((p) => p.status)).toEqual([
-      'hecho',
-      'hecho',
-      'omitido',
+      'done',
+      'done',
+      'skipped',
       'current',
     ]);
   });
 
-  it('al agregar otra empresa no muestra el paso de la cuenta', () => {
+  it('does not show the account step when adding another company', () => {
     const steps = startSteps(1, [], 1);
     expect(steps.map((p) => p.title)).toEqual(['Tu empresa', 'Series', 'Certificado digital']);
     expect(steps[0].status).toBe('current');
   });
 
-  it('al terminar, todo lo no omitido queda hecho', () => {
+  it('when finished, everything not skipped is done', () => {
     expect(startSteps(4, [3]).map((p) => p.status)).toEqual([
-      'hecho',
-      'hecho',
-      'hecho',
-      'omitido',
+      'done',
+      'done',
+      'done',
+      'skipped',
     ]);
   });
 });

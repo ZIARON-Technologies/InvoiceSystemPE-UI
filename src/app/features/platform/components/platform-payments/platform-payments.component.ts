@@ -37,11 +37,11 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
   imports: [DatePipe, DecimalPipe, FormsModule, IconComponent, ModalComponent],
   template: `
     <div class="flex flex-col gap-4">
-      <section class="ui-card" aria-labelledby="intentos-titulo">
+      <section class="ui-card" aria-labelledby="attempts-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="clock-3" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="intentos-titulo">
+            <h2 class="ui-card-title" id="attempts-title">
               Intentos de pago sin período aplicado
             </h2>
             <div class="ui-card-subtitle">
@@ -104,11 +104,11 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
         }
       </section>
 
-      <section class="ui-card" aria-labelledby="vouchers-titulo">
+      <section class="ui-card" aria-labelledby="vouchers-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="banknote" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="vouchers-titulo">
+            <h2 class="ui-card-title" id="vouchers-title">
               Constancias de transferencia por revisar
             </h2>
             <div class="ui-card-subtitle">
@@ -170,13 +170,13 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
         }
       </section>
 
-      <section class="ui-card" aria-labelledby="incidencias-titulo">
+      <section class="ui-card" aria-labelledby="incidents-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)"
             ><app-icon name="shield-alert" [size]="17"
           /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="incidencias-titulo">Devoluciones y disputas</h2>
+            <h2 class="ui-card-title" id="incidents-title">Devoluciones y disputas</h2>
             <div class="ui-card-subtitle">
               El período afectado queda bloqueado. Registrar la revisión no lo desbloquea ni
               devuelve dinero.
@@ -225,10 +225,10 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
         }
       </section>
 
-      <section class="ui-card" aria-labelledby="resueltos-titulo">
+      <section class="ui-card" aria-labelledby="resolved-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
-          <h2 class="ui-card-title min-w-0 flex-1" id="resueltos-titulo">Constancias resueltas</h2>
+          <h2 class="ui-card-title min-w-0 flex-1" id="resolved-title">Constancias resueltas</h2>
           <select
             class="ui-select w-auto"
             aria-label="Filtrar constancias resueltas"
@@ -285,9 +285,9 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       subtitle="Queda en la auditoría. El bloqueo del período se mantiene hasta definir la política de reembolsos."
     >
       <div class="ui-field">
-        <label class="ui-label" for="incidencia-motivo">Qué revisaste y qué se hará</label>
+        <label class="ui-label" for="incident-reason">Qué revisaste y qué se hará</label>
         <textarea
-          id="incidencia-motivo"
+          id="incident-reason"
           class="ui-input min-h-20"
           maxlength="500"
           [(ngModel)]="reason"
@@ -323,9 +323,9 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       <div class="flex flex-col gap-3">
         @if (action() === 'reconcile') {
           <div class="ui-field">
-            <label class="ui-label" for="conciliar-referencia">Referencia del proveedor</label>
+            <label class="ui-label" for="reconcile-reference">Referencia del proveedor</label>
             <input
-              id="conciliar-referencia"
+              id="reconcile-reference"
               class="ui-input"
               autocomplete="off"
               maxlength="100"
@@ -334,9 +334,9 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           </div>
         }
         <div class="ui-field">
-          <label class="ui-label" for="intento-motivo">Motivo (qué revisaste)</label>
+          <label class="ui-label" for="attempt-reason">Motivo (qué revisaste)</label>
           <textarea
-            id="intento-motivo"
+            id="attempt-reason"
             class="ui-input min-h-20"
             maxlength="500"
             [(ngModel)]="reason"
@@ -389,22 +389,22 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
         </div>
         @if (approve()) {
           <div class="ui-field">
-            <label class="ui-label" for="voucher-banco">Banco donde verificaste la operación</label>
-            <input id="voucher-banco" class="ui-input" maxlength="100" [(ngModel)]="bank" />
+            <label class="ui-label" for="voucher-bank">Banco donde verificaste la operación</label>
+            <input id="voucher-bank" class="ui-input" maxlength="100" [(ngModel)]="bank" />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="voucher-referencia">Número de operación</label>
+            <label class="ui-label" for="voucher-reference">Número de operación</label>
             <input
-              id="voucher-referencia"
+              id="voucher-reference"
               class="ui-input"
               maxlength="100"
               [(ngModel)]="operation"
             />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="voucher-importe">Importe recibido (S/)</label>
+            <label class="ui-label" for="voucher-amount">Importe recibido (S/)</label>
             <input
-              id="voucher-importe"
+              id="voucher-amount"
               class="ui-input"
               inputmode="decimal"
               maxlength="12"
@@ -413,9 +413,9 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           </div>
         }
         <div class="ui-field">
-          <label class="ui-label" for="voucher-motivo">Motivo o comentario</label>
+          <label class="ui-label" for="voucher-reason">Motivo o comentario</label>
           <textarea
-            id="voucher-motivo"
+            id="voucher-reason"
             class="ui-input min-h-20"
             maxlength="500"
             [(ngModel)]="reason"
@@ -612,7 +612,7 @@ export class PlatformPaymentsComponent {
 
   protected download(v: PendingVoucher): void {
     this.api.voucherFile(v.publicId).subscribe({
-      next: (response) => saveFile(response, 'constancia'),
+      next: (response) => saveFile(response, 'voucher'),
       error: (e) =>
         this.toast.show(errorMessage(e, 'No pudimos descargar la constancia.'), 'err'),
     });

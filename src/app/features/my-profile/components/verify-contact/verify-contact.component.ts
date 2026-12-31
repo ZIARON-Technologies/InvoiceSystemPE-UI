@@ -41,7 +41,7 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
       [title]="type() === 'email' ? 'Confirma tu correo' : 'Verifica tu celular'"
       width="sm"
     >
-      <form id="form-contacto" class="flex flex-col gap-4" novalidate (submit)="send($event)">
+      <form id="form-contact" class="flex flex-col gap-4" novalidate (submit)="send($event)">
         @if (!aSent()) {
           @if (type() === 'email') {
             <p class="m-0 text-muted">
@@ -77,11 +77,11 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
             </span>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="contacto-codigo">Código de 6 dígitos</label>
+            <label class="ui-label" for="contact-code">Código de 6 dígitos</label>
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
               <input
-                id="contacto-codigo"
+                id="contact-code"
                 class="ui-input font-mono tracking-[0.3em]"
                 inputmode="numeric"
                 autocomplete="one-time-code"
@@ -116,7 +116,7 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
         </button>
         <button
           type="submit"
-          form="form-contacto"
+          form="form-contact"
           class="ui-btn ui-btn-primary"
           [disabled]="processing()"
         >
@@ -137,7 +137,7 @@ export class VerifyContactComponent {
   private readonly toast = inject(ToastService);
 
   readonly isOpen = model(false);
-  readonly type = input.required<'email' | 'celular'>();
+  readonly type = input.required<'email' | 'phone'>();
   /** Celular enmascarado ("••• ••• 321"). */
   readonly phone = input<string | null>(null);
   /** Medios disponibles para el celular. */
@@ -208,7 +208,7 @@ export class VerifyContactComponent {
       this.aSent.set(destination);
       this.attempted.set(false);
       this.code.reset();
-      queueMicrotask(() => document.getElementById('contacto-codigo')?.focus());
+      queueMicrotask(() => document.getElementById('contact-code')?.focus());
     };
     const onFail = (error: unknown): void => {
       this.processing.set(false);

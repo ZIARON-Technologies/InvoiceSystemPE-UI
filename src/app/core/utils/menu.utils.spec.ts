@@ -9,26 +9,26 @@ import {
 } from './menu.utils';
 
 describe('menu.utils', () => {
-  it('normaliza sin tildes ni mayúsculas', () => {
+  it('normalizes without accents or uppercase', () => {
     expect(normalize('  Notas de CRÉDITO ')).toBe('notas de credito');
   });
 
-  it('filtra hasta el nivel 3 y conserva solo las ramas que coinciden', () => {
+  it('filters down to level 3 and keeps only the matching branches', () => {
     const result = filterMenu(MENU, 'credito');
 
     expect(result.map((s) => s.id)).toEqual(['sales']);
     expect(menuPaths(result)).toEqual(['/sales/documents/credit-notes']);
   });
 
-  it('si coincide un grupo, muestra todas sus pantallas', () => {
+  it('if a group matches, shows all its screens', () => {
     expect(menuPaths(filterMenu(MENU, 'comprobantes'))).toHaveLength(4);
   });
 
-  it('sin coincidencias devuelve un menú vacío', () => {
+  it('without matches returns an empty menu', () => {
     expect(filterMenu(MENU, 'xyz')).toEqual([]);
   });
 
-  it('arma el breadcrumb desde la sección hasta la pantalla', () => {
+  it('builds the breadcrumb from the section to the screen', () => {
     expect(breadcrumbOf(MENU, '/sales/documents/receipts').map((c) => c.label)).toEqual([
       'Ventas',
       'Comprobantes',
@@ -37,7 +37,7 @@ describe('menu.utils', () => {
     expect(breadcrumbOf(MENU, '/no-existe')).toEqual([]);
   });
 
-  it('el menú no pasa de 3 niveles y no repite ids ni rutas', () => {
+  it('the menu has at most 3 levels and repeats neither ids nor routes', () => {
     const depth = (items = MENU, level = 1): number =>
       Math.max(
         level,
@@ -70,7 +70,7 @@ describe('allowedMenu', () => {
     },
   ];
 
-  it('oculta lo que no tiene permiso y los grupos que quedan vacíos', () => {
+  it('hides what is not permitted and the groups left empty', () => {
     const visible = allowedMenu(menu, (p) => p === 'customers.view');
 
     expect(visible.map((i) => i.id)).toEqual(['a', 'b']);

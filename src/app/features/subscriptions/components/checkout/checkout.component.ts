@@ -55,9 +55,9 @@ type Quote =
     >
       <div class="flex flex-col gap-4">
         <div class="ui-field">
-          <label class="ui-label" for="contratacion-plan">Plan</label>
+          <label class="ui-label" for="checkout-plan">Plan</label>
           <select
-            id="contratacion-plan"
+            id="checkout-plan"
             class="ui-select"
             [ngModel]="code()"
             (ngModelChange)="change(() => code.set($event), true)"
@@ -73,7 +73,7 @@ type Quote =
             <label class="ui-check"
               ><input
                 type="radio"
-                name="contratacion-ciclo"
+                name="checkout-cycle"
                 [checked]="cycle() === 'Monthly'"
                 (change)="change(() => cycle.set('Monthly'), true)"
               />Mensual</label
@@ -81,7 +81,7 @@ type Quote =
             <label class="ui-check"
               ><input
                 type="radio"
-                name="contratacion-ciclo"
+                name="checkout-cycle"
                 [checked]="cycle() === 'Annual'"
                 (change)="change(() => cycle.set('Annual'), true)"
               />Anual</label
@@ -100,7 +100,7 @@ type Quote =
               <label class="ui-check"
                 ><input
                   type="radio"
-                  name="contratacion-momento"
+                  name="checkout-timing"
                   [checked]="!onFinish()"
                   (change)="change(() => onFinish.set(false), true)"
                 />Ahora (se descuenta lo no usado de tu plan actual)</label
@@ -108,7 +108,7 @@ type Quote =
               <label class="ui-check"
                 ><input
                   type="radio"
-                  name="contratacion-momento"
+                  name="checkout-timing"
                   [checked]="onFinish()"
                   (change)="change(() => onFinish.set(true), true)"
                 />Cuando termine tu período actual</label
@@ -117,9 +117,9 @@ type Quote =
           </div>
         } @else {
           <div class="ui-field">
-            <label class="ui-label" for="contratacion-cupon">Cupón (opcional)</label>
+            <label class="ui-label" for="checkout-coupon">Cupón (opcional)</label>
             <input
-              id="contratacion-cupon"
+              id="checkout-coupon"
               class="ui-input"
               autocomplete="off"
               maxlength="40"

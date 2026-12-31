@@ -104,6 +104,8 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
   readonly endPlaceholder = input<string | null>(null);
   /** Texto entre los dos campos (`split`). */
   readonly separatorText = input('al');
+  /** Muestra etiquetas "Desde" y "Hasta" cuando el rango dividido se apila en celular. */
+  readonly mobileLabels = input(false);
   readonly size = input<PickerSize>('md');
   /** `'string'` (`'yyyy-MM-dd'`, por defecto) o `'date'` (objetos `Date`). */
   readonly valueType = input<PickerValueType>('string');
@@ -236,8 +238,12 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
 
   private lastKey = valueKey(null);
   private lastErrorKey = valueKey(null);
-  private onChange: (value: DateRangeValue<string | Date> | null) => void = () => {};
-  private onTouched: () => void = () => {};
+  private onChange: (value: DateRangeValue<string | Date> | null) => void = () => {
+    // Se reemplaza en registerOnChange.
+  };
+  private onTouched: () => void = () => {
+    // Se reemplaza en registerOnTouched.
+  };
   private validatorChange: (() => void) | null = null;
 
   // ─── ControlValueAccessor / Validator ─────────────────────────────────────

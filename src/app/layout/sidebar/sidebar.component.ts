@@ -17,6 +17,7 @@ import { LayoutService } from '../../core/services/ui/layout.service';
 import { PageService } from '../../core/services/ui/page.service';
 import { AuthService } from '../../core/services/auth/auth.service';
 import { CapacidadesPlanService } from '../../core/services/suscripcion/capacidades-plan.service';
+import { AccesoPlataformaService } from '../../core/services/plataforma/acceso-plataforma.service';
 import { caminoHasta, filtrarMenu, menuPermitido, rutasDelMenu } from '../../core/utils/menu.utils';
 import { BrandComponent } from '../../shared/components/brand/brand.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -46,6 +47,7 @@ export class SidebarComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly capacidadesPlan = inject(CapacidadesPlanService);
+  private readonly plataforma = inject(AccesoPlataformaService);
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
@@ -54,7 +56,14 @@ export class SidebarComponent {
   /** Menú según los permisos del usuario en la empresa activa. */
   private readonly permitido = computed(() => {
     const permisos = this.auth.permisos();
-    return menuPermitido(MENU, (p) => permisos.has(p), this.capacidadesPlan.permiteApi());
+    // Los permisos de plataforma no dependen de la empresa: se consultan aparte.
+    const plataforma = this.plataforma.permisos();
+    const empresa = this.auth.empresa();
+    return menuPermitido(MENU, (p) => permisos.has(p) || plataforma.has(p), {
+      permiteApi: this.capacidadesPlan.permiteApi(),
+      esPropietario: !!empresa?.esPropietario,
+      configuracionCompleta: !!empresa?.configuracionCompleta,
+    });
   });
   protected readonly menu = computed<MenuItem[]>(() =>
     filtrarMenu(this.permitido(), this.filtro()),

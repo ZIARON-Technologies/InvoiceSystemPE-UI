@@ -264,6 +264,55 @@ body {
   }
 }
 
+/* Pantalla de carga (index.html): marca y una barra que avanza mientras llega la aplicación. Angular la reemplaza
+   al arrancar. Usa los tokens: el tema ya se aplicó con tema-inicial.js. */
+.app-arranque {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-arranque-nombre {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.app-arranque-barra {
+  position: relative;
+  width: 7.5rem;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.app-arranque-barra::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--primary);
+  animation: app-arranque 1.1s ease-in-out infinite;
+}
+
+@keyframes app-arranque {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -617,122 +666,6 @@ body {
   color: var(--muted);
 }
 
-/* Primer alta: el formulario comparte la pantalla de elección, pero deja claro que solo la empresa es obligatoria. */
-.app-onboarding-pasos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  width: min(100%, 72rem);
-  margin: 1.25rem auto;
-  padding: 0;
-  list-style: none;
-}
-
-.app-onboarding-pasos li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 0.55rem;
-  min-height: 3.25rem;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  color: var(--muted);
-  background: var(--surface);
-}
-
-.app-onboarding-pasos li.is-activo {
-  border-color: var(--primary);
-  color: var(--text);
-  background: var(--primary-soft);
-}
-
-.app-onboarding-pasos span {
-  display: grid;
-  grid-row: span 2;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-}
-
-.app-onboarding-pasos .is-activo span {
-  border-color: var(--primary);
-  color: var(--on-primary);
-  background: var(--primary);
-}
-
-.app-onboarding-pasos strong {
-  font-size: 0.86rem;
-}
-
-.app-onboarding-pasos small {
-  font-size: 0.72rem;
-  color: var(--dim);
-}
-
-.app-onboarding-form {
-  width: min(100%, 72rem);
-  margin: 0 auto;
-}
-
-/* El wizard ocupa el área entre la barra mínima y el pie; no convierte la primera alta en una página larga. */
-.app-onboarding {
-  height: 100dvh;
-  overflow: hidden;
-}
-
-.app-onboarding .app-elegir-main {
-  justify-content: center;
-  max-width: 72rem;
-  min-height: 0;
-  padding-block: clamp(0.75rem, 2vh, 1.5rem);
-  overflow: hidden;
-}
-
-.app-onboarding .app-elegir-intro {
-  flex: 0 0 auto;
-}
-
-.app-onboarding .app-onboarding-form {
-  flex: 0 1 auto;
-}
-
-/* Compacto solo para la primera alta: no altera formularios operativos del panel. */
-.app-onboarding-form .ui-card-header,
-.app-onboarding-form .ui-card > .grid,
-.app-onboarding-form .ui-card > .ui-card-header + .grid {
-  padding-block: 0.7rem;
-}
-
-.app-onboarding-form .ui-input,
-.app-onboarding-form .ui-select {
-  min-height: 2.25rem;
-  padding-block: 0.35rem;
-}
-
-.app-onboarding-form .ui-field-help,
-.app-onboarding-form .ui-card-subtitle {
-  font-size: 0.74rem;
-}
-
-.app-onboarding-accion {
-  display: flex;
-  align-items: end;
-  justify-content: flex-end;
-  gap: 0.8rem;
-  min-height: 2.5rem;
-  margin-top: auto;
-  padding-top: 0.7rem;
-}
-
-.app-onboarding-accion > div {
-  margin-right: auto;
-}
-
 /* Selector de archivo consistente con los controles de la aplicación. */
 .app-certificado-archivo {
   display: flex;
@@ -764,22 +697,6 @@ body {
 @media (min-width: 1280px) {
   .app-form-dos-columnas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 768px) {
-  .app-onboarding-empresa-grid {
-    grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .app-onboarding .grid.items-start.gap-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .app-onboarding-contacto-col.is-onboarding {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
   }
 }
 
@@ -1620,6 +1537,30 @@ body {
   }
 }
 
+@media (max-width: 639.98px) {
+  .ui-acciones > .ui-btn,
+  .ui-acciones > a.ui-btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .ui-toolbar > .ui-search:first-child {
+    flex-basis: 0;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  .ui-btn-icono-movil {
+    width: auto;
+    padding-inline: 1rem;
+  }
+
+  .ui-btn-icono-movil .ui-btn-texto {
+    display: inline;
+  }
+}
+
 /* Celulares muy angostos (320 px): el nombre de la empresa cede espacio */
 @media (max-width: 359.98px) {
   .app-header-empresa > .app-company-avatar,
@@ -1752,6 +1693,31 @@ body {
     font-size: 0.95rem;
   }
 
+  /* Pie de acciones reutilizable para formularios y tarjetas. */
+  .ui-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .ui-acciones--card {
+    margin-top: 0.25rem;
+    padding: 0.85rem 1.15rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* En móvil conserva el nombre accesible, pero solo muestra el icono. */
+  .ui-btn-icono-movil {
+    width: 2.5rem;
+    padding-inline: 0;
+  }
+
+  .ui-btn-icono-movil .ui-btn-texto {
+    display: none;
+  }
+
   /* Enlace de texto en color de acción */
   .ui-link {
     font-weight: 500;
@@ -1815,6 +1781,43 @@ body {
     padding-left: 2.6rem;
   }
 
+  /* Botón dentro del campo, a la derecha (p. ej. la lupa del RUC) */
+  .ui-input-con-accion {
+    padding-right: 3rem;
+  }
+
+  .ui-input-wrap > .ui-input-accion {
+    position: absolute;
+    top: 50%;
+    right: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 0;
+    border-radius: calc(var(--radius-sm) - 2px);
+    color: var(--on-primary);
+    background: var(--primary);
+    transform: translateY(-50%);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .ui-input-wrap > .ui-input-accion:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .ui-input-wrap > .ui-input-accion:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .ui-input-wrap > .ui-input-accion:disabled {
+    cursor: progress;
+    opacity: 0.75;
+  }
+
   .ui-input::placeholder {
     color: var(--dim);
   }
@@ -1876,6 +1879,12 @@ body {
   .ui-compact .ui-input,
   .ui-compact .ui-select {
     height: 2.4rem;
+  }
+
+  .ui-compact .ui-input-wrap > .ui-input-accion {
+    width: 1.9rem;
+    height: 1.9rem;
+    right: 0.2rem;
   }
 
   @media (min-width: 640px) {
@@ -2329,6 +2338,36 @@ body {
     background: var(--primary-soft);
   }
 
+  /* Botón compacto de atajo (ítems frecuentes en Emitir) */
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    min-height: 1.9rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface-2);
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+
+  .ui-chip:hover {
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+  }
+
+  .ui-chip:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   /* Estado vacío (sin resultados, sin datos) */
   .ui-empty {
     display: flex;
@@ -2637,6 +2676,49 @@ body {
   max-width: 25rem;
 }
 
+/* Formulario con más campos (crear cuenta): usa el ancho de la mitad derecha y acomoda los campos en
+   columnas para que entre sin scroll en laptops de 768 px de alto, incluso con los mensajes de error. */
+.auth-card-ancha {
+  gap: 1rem;
+  max-width: 37rem;
+}
+
+.auth-form-ancho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .auth-form-ancho {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .auth-form-ancho > * {
+    grid-column: span 6;
+  }
+
+  .auth-form-ancho > .auth-col-apellido,
+  .auth-form-ancho > .auth-col-mitad {
+    grid-column: span 3;
+  }
+}
+
+/* Con espacio suficiente, nombres y apellidos van en una sola fila */
+@media (min-width: 768px) {
+  .auth-form-ancho > .auth-col-nombres,
+  .auth-form-ancho > .auth-col-apellido {
+    grid-column: span 2;
+  }
+}
+
+/* Entre 1024 y 1279 px el formulario ancho toma más de la mitad (el panel de marca se angosta) */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .auth-page:has(.auth-card-ancha) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
 .auth-title {
   margin: 0;
   font-family: var(--font-display);
@@ -2649,6 +2731,19 @@ body {
 .auth-subtitle {
   margin: 0.4rem 0 0;
   color: var(--muted);
+}
+
+/* En pantallas bajas (laptops de 768 px o menos) el formulario necesita el alto */
+@media (max-height: 820px) {
+  .auth-body {
+    padding: 1rem 0;
+  }
+}
+
+@media (max-height: 640px) {
+  .auth-body {
+    padding: 0.25rem 0;
+  }
 }
 
 .auth-foot {
@@ -2750,6 +2845,97 @@ body {
     color: #22d3ee;
   }
 
+  /* Antetítulo del panel: qué es o qué se va a hacer */
+  .auth-aside-kicker {
+    margin: 0 0 0.85rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #22d3ee;
+  }
+
+  /* Crear cuenta: los pasos para empezar, numerados */
+  .auth-aside-pasos {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    max-width: 30rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    color: rgba(230, 237, 247, 0.78);
+    list-style: none;
+  }
+
+  .auth-aside-pasos li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .auth-aside-pasos strong {
+    display: block;
+    font-weight: 600;
+    color: #f2f5f9;
+  }
+
+  .auth-aside-numero {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #22d3ee;
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  /* Estados de los pasos (app-pasos-inicio): el actual resaltado, los hechos con check */
+  .auth-aside-pasos li.is-pendiente,
+  .auth-aside-pasos li.is-omitido {
+    opacity: 0.62;
+  }
+
+  .auth-aside-pasos li.is-actual .auth-aside-numero {
+    border-color: #22d3ee;
+    color: #080a0f;
+    background: #22d3ee;
+  }
+
+  .auth-aside-pasos li.is-hecho .auth-aside-numero {
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #34d399;
+    background: rgba(52, 211, 153, 0.1);
+  }
+
+  .auth-aside-pasos small {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid rgba(230, 237, 247, 0.25);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: rgba(230, 237, 247, 0.75);
+  }
+
+  .auth-aside-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    max-width: 30rem;
+    margin: 1.75rem 0 0;
+    font-size: 0.84rem;
+    color: rgba(230, 237, 247, 0.6);
+  }
+
+  .auth-aside-nota .app-icon {
+    margin-top: 0.1rem;
+    color: #22d3ee;
+  }
+
   .auth-aside-foot {
     font-size: 0.78rem;
   }
@@ -2758,6 +2944,125 @@ body {
     font-weight: 600;
     color: #f2f5f9;
   }
+}
+
+/* Asistente de inicio (empresa, series y certificado): mismo marco que crear cuenta. En celular y tablet, una
+   barra de avance reemplaza al panel de pasos. */
+.asistente-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.asistente-avance-barra {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.asistente-avance-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+@media (min-width: 1024px) {
+  .asistente-avance {
+    display: none;
+  }
+}
+
+/* Botones del pie de cada paso: "Anterior" y "Configurar después" a la izquierda, la acción principal a la derecha */
+.asistente-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.asistente-acciones > .ui-btn-ghost:first-child {
+  margin-right: auto;
+}
+
+@media (max-width: 639.98px) {
+  .asistente-acciones > .ui-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Resumen del último paso */
+.asistente-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asistente-resumen li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.asistente-resumen li > .app-icon {
+  margin-top: 0.1rem;
+  color: var(--warn);
+}
+
+.asistente-resumen li.is-ok > .app-icon {
+  color: var(--ok);
+}
+
+.asistente-resumen strong {
+  display: block;
+  color: var(--text);
+}
+
+/* Formulario de empresa del asistente: sin las cabeceras de tarjeta (los campos se explican solos) para que entre
+   sin scroll junto al panel; el contacto sí conserva la suya porque es lo que se pliega. */
+.empresa-asistente .ui-card > div.ui-card-header {
+  display: none;
+}
+
+.empresa-asistente .ui-card > .grid {
+  padding: 1rem;
+}
+
+/* Contacto plegado en el formulario de empresa del asistente */
+.empresa-contacto > summary {
+  list-style: none;
+}
+
+.empresa-contacto > summary::-webkit-details-marker {
+  display: none;
+}
+
+.empresa-contacto:not([open]) > summary {
+  border-bottom: 0;
+}
+
+.empresa-contacto-flecha {
+  color: var(--dim);
+  transition: transform 0.15s ease;
+}
+
+.empresa-contacto[open] .empresa-contacto-flecha {
+  transform: rotate(180deg);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -2793,7 +3098,19 @@ body {
 @media (max-width: 359.98px) {
   .ui-picker > .ui-input {
     padding-left: 0.55rem;
+  }
+
+  .ui-picker:not(.ui-picker-con-limpiar):not(.ui-picker-con-extra) > .ui-input {
     padding-right: 1.85rem;
+  }
+
+  .ui-picker.ui-picker-con-limpiar:not(.ui-picker-con-extra) > .ui-input,
+  .ui-picker.ui-picker-con-extra:not(.ui-picker-con-limpiar) > .ui-input {
+    padding-right: 4rem;
+  }
+
+  .ui-picker.ui-picker-con-limpiar.ui-picker-con-extra > .ui-input {
+    padding-right: 6rem;
   }
 
   .ui-picker-acciones {

@@ -27,6 +27,23 @@
       }
     </div>
 
+    @if (auth.recomendarCambioClave()) {
+      <div class="ui-alert is-warn mb-4" role="status">
+        <app-icon name="key-round" [size]="18" />
+        <span class="flex-1">
+          Hace tiempo que no cambias tu contraseña. Te recomendamos cambiarla por una nueva.
+        </span>
+        <a routerLink="/perfil" class="ui-btn ui-btn-sm ui-btn-primary">Cambiar contraseña</a>
+        <button
+          type="button"
+          class="ui-btn ui-btn-sm ui-btn-ghost"
+          (click)="auth.ocultarRecordatorioClave()"
+        >
+          Recordar luego
+        </button>
+      </div>
+    }
+
     <!-- Se recrea al cambiar de empresa: la pantalla vuelve a cargar sus datos (ver main-layout.component.ts). -->
     @for (clave of [claveEmpresa()]; track clave) {
       <router-outlet />

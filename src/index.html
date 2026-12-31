@@ -11,18 +11,23 @@
     />
     <meta name="theme-color" content="#0e7490" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <!-- Aplica el tema guardado antes de que cargue Angular (evita el parpadeo claro → oscuro).
-         Misma lógica que core/services/ui/theme.service.ts. -->
-    <script>
-      try {
-        var t = localStorage.getItem('isp-tema');
-        var oscuro =
-          t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (oscuro) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="InvoiceSystem" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Tema guardado antes de que cargue Angular (sin script en línea, por la CSP: docs/SEGURIDAD.md). -->
+    <script src="tema-inicial.js"></script>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <!-- Pantalla de carga: se ve mientras llega la aplicación y Angular la reemplaza al arrancar. -->
+      <div class="app-arranque" role="status">
+        <img src="favicon.svg" alt="" width="56" height="56" />
+        <span class="app-arranque-nombre">InvoiceSystem</span>
+        <span class="app-arranque-barra" aria-hidden="true"></span>
+        <span class="sr-only">Cargando…</span>
+      </div>
+    </app-root>
   </body>
 </html>

@@ -10,8 +10,56 @@
     <span [class]="'ui-status ' + estado().clase">{{ estado().texto }}</span>
   </div>
 
+  @if (c.situacion?.documentoModificado; as modificado) {
+    <div class="text-[0.88rem]">
+      <span class="text-dim">Modifica:</span>
+      <span class="font-mono font-medium">{{ modificado }}</span>
+    </div>
+  }
+
+  <!-- Anulación: en proceso (sin acciones nuevas hasta que SUNAT responda) o rechazada (se puede volver a pedir). -->
+  @if (c.estado === 'Anulado') {
+    <div class="ui-alert is-err" role="status">
+      <app-icon name="ban" [size]="18" />
+      <div>SUNAT aceptó la anulación: este comprobante ya no tiene validez.</div>
+    </div>
+  } @else if (c.situacion?.anulacion === 'EnProceso') {
+    <div class="ui-alert is-info" role="status">
+      <app-icon name="loader-circle" [size]="18" />
+      <div>
+        <strong>Anulación en proceso</strong> ({{ c.situacion?.loteAnulacion }}). SUNAT la está
+        procesando; el estado cambiará solo en unos minutos. Puedes seguirla en
+        <a class="ui-link" routerLink="/ventas/resumenes">Resúmenes y bajas</a>.
+      </div>
+    </div>
+  } @else if (c.situacion?.anulacion === 'Rechazada') {
+    <div class="ui-alert is-err" role="status">
+      <app-icon name="circle-alert" [size]="18" />
+      <div>
+        <strong>SUNAT rechazó la anulación</strong> ({{ c.situacion?.loteAnulacion }}).
+        {{ c.situacion?.mensajeAnulacion }} Puedes volver a solicitarla.
+      </div>
+    </div>
+  }
+  @if (c.situacion; as s) {
+    @if (s.notasCredito > 0 || s.notasDebito > 0) {
+      <div class="flex flex-wrap gap-1.5">
+        @if (s.notasCredito > 0) {
+          <span class="ui-status is-warn">{{
+            s.notasCredito === 1 ? 'Con nota de crédito' : s.notasCredito + ' notas de crédito'
+          }}</span>
+        }
+        @if (s.notasDebito > 0) {
+          <span class="ui-status is-warn">{{
+            s.notasDebito === 1 ? 'Con nota de débito' : s.notasDebito + ' notas de débito'
+          }}</span>
+        }
+      </div>
+    }
+  }
+
   <!-- Aceptado sin observaciones: basta la etiqueta verde; el mensaje solo se muestra cuando hay algo que contar. -->
-  @if (c.sunatMensaje && c.estado !== 'Aceptado') {
+  @if (c.sunatMensaje && c.estado !== 'Aceptado' && c.estado !== 'Anulado') {
     <div [class]="'ui-alert ' + claseAviso()" role="status">
       <app-icon [name]="estado().clase === 'is-ok' ? 'circle-check' : 'circle-alert'" [size]="18" />
       <div>
@@ -85,8 +133,17 @@
               }
             </td>
             <td class="text-right">{{ i.cantidad | number: '1.0-4' }}</td>
-            <td class="text-right max-sm:hidden">{{ i.precioUnitario | number: '1.2-2' }}</td>
-            <td class="text-right font-medium">{{ i.total | number: '1.2-2' }}</td>
+            <td class="text-right max-sm:hidden">
+              {{ i.precioLista ?? i.precioUnitario | number: '1.2-2' }}
+            </td>
+            <td class="text-right font-medium">
+              {{ i.total | number: '1.2-2' }}
+              @if (i.descuentoConIgv) {
+                <span class="block text-xs font-normal text-dim"
+                  >Desc. −{{ i.descuentoConIgv | number: '1.2-2' }}</span
+                >
+              }
+            </td>
           </tr>
         }
       </tbody>
@@ -107,19 +164,70 @@
       <dt class="text-dim">Op. inafectas</dt>
       <dd class="text-right">{{ c.totalInafecto | currency: c.moneda : simbolo() }}</dd>
     }
+    @if (c.totalExportacion) {
+      <dt class="text-dim">Exportación</dt>
+      <dd class="text-right">{{ c.totalExportacion | currency: c.moneda : simbolo() }}</dd>
+    }
     <dt class="text-dim">IGV ({{ c.porcentajeIgv | number: '1.0-2' }}%)</dt>
     <dd class="text-right">{{ c.totalIgv | currency: c.moneda : simbolo() }}</dd>
+    @if (c.totalAnticipos) {
+      <dt class="text-dim">Precio de venta</dt>
+      <dd class="text-right">{{ c.totalPrecioVenta | currency: c.moneda : simbolo() }}</dd>
+      <dt class="text-dim">Anticipos</dt>
+      <dd class="text-right">−{{ c.totalAnticipos | currency: c.moneda : simbolo() }}</dd>
+    }
     <dt class="font-semibold">Total</dt>
     <dd class="text-right text-base font-semibold">
       {{ c.total | currency: c.moneda : simbolo() }}
     </dd>
+    @if (c.formaPago === 'Credito' && c.netoPendiente && c.netoPendiente < c.total) {
+      <dt class="text-dim">Neto pendiente</dt>
+      <dd class="text-right">{{ c.netoPendiente | currency: c.moneda : simbolo() }}</dd>
+    }
   </dl>
   <p class="m-0 text-right text-xs text-dim">Son: {{ c.montoEnLetras }}</p>
+
+  <!-- Operaciones de la factura: anticipo, exportación, detracción, percepción y retención -->
+  @if (operaciones().length > 0) {
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[0.84rem] text-muted">
+      @for (linea of operaciones(); track linea) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span>{{ linea }}</span>
+        </li>
+      }
+    </ul>
+  }
 
   @if (c.hash) {
     <p class="m-0 text-xs break-all text-dim">
       Código hash: <span class="font-mono">{{ c.hash }}</span>
     </p>
+  }
+
+  <!-- Por qué no se ofrece la baja o las notas, saldo para notas de crédito y plazo de la baja -->
+  @if (avisosAcciones().length > 0 || saldoParcial() !== null || plazoBaja()) {
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 text-[0.84rem] text-muted">
+      @for (aviso of avisosAcciones(); track aviso) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span>{{ aviso }}</span>
+        </li>
+      }
+      @if (saldoParcial(); as saldo) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
+            >Saldo para notas de crédito: {{ saldo | currency: c.moneda : simbolo() }}</span
+          >
+        </li>
+      }
+      @if (plazoBaja(); as plazo) {
+        <li class="flex items-start gap-1.5">
+          <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
+            >Puedes darlo de baja hasta el {{ plazo }}; después, se anula con una nota de
+            crédito.</span
+          >
+        </li>
+      }
+    </ul>
   }
 
   <!-- Acciones -->
@@ -144,13 +252,15 @@
         <app-icon name="ban" [size]="16" />Solicitar anulación
       </button>
     }
-    @if (c.estado === 'Aceptado' || c.estado === 'AceptadoConObservaciones') {
+    @if (puedeEmitirNotaCredito()) {
       <a
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/ventas/emitir"
         [queryParams]="{ origen: c.idPublico, tipo: '07' }"
         ><app-icon name="file-minus-2" [size]="16" />Nota de crédito</a
       >
+    }
+    @if (puedeEmitirNotaDebito()) {
       <a
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/ventas/emitir"
@@ -170,7 +280,11 @@
         [disabled]="creandoEnlace()"
         (click)="crearEnlaceCompartido()"
       >
-        <app-icon [name]="creandoEnlace() ? 'loader-circle' : 'send'" [size]="16" [class.ui-spin]="creandoEnlace()" />
+        <app-icon
+          [name]="creandoEnlace() ? 'loader-circle' : 'send'"
+          [size]="16"
+          [class.ui-spin]="creandoEnlace()"
+        />
         {{ creandoEnlace() ? 'Creando enlace…' : 'Compartir' }}
       </button>
     }
@@ -234,16 +348,28 @@
 <app-modal [(abierto)]="modalEnlaceAbierto" titulo="Compartir comprobante" ancho="sm">
   @if (enlaceCompartido(); as enlace) {
     <p class="m-0 text-sm text-muted">
-      Este enlace permite descargar el PDF hasta el {{ enlace.expiraEl | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
+      Este enlace permite descargar el PDF hasta el
+      {{ enlace.expiraEl | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
     </p>
     <label class="ui-label mt-4" for="enlace-compartido">Enlace temporal</label>
-    <input id="enlace-compartido" class="ui-input mt-1 w-full font-mono text-xs" [value]="enlace.urlDocumento" readonly />
+    <input
+      id="enlace-compartido"
+      class="ui-input mt-1 w-full font-mono text-xs"
+      [value]="enlace.urlDocumento"
+      readonly
+    />
   }
   <div pie class="flex flex-wrap justify-end gap-2">
-    <button type="button" class="ui-btn ui-btn-danger" (click)="revocarEnlace()"><app-icon name="ban" [size]="16" />Revocar</button>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="copiarEnlace()"><app-icon name="copy" [size]="16" />Copiar</button>
+    <button type="button" class="ui-btn ui-btn-danger" (click)="revocarEnlace()">
+      <app-icon name="ban" [size]="16" />Revocar
+    </button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="copiarEnlace()">
+      <app-icon name="copy" [size]="16" />Copiar
+    </button>
     @if (enlaceCompartido(); as enlace) {
-      <a class="ui-btn ui-btn-primary" [href]="enlace.urlWhatsApp" target="_blank" rel="noopener"><app-icon name="send" [size]="16" />WhatsApp</a>
+      <a class="ui-btn ui-btn-primary" [href]="enlace.urlWhatsApp" target="_blank" rel="noopener"
+        ><app-icon name="send" [size]="16" />WhatsApp</a
+      >
     }
   </div>
 </app-modal>

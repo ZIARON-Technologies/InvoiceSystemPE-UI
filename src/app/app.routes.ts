@@ -45,8 +45,8 @@ export const routes: Routes = [
     path: 'elegir-empresa/nueva',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
-        (m) => m.PrimeraEmpresaComponent,
+      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
+        (m) => m.AsistenteInicioComponent,
       ),
     data: { title: 'Registrar empresa', puedeCancelar: true },
   },
@@ -61,12 +61,12 @@ export const routes: Routes = [
     data: { title: 'Elige tu empresa' },
   },
   {
-    // Primera empresa obligatoria: no se muestra el panel hasta que la cuenta tenga una.
+    // Asistente de inicio: la empresa es obligatoria (no se muestra el panel hasta tenerla); series y certificado no.
     path: 'bienvenida/empresa',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/empresas/components/primera-empresa/primera-empresa.component').then(
-        (m) => m.PrimeraEmpresaComponent,
+      import('./features/empresas/components/asistente-inicio/asistente-inicio.component').then(
+        (m) => m.AsistenteInicioComponent,
       ),
     data: { title: 'Registra tu primera empresa' },
   },
@@ -125,7 +125,7 @@ export const routes: Routes = [
           },
           {
             path: 'certificado',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar)],
+            canActivate: [permisoGuard(PERMISOS.empresaCredenciales)],
             loadComponent: () =>
               import('./features/empresas/components/certificado/certificado.component').then(
                 (m) => m.CertificadoComponent,
@@ -141,10 +141,18 @@ export const routes: Routes = [
           },
           {
             path: 'api-keys',
-            canActivate: [permisoGuard(PERMISOS.empresaEditar), apiPublicaGuard],
+            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar), apiPublicaGuard],
             loadComponent: () =>
               import('./features/integraciones/components/api-keys/api-keys.component').then(
                 (m) => m.ApiKeysComponent,
+              ),
+          },
+          {
+            path: 'webhooks',
+            canActivate: [permisoGuard(PERMISOS.integracionesAdministrar)],
+            loadComponent: () =>
+              import('./features/integraciones/components/webhooks/webhooks.component').then(
+                (m) => m.WebhooksComponent,
               ),
           },
           {
@@ -161,6 +169,11 @@ export const routes: Routes = [
         path: 'seguridad',
         loadChildren: () =>
           import('./features/seguridad/seguridad.routes').then((m) => m.seguridadRoutes),
+      },
+      {
+        path: 'plataforma',
+        loadChildren: () =>
+          import('./features/plataforma/plataforma.routes').then((m) => m.plataformaRoutes),
       },
       {
         path: '**',

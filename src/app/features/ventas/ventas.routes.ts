@@ -3,16 +3,6 @@ import { Routes } from '@angular/router';
 import { permisoGuard } from '../../core/guards/auth.guard';
 import { PERMISOS } from '../../core/models/permisos';
 
-/** Pantalla aún no construida; `etapa` es la del plan en la que llega. */
-const pendiente = (etapa: string, permiso: string) => ({
-  canActivate: [permisoGuard(permiso)],
-  loadComponent: () =>
-    import('../../shared/components/page-placeholder/page-placeholder.component').then(
-      (m) => m.PagePlaceholderComponent,
-    ),
-  data: { etapa },
-});
-
 const lista = () =>
   import('./components/comprobantes/comprobantes.component').then((m) => m.ComprobantesComponent);
 
@@ -20,9 +10,25 @@ const lista = () =>
 export const ventasRoutes: Routes = [
   {
     path: 'emitir',
-    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir)],
+    canActivate: [permisoGuard(PERMISOS.comprobantesEmitir, PERMISOS.notasEmitir)],
     loadComponent: () =>
       import('./components/emitir/emitir.component').then((m) => m.EmitirComponent),
+  },
+  {
+    path: 'emitir-guia',
+    canActivate: [permisoGuard(PERMISOS.guiasEmitir)],
+    loadComponent: () =>
+      import('./components/guia-remision-nueva/guia-remision-nueva.component').then(
+        (m) => m.GuiaRemisionNuevaComponent,
+      ),
+  },
+  {
+    path: 'guias',
+    canActivate: [permisoGuard(PERMISOS.guiasVer)],
+    loadComponent: () =>
+      import('./components/guias-remision/guias-remision.component').then(
+        (m) => m.GuiasRemisionComponent,
+      ),
   },
   {
     path: 'comprobantes/facturas',

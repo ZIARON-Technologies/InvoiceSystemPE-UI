@@ -17,6 +17,7 @@ import { caminoHasta } from '../../core/utils/menu.utils';
 import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 
 /**
@@ -37,6 +38,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
     SidebarComponent,
     FooterComponent,
     BottomNavComponent,
+    IconComponent,
   ],
   templateUrl: './main-layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +46,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 export class MainLayoutComponent {
   protected readonly layout = inject(LayoutService);
   protected readonly page = inject(PageService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
@@ -65,8 +67,12 @@ export class MainLayoutComponent {
   /** Si la pantalla abierta exige un permiso que el perfil no tiene en la empresa nueva, vuelve al inicio. */
   private revisarPermiso(): void {
     const url = this.router.url.split(/[?#]/)[0];
+    // Los permisos de plataforma no dependen de la empresa: no se revisan al cambiarla.
     const sinPermiso = caminoHasta(MENU, url).some(
-      (opcion) => opcion.permiso && !this.auth.tienePermiso(opcion.permiso),
+      (opcion) =>
+        opcion.permiso &&
+        !opcion.permiso.startsWith('plataforma.') &&
+        !this.auth.tienePermiso(opcion.permiso),
     );
     if (sinPermiso) {
       this.toast.mostrar(
@@ -76,5 +82,4 @@ export class MainLayoutComponent {
       void this.router.navigateByUrl('/inicio');
     }
   }
-
 }

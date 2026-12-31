@@ -10,6 +10,8 @@ import { IconComponent } from '../icon/icon.component';
  * Estilos: styles.css, sección 4.2.
  */
 @Component({
+  // Se aplica como atributo para conservar el elemento anfitrión (<a> o <div>) y su semántica.
+  // eslint-disable-next-line @angular-eslint/component-selector
   selector: '[appBrand]',
   imports: [IconComponent],
   template: `

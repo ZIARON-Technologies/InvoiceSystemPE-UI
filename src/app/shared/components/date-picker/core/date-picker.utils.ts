@@ -281,7 +281,7 @@ export function parseText(kind: PickerKind, text: string, hour12 = false): Parse
     return { dates: [start, end], error: null };
   }
 
-  let date: Date | null = null;
+  let date: Date | null;
   if (kind === 'date') {
     date = parseDayText(text);
   } else if (kind === 'datetime') {
@@ -365,8 +365,8 @@ export function fromModelValue(kind: PickerKind, value: unknown): Date[] | null 
     return [];
   }
   if (kind === 'range') {
-    let start: unknown = null;
-    let end: unknown = null;
+    let start: unknown;
+    let end: unknown;
     if (Array.isArray(value)) {
       [start, end] = value;
     } else if (typeof value === 'object' && !(value instanceof Date)) {

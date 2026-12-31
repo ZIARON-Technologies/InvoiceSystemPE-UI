@@ -1,4 +1,4 @@
-import { PERMISOS } from '../models/permisos';
+import { PERMISOS, PERMISOS_PLATAFORMA } from '../models/permisos';
 import { MenuItem } from '../models/ui/menu.model';
 
 /**
@@ -24,6 +24,7 @@ export const MENU: MenuItem[] = [
         icon: 'file-plus-2',
         route: '/ventas/emitir',
         permiso: PERMISOS.comprobantesEmitir,
+        permisosAlternativos: [PERMISOS.notasEmitir],
       },
       {
         id: 'comprobantes',
@@ -53,6 +54,25 @@ export const MENU: MenuItem[] = [
             label: 'Notas de débito',
             route: '/ventas/comprobantes/notas-debito',
             permiso: PERMISOS.comprobantesVer,
+          },
+        ],
+      },
+      {
+        id: 'guias-remision',
+        label: 'Guías de remisión',
+        icon: 'truck',
+        children: [
+          {
+            id: 'guia-nueva',
+            label: 'Emitir guía',
+            route: '/ventas/emitir-guia',
+            permiso: PERMISOS.guiasEmitir,
+          },
+          {
+            id: 'guias',
+            label: 'Guías emitidas',
+            route: '/ventas/guias',
+            permiso: PERMISOS.guiasVer,
           },
         ],
       },
@@ -111,6 +131,7 @@ export const MENU: MenuItem[] = [
         icon: 'list-checks',
         route: '/configuracion/inicio-guiado',
         permiso: PERMISOS.empresaEditar,
+        ocultarConfigurada: true,
       },
       {
         id: 'empresa',
@@ -131,15 +152,27 @@ export const MENU: MenuItem[] = [
         label: 'Certificado digital',
         icon: 'shield-check',
         route: '/configuracion/certificado',
-        permiso: PERMISOS.empresaEditar,
+        permiso: PERMISOS.empresaCredenciales,
       },
       {
-        id: 'api-keys',
-        label: 'API keys',
-        icon: 'key-round',
-        route: '/configuracion/api-keys',
-        permiso: PERMISOS.empresaEditar,
-        requiereApi: true,
+        id: 'integraciones',
+        label: 'Integraciones',
+        icon: 'webhook',
+        children: [
+          {
+            id: 'api-keys',
+            label: 'API keys',
+            route: '/configuracion/api-keys',
+            permiso: PERMISOS.integracionesAdministrar,
+            requiereApi: true,
+          },
+          {
+            id: 'webhooks',
+            label: 'Webhooks',
+            route: '/configuracion/webhooks',
+            permiso: PERMISOS.integracionesAdministrar,
+          },
+        ],
       },
       {
         id: 'plan',
@@ -147,6 +180,7 @@ export const MENU: MenuItem[] = [
         icon: 'credit-card',
         route: '/configuracion/plan',
         permiso: PERMISOS.empresaEditar,
+        soloPropietario: true,
       },
     ],
   },
@@ -168,6 +202,62 @@ export const MENU: MenuItem[] = [
         icon: 'list-checks',
         route: '/seguridad/perfiles',
         permiso: PERMISOS.seguridadAdministrar,
+      },
+      {
+        id: 'actividad-empresa',
+        label: 'Actividad',
+        icon: 'history',
+        route: '/seguridad/actividad',
+        permiso: PERMISOS.auditoriaVer,
+      },
+    ],
+  },
+  {
+    id: 'plataforma',
+    label: 'Plataforma',
+    icon: 'shield-check',
+    children: [
+      {
+        id: 'plataforma-cuentas',
+        label: 'Cuentas',
+        icon: 'building-2',
+        route: '/plataforma/cuentas',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-pagos',
+        label: 'Pagos y vouchers',
+        icon: 'banknote',
+        route: '/plataforma/pagos',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-comercial',
+        label: 'Planes, cupones y bancos',
+        icon: 'settings',
+        route: '/plataforma/comercial',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-personalizados',
+        label: 'Planes a medida',
+        icon: 'package',
+        route: '/plataforma/planes-a-medida',
+        permiso: PERMISOS_PLATAFORMA.pagosConsultar,
+      },
+      {
+        id: 'plataforma-permisos',
+        label: 'Permisos de plataforma',
+        icon: 'key-round',
+        route: '/plataforma/permisos',
+        permiso: PERMISOS_PLATAFORMA.permisosAdministrar,
+      },
+      {
+        id: 'plataforma-auditoria',
+        label: 'Auditoría y eventos',
+        icon: 'history',
+        route: '/plataforma/auditoria',
+        permiso: PERMISOS_PLATAFORMA.auditoriaConsultar,
       },
     ],
   },

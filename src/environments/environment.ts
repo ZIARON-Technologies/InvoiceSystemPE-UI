@@ -7,4 +7,9 @@ export const environment = {
    */
   apiUrl: '/api/',
   appVersion: '0.1.0',
+  /**
+   * SDK web de Izipay (formulario de pago). Se carga solo al pagar y solo si la API informa Izipay habilitado.
+   * Producción: cambiar por la URL de producción que indique Izipay al pasar a real (y su dominio en la CSP).
+   */
+  izipaySdkUrl: 'https://sandbox-checkout.izipay.pe/payments/v1/js/index.js',
 };

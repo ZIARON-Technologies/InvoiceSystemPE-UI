@@ -90,6 +90,10 @@ const ICONOS = [
   'calendar-range',
   'zap',
   'circle-help',
+  // Etapa 8: guías de remisión, webhooks y empresa
+  'truck',
+  'webhook',
+  'power',
 ];
 
 const base = 'node_modules/lucide-static/icons';

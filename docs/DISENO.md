@@ -156,7 +156,15 @@ Inicio de sesión: correo, contraseña (con botón para verla), "Recordar mi cor
 "¿La olvidaste?", estado "Ingresando…" y errores en lenguaje claro. Tras entrar vuelve a la pantalla a la
 que se iba.
 
-Crear cuenta: nombres y apellidos (en dos columnas desde 640 px), correo, contraseña con sus reglas marcadas
+Crear cuenta (`.auth-card-ancha` + `.auth-form-ancho`): **sin scroll en laptops de 768 px de alto, aun con
+los mensajes de error** (pedido de Wilmer). El formulario usa el ancho de la mitad derecha (hasta 37rem) en una
+retícula de 6 columnas: nombres, apellido paterno y materno en una fila desde 768 px (nombres y luego los dos
+apellidos entre 640 y 767 px); correo en una fila; contraseña y repetirla lado a lado, con las reglas debajo.
+Entre 1024 y 1279 px el panel de marca se angosta para darle espacio. En pantallas bajas se reduce el aire
+vertical del contenido. Mensajes de error cortos (una línea) y sin textos de ayuda que no aporten. En celular
+el formulario va en una columna y puede desplazarse.
+
+Campos de crear cuenta: nombres y apellidos, correo, contraseña con sus reglas marcadas
 en verde mientras se escribe (`.ui-reglas`: 8 caracteres, una letra, un número; las mismas que valida la
 API), repetir contraseña y aceptar los términos. Si el correo ya tiene cuenta, ofrece iniciar sesión o
 recuperar la contraseña. Al crearla, confirma el resultado y ofrece un botón para iniciar sesión; no crea una
@@ -236,6 +244,7 @@ cierran. Los días fuera del rango permitido salen tachados. Pie con "Hoy" y "Li
 | Ancho | Comportamiento |
 |---|---|
 | < 360 px | La empresa del header oculta el recuadro de iniciales; "Elige tu empresa" oculta la bajada de la marca |
+| < 640 px (celular compacto) | Las acciones de formularios ocupan el ancho disponible; los rangos de fecha divididos se apilan y muestran «Desde» / «Hasta»; las acciones secundarias de una tabla pueden conservar solo su icono |
 | < 768 px (celular) | Barra inferior; header con ☰, empresa activa y avatar (tema dentro del menú del usuario); tablas pasan a lista; indicadores en 2 columnas |
 | < 992 px (tablet) | Una columna; el sidebar es un panel con fondo oscurecido |
 | < 1024 px | El botón del header dice solo "Emitir"; sin panel de marca en el inicio de sesión |
@@ -262,8 +271,11 @@ Revisado sin scroll horizontal en 320, 390, 800, 820, 1024, 1280, 1440 y 1920 px
 | `.ui-select` | Lista desplegable nativa con el aspecto de `.ui-input` |
 | `.ui-field-help` | Ayuda bajo un campo |
 | `.ui-toolbar`, `.ui-search` | Barra sobre una tabla: buscador a la izquierda, acciones a la derecha |
+| `.ui-acciones`, `.ui-acciones--card` | Grupo reutilizable de acciones de formulario; en móvil sus botones ocupan todo el ancho y, dentro de una tarjeta, conserva un separador superior |
+| `.ui-btn-icono-movil` | Acción compacta: muestra solo el icono bajo 640 px y el texto desde 640 px |
 | `.ui-icon-btn` (`.is-danger`), `.ui-btn-danger` | Acciones de una fila; botón de acción destructiva |
 | `.ui-tag` (`.is-primary`) | Etiqueta neutra: tipo de documento, perfil, "Tú" |
+| `.ui-chip` | Botón compacto de atajo (ítems frecuentes en Emitir); mínimo 1.9 rem de alto para el dedo |
 | `.ui-empty` | Estado vacío o de carga dentro de una tarjeta |
 | `.ui-pager` | Paginación bajo una tabla |
 | `.ui-list` | La tabla en celular: una fila por elemento |
@@ -320,3 +332,41 @@ restablecido" y, si se le apagó la verificación en dos pasos, un aviso cian.
 Registrar empresa: al consultar el RUC, si SUNAT no responde o no lo encuentra, aviso rojo arriba de los campos
 ("…Puedes completar los datos a mano."); si lo reporta con baja o no habido, aviso ámbar que explica que así no
 podrá emitir.
+
+## 13. Guías de remisión
+
+Emitir guía usa el mismo lenguaje que Emitir comprobante (`.ui-compact`, dos columnas desde `lg`): a la izquierda,
+el selector segmentado Remitente / Transportista (con una línea que explica quién emite cada una), serie y número de
+referencia, inicio del traslado, motivo y el selector segmentado Público / Privado; debajo, Destinatario y Recorrido.
+A la derecha, solo la tarjeta que corresponde a la modalidad (Transportista, o Vehículo y conductor), los bienes en
+filas con su unidad y cantidad, y el peso bruto con una nota de que no se calcula de las cantidades. Si no hay serie
+del tipo, un aviso ámbar lleva a "Series y numeración". El resultado reutiliza el patrón de Emitir: icono, título
+("¡Guía emitida!" o "Guía registrada, falta enviarla") y el detalle con las descargas.
+
+El estado de una guía sin enviar se muestra en ámbar ("Sin enviar"); el resto sigue el semáforo de los comprobantes.
+
+## 14. Webhooks y zona de cierre de la empresa
+
+Webhooks: lista con la URL en monoespaciada, estado (Activo / Pausado), eventos y último aviso; acciones con iconos
+(historial, editar, secreto nuevo, eliminar). El secreto aparece una sola vez en `.ui-secret` con "Copiar" y "Ya lo
+guardé". El historial es una tabla con el estado de cada entrega y la respuesta HTTP.
+
+"Dejar de usar esta empresa" va al final de "Datos de la empresa": dos filas (Salir, botón ghost; Desactivar, botón
+rojo) con su explicación, ambas confirmadas en rojo y con reautenticación.
+
+## 15. Contratación y área de plataforma
+
+En "Plan y suscripción", las tarjetas de los planes de pago son seleccionables (clic, Enter o espacio; `role="radio"`):
+la elegida se marca con borde y fondo de acento y un check, y aparece una barra fija con el plan, el precio y
+"Continuar". El plan activo lleva "Tu plan" y no se elige. "Ver planes"/"Cambiar de plan" en la cabecera baja a la
+lista. La ventana abre con el plan y el ciclo elegidos y calcula el importe sola (también al cambiar plan, ciclo o
+modalidad); el cupón se aplica con su botón. Luego "Crear orden" (confirmada). Las órdenes se listan debajo con su estado en lenguaje claro;
+el estado viene siempre de la API ("Constancia en revisión" no es "Plan activado"). Medios no habilitados se muestran
+como "próximamente", nunca como un botón que falla.
+
+"Plataforma" es un grupo del menú separado de los permisos de empresa: se ve solo con permisos de plataforma vigentes y
+no se cierra al cambiar de empresa. Pagos: dos tarjetas con tabla (intentos y constancias); cada acción abre una ventana
+con motivo obligatorio y luego la confirmación (cerrar y rechazar, en rojo). Auditoría: pestañas Auditoría / Eventos
+técnicos, filtros en una fila desde `lg` y paginación Anterior/Siguiente sin total. Cuentas: cuatro indicadores
+arriba, tabla con buscador y detalle en ventana (períodos y pagos). "Planes, cupones y bancos": pestañas con una tabla
+cada una y el alta o edición en ventana. Planes a medida: una tarjeta por solicitud con su propuesta vigente.

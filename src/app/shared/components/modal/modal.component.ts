@@ -50,7 +50,7 @@ import { IconComponent } from '../icon/icon.component';
         </button>
       </div>
       <div class="ui-modal-body ui-scroll"><ng-content /></div>
-      <div class="ui-modal-foot"><ng-content select="[pie]" /></div>
+      <div class="ui-modal-foot ui-acciones"><ng-content select="[pie]" /></div>
     </dialog>
   `,
   host: { class: 'contents' },

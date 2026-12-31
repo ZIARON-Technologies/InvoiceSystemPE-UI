@@ -15,7 +15,8 @@ const SESION: Sesion = {
   usuario: {
     idPublico: 'u1',
     nombres: 'Wilmer',
-    apellidos: 'Gómez',
+    apellidoPaterno: 'Gómez',
+    apellidoMaterno: 'Prado',
     correo: 'wilmer@ejemplo.pe',
     correoConfirmado: false,
     debeCambiarClave: false,
@@ -41,7 +42,11 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El menú consulta una vez los permisos de plataforma del usuario (aquí, ninguno).
+    http.match(API.plataforma.misPermisos).forEach((solicitud) => solicitud.flush([]));
+    http.verify();
+  });
 
   async function navegar(url: string): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(App);
@@ -82,6 +87,7 @@ describe('App', () => {
       }),
     );
     http.match(API.panel.multiempresa).forEach((solicitud) => solicitud.flush([]));
+    http.match(API.plataforma.misPermisos).forEach((solicitud) => solicitud.flush([]));
   }
 
   async function conSesion(sesion: Sesion = SESION): Promise<void> {
@@ -129,7 +135,7 @@ describe('App', () => {
     const html = await navegar('/inicio');
 
     expect(html.querySelector('.app-elegir-usuario')?.textContent).toContain('Wilmer Gómez');
-    expect(html.textContent).toContain('Registra la empresa que vas a gestionar');
+    expect(html.textContent).toContain('Registra tu empresa');
   });
 
   it('con sesión, el inicio de sesión redirige al panel', async () => {

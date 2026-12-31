@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { ReautenticacionService } from './core/services/auth/reautenticacion.service';
@@ -19,6 +19,7 @@ import { ReautenticacionComponent } from './shared/components/reautenticacion/re
       <app-reautenticacion />
     }
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   // Se crean al arrancar: aplican el tema guardado y el título de la pestaña.

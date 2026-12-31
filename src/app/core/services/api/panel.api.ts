@@ -21,16 +21,48 @@ export class PanelApi {
   }
 
   /** Consulta las ventas de la empresa activa dentro de un rango. */
-  obtenerVentas(desde: string, hasta: string): Observable<ReporteVentas> {
-    return this.http.get<ReporteVentas>(API.panel.ventas, { params: { desde, hasta } });
+  obtenerVentas(
+    desde: string,
+    hasta: string,
+    filtros: FiltrosReporte = {},
+  ): Observable<ReporteVentas> {
+    return this.http.get<ReporteVentas>(API.panel.ventas, {
+      params: { desde, hasta, ...sinVacios(filtros) },
+    });
   }
 
   /** Descarga la exportación de ventas del rango solicitado. */
-  exportarVentas(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+  exportarVentas(
+    desde: string,
+    hasta: string,
+    filtros: FiltrosReporte = {},
+  ): Observable<HttpResponse<Blob>> {
     return this.http.get(API.panel.exportarVentas, {
+      params: { desde, hasta, ...sinVacios(filtros) },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  /** Exportación mensual de ventas para revisar o cargar en SIRE (CSV). `desde`/`hasta`: primer y último día del mes. */
+  exportarSire(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.panel.exportarSire, {
       params: { desde, hasta },
       responseType: 'blob',
       observe: 'response',
     });
   }
+}
+
+/** Filtros opcionales del reporte de ventas (vacío: todos). */
+export interface FiltrosReporte {
+  tipoDocumento?: string;
+  estado?: string;
+}
+
+function sinVacios(filtros: FiltrosReporte): Record<string, string> {
+  return Object.fromEntries(Object.entries(filtros).filter(([, valor]) => !!valor)) as Record<
+    string,
+    string
+  >;
 }

@@ -21,7 +21,7 @@
   </button>
 </header>
 
-<main class="app-elegir-main" (keydown)="onKeydown($event)">
+<main class="app-elegir-main">
   <div class="app-elegir-intro">
     <h1 class="app-elegir-title">¿Con qué empresa vas a trabajar?</h1>
     <p class="app-elegir-subtitle">
@@ -40,6 +40,7 @@
       />
       <input
         #campo
+        (keydown)="onKeydown($event)"
         type="text"
         inputmode="search"
         aria-label="Buscar empresa por RUC o razón social"
@@ -114,6 +115,8 @@
           [attr.aria-disabled]="entrando()"
           [attr.tabindex]="elegida ? 0 : -1"
           (click)="seleccionada.set(i)"
+          (keydown)="onKeydown($event)"
+          (keydown.space)="$event.preventDefault(); seleccionada.set(i)"
           (dblclick)="entrarDirecto(i)"
         >
           <span class="app-elegir-check" aria-hidden="true">

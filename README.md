@@ -4,7 +4,7 @@ Frontend en Angular del sistema de **facturación electrónica SUNAT (Perú)**: 
 emitir facturas, boletas y notas, consultar su estado en SUNAT y administrar clientes, productos, series y
 usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 
-> Plan del producto y cronograma: `ziaron-foundation/13-billing/PLAN-FACTURACION.md`.
+> Plan del producto y cronograma: `ziaron-foundation/03-products/invoice-system/PLAN-FACTURACION.md`.
 
 ## Estado
 
@@ -31,7 +31,9 @@ usuarios. Consume la API del repo `InvoiceSystemPE-API`.
 | Confirmación de correo y recuperación | Hecho en local: por enlace o por código de 6 dígitos (`/auth/confirm-email`, también desde el inicio de sesión si la cuenta debe confirmar su correo y desde el centro de seguridad). La entrega real llega con el proveedor de correo (Etapa 7) |
 | MFA y centro de seguridad opcional | Hecho en local: activar con QR (Microsoft/Google Authenticator), códigos de recuperación (copiar/descargar), segundo paso al iniciar sesión (`/auth/two-factor`, con código al celular de respaldo si está verificado), regenerar y desactivar; verificar el celular; "Actividad reciente" en Mi perfil. Pendiente: validación con la API y autenticadores reales, y el proveedor de mensajes al celular |
 | Etapa 6 (cierre funcional) | Hecho en local: "Confirma que eres tú" antes de acciones críticas (ventana global que repite la acción), restablecer acceso (contraseña temporal nueva) y quitar acceso conservando el historial, enviar comprobante por correo y avisos al consultar el RUC (error o baja/no habido) |
+| Etapa 8 (cerrada en lo funcional) | Guías de remisión, webhooks, descarga ZIP, SIRE, administración de empresa y operaciones tributarias de factura. Las pruebas integrales y SUNAT se difieren a la etapa final. |
 | Etapa 7 (cierre funcional) | Hecho en local: enlace temporal para compartir comprobantes por WhatsApp, vista pública y PDF sin sesión, landing de producto y orientación inicial. Proveedor real de correo, SMS, Azure y publicación siguen diferidos. |
+| Contratación y plataforma (`feature/etapa-8`) | Hecho en código: elegir plan, cotizar (ciclo, cupón, cambio inmediato o al finalizar), órdenes con estado real, aplicar sin cobro y pago por transferencia con constancia; plan a medida (solicitar, aceptar propuesta y crear orden); área "Plataforma" con cuentas (indicadores, períodos y pagos), pagos (conciliar, cerrar intento, constancias, devoluciones y disputas), planes, cupones, cuentas de destino, bancos, planes a medida y auditoría global/eventos técnicos. Tarjeta, Izipay y 3DS pendientes de validar con el proveedor |
 
 ## Requisitos
 
@@ -45,6 +47,7 @@ npm install
 ng serve          # http://localhost:4200
 ng build          # producción, en dist/
 ng test           # pruebas (Vitest)
+ng lint           # ESLint: reglas de Angular y accesibilidad de plantillas
 ```
 
 **Para iniciar sesión hace falta la API corriendo** (`InvoiceSystemPE-API`, perfil `https`, en
@@ -91,10 +94,11 @@ src/app/
     ventas/                 → emitir, lista de facturas y boletas, detalle del comprobante
     <modulo>/<modulo>.routes.ts
     <modulo>/components/<pantalla>/
-  shared/components/        → icon, brand, toasts, modal, confirm, ubigeo-select, page-placeholder
+  shared/components/        → icon, brand, modal, date-picker, reautenticacion, ubigeo-select
 src/environments/           → URL de la API (/api/) y versión
 proxy.conf.json             → en desarrollo, /api → https://localhost:7176
 docs/DISENO.md              → paleta, tokens, layout, responsive y clases de estilo
+docs/SEGURIDAD.md           → CSP y cabeceras para publicar, y reglas de seguridad del frontend
 tools/generar-iconos.mjs    → genera el set de iconos usados
 ```
 
@@ -129,10 +133,16 @@ se abre el panel principal.
 
 Detalle de colores, medidas y clases: `docs/DISENO.md`.
 
-## Flujo de ramas
+## Reglas de desarrollo, ramas y versiones
 
-`feature/*` → PR → `develop` → PR → `main`. `main` no recibe cambios hasta que el frontend esté estable para
-probar lo implementado. El CI (`.github/workflows/ci.yml`) compila y prueba cada PR.
+Este repositorio sigue los estándares de ZIARON, comunes a todos los productos:
+
+- [Reglas de desarrollo](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/README.md) (generales y Angular) y [peer review](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/PEER-REVIEW.md): todo PR se revisa
+  contra ellas antes de integrarse. Las reglas propias de este producto están en
+  [`docs/REGLAS-DESARROLLO.md`](docs/REGLAS-DESARROLLO.md).
+- [Flujo de Git](https://github.com/ZIARON-Technologies/ziaron-foundation/blob/main/07-engineering/FLUJO-GIT.md): `feature/*` → PR → `develop` → PR de versión → `main`. `main` no recibe cambios
+  hasta que el frontend esté estable para probar lo implementado. El CI (`.github/workflows/ci.yml`) compila y prueba
+  cada PR.
 
 ---
 

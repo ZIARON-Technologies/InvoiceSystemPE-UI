@@ -5,23 +5,30 @@ export interface Empresa {
   idPublico: string;
   ruc: string;
   razonSocial: string;
-  /** Nombre del perfil del usuario en la empresa (Administrador, Emisor, Solo lectura u otro). */
+  /** Nombre del perfil del usuario en la empresa (Administrador, Vendedor, Supervisor, Contador, Solo lectura u otro). */
   perfil: string;
 }
 
 /** Empresa activa de la sesión: además, los permisos que le da su perfil. */
 export interface EmpresaSesion extends Empresa {
   permisos: string[];
+  /** Es el propietario de la cuenta: el único que ve y paga el plan. */
+  esPropietario?: boolean;
+  /** La configuración inicial está completa (serie activa, certificado y usuario SOL). */
+  configuracionCompleta?: boolean;
 }
 
 export interface Usuario {
   idPublico: string;
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   correoConfirmado: boolean;
   /** Entró con una contraseña temporal: debe cambiarla antes de seguir. */
   debeCambiarClave: boolean;
+  /** Su contraseña ya cumplió el plazo configurado: se le recomienda cambiarla, sin obligarlo. */
+  recomendarCambioClave?: boolean;
 }
 
 export interface Credenciales {
@@ -31,7 +38,8 @@ export interface Credenciales {
 
 export interface DatosRegistro {
   nombres: string;
-  apellidos: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
   correo: string;
   clave: string;
 }
@@ -85,6 +93,12 @@ export interface ProblemaApi {
   errors?: Record<string, string[]>;
   /** Código para casos que el frontend trata aparte (`sesion-reemplazada`, `empresa-cambiada`). */
   codigo?: string;
+  /** Identificador del texto en el catálogo del backend, si está disponible. */
+  codigoMensaje?: string | null;
+  /** Identificadores de mensajes de validación por campo. */
+  codigosMensajeCampo?: Record<string, string[]>;
+  /** Identificador de seguimiento para soporte, cuando el servidor lo proporciona. */
+  traceId?: string;
   /** Con `reautenticacion-requerida`: además de la contraseña se pide el código de la aplicación. */
   requiereCodigo?: boolean;
 }

@@ -23,23 +23,41 @@ export function filtrarMenu(items: MenuItem[], termino: string): MenuItem[] {
   });
 }
 
+/** Datos de la empresa activa que deciden opciones del menú además de los permisos. */
+export interface ContextoMenu {
+  /** El plan vigente permite integrar por API pública. */
+  permiteApi?: boolean;
+  /** Es el propietario de la cuenta. */
+  esPropietario?: boolean;
+  /** La configuración inicial ya está completa. */
+  configuracionCompleta?: boolean;
+}
+
 /**
- * Deja solo las opciones permitidas (sin `permiso` o con un permiso que el usuario tiene) y quita los
- * grupos que se quedan vacíos.
+ * Deja solo las opciones permitidas (sin `permiso` o con un permiso que el usuario tiene, o uno de sus
+ * alternativos), las del propietario solo para él y oculta la configuración inicial ya completa; quita los grupos
+ * que se quedan vacíos.
  */
 export function menuPermitido(
   items: MenuItem[],
   tiene: (permiso: string) => boolean,
-  permiteApi = true,
+  contexto: ContextoMenu = { permiteApi: true, esPropietario: true },
 ): MenuItem[] {
   return items.flatMap((item) => {
-    if ((item.permiso && !tiene(item.permiso)) || (item.requiereApi && !permiteApi)) {
+    const permitido =
+      !item.permiso || tiene(item.permiso) || (item.permisosAlternativos ?? []).some(tiene);
+    if (
+      !permitido ||
+      (item.requiereApi && !contexto.permiteApi) ||
+      (item.soloPropietario && !contexto.esPropietario) ||
+      (item.ocultarConfigurada && contexto.configuracionCompleta)
+    ) {
       return [];
     }
     if (!item.children) {
       return [item];
     }
-    const hijos = menuPermitido(item.children, tiene, permiteApi);
+    const hijos = menuPermitido(item.children, tiene, contexto);
     return hijos.length > 0 ? [{ ...item, children: hijos }] : [];
   });
 }

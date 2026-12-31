@@ -14,7 +14,7 @@
     <app-icon name="zap" [size]="16" />
   </button>
   @if (menuAbierto()) {
-    <div class="ui-picker-menu" role="menu" (keydown)="moverEnMenu($event)">
+    <div class="ui-picker-menu" role="menu" tabindex="-1" (keydown)="moverEnMenu($event)">
       @for (item of presetItems(); track item.label) {
         <button
           type="button"
@@ -52,53 +52,63 @@
     [addonTemplate]="hasPresets() ? presetsTpl : null"
   />
 } @else {
-  <div class="app-range-split">
-    <app-date-picker
-      #startPicker
-      [inputId]="inputId() + '-start'"
-      ariaLabel="Fecha inicial"
-      [value]="start()"
-      (valueChange)="onStartChange($event)"
-      (blurred)="markTouched()"
-      [placeholder]="startPlaceholder()"
-      [size]="size()"
-      [minDate]="minDate()"
-      [maxDate]="startMax()"
-      [disabledDates]="disabledDates()"
-      [disabledWeekdays]="disabledWeekdays()"
-      [disableFn]="disableFn()"
-      [clearable]="clearable()"
-      [allowInput]="allowInput()"
-      [showToday]="showToday()"
-      [showErrors]="showErrors()"
-      [disabled]="isDisabled()"
-      [invalid]="invalid() || !!rangeMessage()"
-      [errorMessages]="errorMessages()"
-    />
+  <div class="app-range-split" [class.app-range-split-con-etiquetas]="mobileLabels()">
+    <div class="app-range-campo">
+      @if (mobileLabels()) {
+        <span class="app-range-etiqueta">Desde</span>
+      }
+      <app-date-picker
+        #startPicker
+        [inputId]="inputId() + '-start'"
+        ariaLabel="Fecha inicial"
+        [value]="start()"
+        (valueChange)="onStartChange($event)"
+        (blurred)="markTouched()"
+        [placeholder]="startPlaceholder()"
+        [size]="size()"
+        [minDate]="minDate()"
+        [maxDate]="startMax()"
+        [disabledDates]="disabledDates()"
+        [disabledWeekdays]="disabledWeekdays()"
+        [disableFn]="disableFn()"
+        [clearable]="clearable()"
+        [allowInput]="allowInput()"
+        [showToday]="showToday()"
+        [showErrors]="showErrors()"
+        [disabled]="isDisabled()"
+        [invalid]="invalid() || !!rangeMessage()"
+        [errorMessages]="errorMessages()"
+      />
+    </div>
     <span class="app-range-separator">{{ separatorText() }}</span>
-    <app-date-picker
-      #endPicker
-      [inputId]="inputId() + '-end'"
-      ariaLabel="Fecha final"
-      [value]="end()"
-      (valueChange)="onEndChange($event)"
-      (blurred)="markTouched()"
-      [placeholder]="endPlaceholder()"
-      [size]="size()"
-      [minDate]="endMin()"
-      [maxDate]="maxDate()"
-      [disabledDates]="disabledDates()"
-      [disabledWeekdays]="disabledWeekdays()"
-      [disableFn]="disableFn()"
-      [clearable]="clearable()"
-      [allowInput]="allowInput()"
-      [showToday]="showToday()"
-      [showErrors]="showErrors()"
-      [disabled]="isDisabled()"
-      [invalid]="invalid() || !!rangeMessage()"
-      [errorMessages]="errorMessages()"
-      [addonTemplate]="hasPresets() ? presetsTpl : null"
-    />
+    <div class="app-range-campo">
+      @if (mobileLabels()) {
+        <span class="app-range-etiqueta">Hasta</span>
+      }
+      <app-date-picker
+        #endPicker
+        [inputId]="inputId() + '-end'"
+        ariaLabel="Fecha final"
+        [value]="end()"
+        (valueChange)="onEndChange($event)"
+        (blurred)="markTouched()"
+        [placeholder]="endPlaceholder()"
+        [size]="size()"
+        [minDate]="endMin()"
+        [maxDate]="maxDate()"
+        [disabledDates]="disabledDates()"
+        [disabledWeekdays]="disabledWeekdays()"
+        [disableFn]="disableFn()"
+        [clearable]="clearable()"
+        [allowInput]="allowInput()"
+        [showToday]="showToday()"
+        [showErrors]="showErrors()"
+        [disabled]="isDisabled()"
+        [invalid]="invalid() || !!rangeMessage()"
+        [errorMessages]="errorMessages()"
+        [addonTemplate]="hasPresets() ? presetsTpl : null"
+      />
+    </div>
   </div>
 }
 @if (rangeMessage(); as msg) {

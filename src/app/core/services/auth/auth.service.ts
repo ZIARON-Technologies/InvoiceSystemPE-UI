@@ -7,10 +7,12 @@ import {
   DatosRegistro,
   DesafioSegundoFactor,
   Sesion,
+  Usuario,
   esDesafio,
 } from '../../models/sesion.model';
 import { CanalVerificacion } from '../../models/seguridad-cuenta.model';
 import { CODIGOS_ERROR, codigoDeError } from '../../utils/errores-api';
+import { ApiResponse } from '../../interceptors/respuesta-api.interceptor';
 import { ToastService } from '../ui/toast.service';
 import { AuthApi } from './auth.api';
 
@@ -84,6 +86,20 @@ export class AuthService {
   });
   private urlPendiente: string | null = null;
 
+  /**
+   * Quien acaba de crear su cuenta o intentó entrar sin haber confirmado su correo: sus credenciales quedan SOLO en
+   * memoria (nunca en storage, URL ni historial) para entrar en cuanto confirme el código, sin volver a escribirlas.
+   * Se borran al usarlas, a los 15 minutos o al salir de la pantalla de confirmación.
+   */
+  private readonly porConfirmar = signal<{
+    credenciales: Credenciales;
+    desdeRegistro: boolean;
+    vence: number;
+  } | null>(null);
+
+  /** Se está confirmando el correo de una cuenta recién creada (el panel muestra los pasos para empezar). */
+  readonly confirmandoRegistro = computed(() => this.porConfirmar()?.desdeRegistro ?? false);
+
   readonly autenticado = computed(() => this.sesion() !== null);
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
   /** Empresa con la que se está trabajando; null si el usuario aún no tiene ninguna. */
@@ -92,6 +108,10 @@ export class AuthService {
   readonly permisos = computed(() => new Set(this.sesion()?.empresa?.permisos ?? []));
   /** Entró con una contraseña temporal: solo puede cambiarla. */
   readonly debeCambiarClave = computed(() => this.sesion()?.usuario.debeCambiarClave ?? false);
+  /** Su contraseña ya cumplió el plazo: se muestra un recordatorio para cambiarla (no obliga). */
+  readonly recomendarCambioClave = computed(
+    () => this.sesion()?.usuario.recomendarCambioClave ?? false,
+  );
   /** Empresas a las que tiene acceso el usuario. */
   readonly totalEmpresas = computed(() => this.sesion()?.totalEmpresas ?? 0);
   /** Tiene empresas pero aún no eligió con cuál trabajar: se le muestra "Elige tu empresa". */
@@ -127,8 +147,17 @@ export class AuthService {
     return this.debeElegirEmpresa() ? RUTA_ELEGIR_EMPRESA : this.tomarDestino();
   }
 
+  /** Oculta el recordatorio de cambiar la contraseña ("Recordar luego" o tras cambiarla); vuelve al iniciar sesión. */
+  ocultarRecordatorioClave(): void {
+    this.sesion.update((s) =>
+      s ? { ...s, usuario: { ...s.usuario, recomendarCambioClave: false } } : s,
+    );
+  }
+
   /** Actualiza los datos del usuario en la sesión (tras editar "Mi perfil"). */
-  actualizarUsuario(cambios: { nombres: string; apellidos: string }): void {
+  actualizarUsuario(
+    cambios: Pick<Usuario, 'nombres' | 'apellidoPaterno' | 'apellidoMaterno'>,
+  ): void {
     this.sesion.update((s) => (s ? { ...s, usuario: { ...s.usuario, ...cambios } } : s));
   }
 
@@ -137,7 +166,7 @@ export class AuthService {
     return this.sesion()?.accessToken ?? null;
   }
 
-  registrar(datos: DatosRegistro): Observable<void> {
+  registrar(datos: DatosRegistro): Observable<ApiResponse<null>> {
     // Crear una cuenta no equivale a iniciar sesión: la persona decide cuándo entrar con sus credenciales.
     return this.api.registrar(datos);
   }
@@ -269,6 +298,31 @@ export class AuthService {
     this.sesion.set(null);
     this.motivoSalida = motivo;
     void this.router.navigate([RUTAS_AUTH.login]);
+  }
+
+  /** Guarda en memoria las credenciales de una cuenta que debe confirmar su correo antes de entrar. */
+  recordarParaConfirmar(credenciales: Credenciales, desdeRegistro: boolean): void {
+    this.porConfirmar.set({ credenciales, desdeRegistro, vence: Date.now() + 15 * 60_000 });
+  }
+
+  /** Borra las credenciales que esperaban la confirmación del correo. */
+  olvidarParaConfirmar(): void {
+    this.porConfirmar.set(null);
+  }
+
+  /**
+   * Tras confirmar el correo, entra con las credenciales guardadas (si son de ese correo y siguen vigentes) y las
+   * borra. Sin credenciales devuelve null: la persona inicia sesión por su cuenta.
+   */
+  entrarTrasConfirmar(correo: string): Observable<'sesion' | 'segundoFactor'> | null {
+    const pendiente = this.porConfirmar();
+    this.porConfirmar.set(null);
+    const mismoCorreo =
+      pendiente?.credenciales.correo.trim().toLowerCase() === correo.trim().toLowerCase();
+    if (!pendiente || !mismoCorreo || pendiente.vence < Date.now()) {
+      return null;
+    }
+    return this.iniciarSesion(pendiente.credenciales);
   }
 
   /** Pantalla a la que se quería ir sin sesión; se abre después de iniciar sesión. */

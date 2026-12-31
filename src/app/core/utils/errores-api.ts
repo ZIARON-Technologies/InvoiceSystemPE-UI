@@ -14,7 +14,13 @@ export function mensajeDeError(
     return 'No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.';
   }
   const problema = error.error as ProblemaApi | null;
-  return problema?.title && error.status < 500 ? problema.title : porDefecto;
+  if (error.status >= 500) {
+    const seguimiento = problema?.traceId;
+    return typeof seguimiento === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(seguimiento)
+      ? `${porDefecto} Código de seguimiento: ${seguimiento}`
+      : porDefecto;
+  }
+  return problema?.title || porDefecto;
 }
 
 /** Códigos de error de la API que el frontend trata aparte. */
@@ -39,6 +45,13 @@ export function codigoDeError(error: unknown): string | null {
   return (error.error as ProblemaApi | null)?.codigo ?? null;
 }
 
+/** Identificador del mensaje en el catálogo del backend, si la respuesta lo incluye. */
+export function codigoDeMensaje(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse)) {
+    return null;
+  }
+  return (error.error as ProblemaApi | null)?.codigoMensaje ?? null;
+}
 /** Errores por campo de un 400 de la API (ValidationProblemDetails), con el primer mensaje de cada uno. */
 export function erroresPorCampo(error: unknown): Record<string, string> {
   if (!(error instanceof HttpErrorResponse) || error.status !== 400) {
@@ -48,6 +61,14 @@ export function erroresPorCampo(error: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(errores)
       .filter(([, mensajes]) => mensajes.length > 0)
-      .map(([campo, mensajes]) => [campo.charAt(0).toLowerCase() + campo.slice(1), mensajes[0]]),
+      .map(([campo, mensajes]) => [
+        campo
+          .replace(/^\$\.?/, '')
+          .replace(
+            /(^|\.)([A-Z])/g,
+            (_, separador: string, letra: string) => separador + letra.toLowerCase(),
+          ),
+        mensajes[0],
+      ]),
   );
 }

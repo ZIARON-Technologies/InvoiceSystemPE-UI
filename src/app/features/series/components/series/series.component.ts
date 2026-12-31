@@ -30,6 +30,15 @@ export class SeriesComponent {
   protected readonly abierto = signal(false);
   protected readonly guardando = signal(false);
   protected readonly enviado = signal(false);
+  /** Ejemplo de código según el tipo: la primera letra la fija SUNAT (F, B, T o V). */
+  protected readonly ejemploSerie: Record<string, string> = {
+    '01': 'F001',
+    '03': 'B001',
+    '07': 'F001',
+    '08': 'F001',
+    '09': 'T001',
+    '31': 'V001',
+  };
   protected readonly form = this.fb.nonNullable.group({
     tipoDocumento: ['', Validators.required],
     codigo: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{4}$/)]],

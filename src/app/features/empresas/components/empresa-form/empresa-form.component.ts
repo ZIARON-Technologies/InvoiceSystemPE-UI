@@ -1,5 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -14,6 +24,7 @@ import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/util
 import { rucValido } from '../../../../core/utils/ruc';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
+import { EmpresaAccionesComponent } from '../empresa-acciones/empresa-acciones.component';
 
 type Campo = keyof DatosEmpresa;
 
@@ -43,13 +54,21 @@ function avisoEstadoRuc(
 }
 
 /**
- * Registrar una empresa (/empresas/nueva) o editar la empresa activa (/configuracion/empresa).
- * Al registrarla, la sesión pasa a esa empresa. El certificado digital y el usuario SOL se configuran
- * aparte (Etapa 2).
+ * Registrar una empresa o editar la empresa activa (/configuracion/empresa). Al registrarla, la sesión pasa a esa
+ * empresa. En el asistente de inicio (`asistente`) se empieza por el RUC: con él se traen de SUNAT la razón social y
+ * el domicilio, y recién entonces se muestran los demás campos (o al elegir "Completar a mano"); el contacto queda
+ * plegado como opcional y, al registrarla, se avisa con `registrada` para pasar al siguiente paso.
  */
 @Component({
   selector: 'app-empresa-form',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, UbigeoSelectComponent],
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    IconComponent,
+    UbigeoSelectComponent,
+    EmpresaAccionesComponent,
+  ],
   templateUrl: './empresa-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,10 +82,10 @@ export class EmpresaFormComponent implements OnInit {
 
   /** De la ruta (`data.modo`). */
   readonly modo = input<'registrar' | 'editar'>('registrar');
-  /** Se muestra dentro del wizard de la primera empresa, fuera del panel principal. */
-  readonly onboarding = input(false);
-  /** Permite salir solo cuando la cuenta ya tiene otra empresa activa. */
-  readonly puedeCancelar = input(false);
+  /** Dentro del asistente de inicio: empieza por el RUC y avisa con `registrada` en vez de navegar. */
+  readonly asistente = input(false);
+  /** Empresa recién registrada en el asistente (la sesión ya trabaja con ella). */
+  readonly registrada = output<EmpresaDetalle>();
 
   protected readonly cargando = signal(false);
   protected readonly guardando = signal(false);
@@ -77,10 +96,16 @@ export class EmpresaFormComponent implements OnInit {
   private rucConsultado = '';
   protected readonly enviado = signal(false);
   protected readonly empresa = signal<EmpresaDetalle | null>(null);
-  /** Empresa creada durante el wizard; evita un segundo envío y habilita la continuación explícita. */
-  protected readonly empresaRegistrada = signal<EmpresaDetalle | null>(null);
+  /** En el asistente, los campos después del RUC se muestran tras consultarlo o al pedir completarlos a mano. */
+  private readonly datosAMano = signal(false);
+  protected readonly mostrarDatos = computed(() => !this.asistente() || this.datosAMano());
   protected readonly ubigeoInicial = signal<Ubigeo | null>(null);
   protected readonly errorGeneral = signal<string | null>(null);
+  /** Logo: el actual (o el elegido, para la vista previa) y lo que falta guardar al confirmar el formulario. */
+  protected readonly logoVista = signal<string | null>(null);
+  protected readonly errorLogo = signal<string | null>(null);
+  private logoNuevo: string | null = null;
+  private quitarLogo = false;
 
   protected readonly form = this.fb.nonNullable.group({
     ruc: [
@@ -94,12 +119,22 @@ export class EmpresaFormComponent implements OnInit {
     ubigeo: ['', Validators.required],
     correo: ['', [Validators.email, Validators.maxLength(254)]],
     telefono: ['', Validators.pattern(/^\+?[0-9 ()-]{6,20}$/)],
+    cuentaDetracciones: ['', Validators.pattern(/^\d[\d-]{4,29}$/)],
   });
 
   ngOnInit(): void {
     if (this.modo() === 'editar') {
       this.form.controls.ruc.disable();
       this.cargando.set(true);
+      this.api.obtenerLogo().subscribe({
+        next: (logo) =>
+          this.logoVista.set(
+            logo.contenidoBase64
+              ? `data:${logo.tipoContenido};base64,${logo.contenidoBase64}`
+              : null,
+          ),
+        error: () => undefined,
+      });
       this.api.obtenerActual().subscribe({
         next: (empresa) => this.cargar(empresa),
         error: (error: unknown) => {
@@ -158,9 +193,11 @@ export class EmpresaFormComponent implements OnInit {
         }
         this.avisoRuc.set(avisoEstadoRuc(datos.estado, datos.condicion));
         this.consultandoRuc.set(false);
+        this.completarAMano(false);
       },
       error: (error: unknown) => {
         this.consultandoRuc.set(false);
+        this.completarAMano(false);
         this.avisoRuc.set({
           tipo: 'err',
           texto:
@@ -172,9 +209,20 @@ export class EmpresaFormComponent implements OnInit {
     });
   }
 
+  /** Muestra los demás campos del asistente; con `enfocar`, lleva el cursor a la razón social. */
+  protected completarAMano(enfocar = true): void {
+    this.datosAMano.set(true);
+    if (enfocar) {
+      setTimeout(() => document.getElementById('razonSocial')?.focus());
+    }
+  }
+
   protected async guardar(): Promise<void> {
     this.enviado.set(true);
     this.errorGeneral.set(null);
+    if (this.form.invalid) {
+      this.datosAMano.set(true);
+    }
     if (this.form.invalid || this.guardando()) {
       document.querySelector<HTMLElement>('.ui-input.is-invalid, .ui-input.ng-invalid')?.focus();
       return;
@@ -189,6 +237,7 @@ export class EmpresaFormComponent implements OnInit {
       ubigeo: v.ubigeo,
       correo: textoONull(v.correo),
       telefono: textoONull(v.telefono),
+      cuentaDetracciones: textoONull(v.cuentaDetracciones),
     };
 
     const registrar = this.modo() === 'registrar';
@@ -215,18 +264,19 @@ export class EmpresaFormComponent implements OnInit {
         const empresa = await firstValueFrom(this.api.registrar(datos));
         // La sesión pasa a la empresa nueva (el token lleva su perfil Administrador).
         await firstValueFrom(this.auth.cambiarEmpresa(empresa.idPublico));
+        await this.guardarLogo();
         this.toast.mostrar(
           `Listo: ${empresa.razonSocial} quedó registrada y ya trabajas con ella`,
           'ok',
         );
-        if (this.onboarding()) {
-          this.empresaRegistrada.set(empresa);
-          this.form.disable();
+        if (this.asistente()) {
+          this.registrada.emit(empresa);
         } else {
           void this.router.navigateByUrl('/configuracion/inicio-guiado');
         }
       } else {
         const empresa = await firstValueFrom(this.api.actualizarActual(datos));
+        await this.guardarLogo();
         // Renueva la sesión para que el header muestre el nombre actualizado.
         await firstValueFrom(this.auth.renovar());
         this.cargar(empresa);
@@ -241,16 +291,46 @@ export class EmpresaFormComponent implements OnInit {
     }
   }
 
-  /** Avanza a la guía opcional solo después de que la empresa quedó creada. */
-  protected continuarConfiguracion(): void {
-    if (this.empresaRegistrada()) {
-      void this.router.navigateByUrl('/configuracion/inicio-guiado');
+  /** PNG o JPG de hasta 500 KB; se guarda junto con los demás datos al confirmar. */
+  protected elegirLogo(event: Event): void {
+    const entrada = event.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    entrada.value = '';
+    this.errorLogo.set(null);
+    if (!archivo) {
+      return;
     }
+    if (!['image/png', 'image/jpeg'].includes(archivo.type) || archivo.size > 500 * 1024) {
+      this.errorLogo.set('Elige una imagen PNG o JPG de hasta 500 KB.');
+      return;
+    }
+    const lector = new FileReader();
+    lector.onload = () => {
+      const url = String(lector.result);
+      this.logoVista.set(url);
+      this.logoNuevo = url.substring(url.indexOf(',') + 1);
+      this.quitarLogo = false;
+      this.form.markAsDirty();
+    };
+    lector.readAsDataURL(archivo);
   }
 
-  /** Vuelve al selector de empresas sin modificar datos. */
-  protected cancelarRegistro(): void {
-    void this.router.navigateByUrl('/elegir-empresa');
+  protected quitarLogoElegido(): void {
+    this.logoVista.set(null);
+    this.logoNuevo = null;
+    this.quitarLogo = true;
+    this.form.markAsDirty();
+  }
+
+  /** Aplica el cambio de logo pendiente (la sesión ya trabaja con la empresa). */
+  private async guardarLogo(): Promise<void> {
+    if (this.logoNuevo) {
+      await firstValueFrom(this.api.guardarLogo(this.logoNuevo));
+    } else if (this.quitarLogo) {
+      await firstValueFrom(this.api.quitarLogo());
+    }
+    this.logoNuevo = null;
+    this.quitarLogo = false;
   }
 
   private cargar(empresa: EmpresaDetalle): void {
@@ -270,6 +350,7 @@ export class EmpresaFormComponent implements OnInit {
       ubigeo: empresa.ubigeo,
       correo: empresa.correo ?? '',
       telefono: empresa.telefono ?? '',
+      cuentaDetracciones: empresa.cuentaDetracciones ?? '',
     });
     this.enviado.set(false);
     this.cargando.set(false);
@@ -297,4 +378,7 @@ const MENSAJES: Record<Campo, Record<string, string>> = {
     maxlength: 'Máximo 254 caracteres.',
   },
   telefono: { pattern: 'Escribe solo números (puede empezar con +).' },
+  cuentaDetracciones: {
+    pattern: 'Escribe la cuenta del Banco de la Nación: solo números y guiones.',
+  },
 };

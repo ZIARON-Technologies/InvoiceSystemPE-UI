@@ -123,13 +123,15 @@
       </button>
     </form>
   }
-  <div class="ui-alert is-info">
-    <app-icon name="info" [size]="17" />
-    <span>
-      Versión en construcción: el envío de correos todavía no está activo. Si olvidaste tu
-      contraseña, pide ayuda al administrador del sistema.
-    </span>
-  </div>
+  @if (!correoActivo()) {
+    <div class="ui-alert is-info">
+      <app-icon name="info" [size]="17" />
+      <span>
+        El envío de correos todavía no está activo. Si olvidaste tu contraseña, pide ayuda al
+        administrador del sistema.
+      </span>
+    </div>
+  }
   <button type="button" class="ui-link self-start text-left" (click)="otraVez()">
     ¿No llegó? Revisa el correo o pide otro
   </button>

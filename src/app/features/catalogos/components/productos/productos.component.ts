@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -15,7 +15,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 /** Catálogo reutilizable de productos y servicios de la empresa activa. */
 @Component({
   selector: 'app-productos',
-  imports: [DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './productos.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,6 +28,19 @@ export class ProductosComponent {
   protected readonly puedeEditar = computed(() => this.auth.tienePermiso(PERMISOS.productosEditar));
   protected readonly productos = signal<Producto[]>([]);
   protected readonly buscar = signal('');
+  /** Filtros: afectación del IGV y estado (todos, activos o desactivados). */
+  protected readonly afectacion = signal('');
+  protected readonly estado = signal<'' | 'activos' | 'desactivados'>('');
+  protected readonly visibles = computed(() =>
+    this.productos().filter(
+      (p) => !this.estado() || (this.estado() === 'activos' ? p.activo : !p.activo),
+    ),
+  );
+  protected readonly afectaciones: Record<string, string> = {
+    '1': 'Gravado',
+    '2': 'Exonerado',
+    '3': 'Inafecto',
+  };
   protected readonly abierto = signal(false);
   protected readonly editando = signal<Producto | null>(null);
   protected readonly guardando = signal(false);
@@ -48,7 +61,13 @@ export class ProductosComponent {
   }
   protected recargar(): void {
     this.api
-      .buscar({ buscar: this.buscar(), incluirInactivos: true, pagina: 1, tamano: 100 })
+      .buscar({
+        buscar: this.buscar(),
+        incluirInactivos: true,
+        pagina: 1,
+        tamano: 100,
+        tipoAfectacionIgv: this.afectacion(),
+      })
       .subscribe({
         next: (p) => {
           this.productos.set(p.items);
@@ -60,6 +79,15 @@ export class ProductosComponent {
   protected filtrar(event: Event): void {
     this.buscar.set((event.target as HTMLInputElement).value);
     this.recargar();
+  }
+
+  protected filtrarAfectacion(event: Event): void {
+    this.afectacion.set((event.target as HTMLSelectElement).value);
+    this.recargar();
+  }
+
+  protected filtrarEstado(event: Event): void {
+    this.estado.set((event.target as HTMLSelectElement).value as '' | 'activos' | 'desactivados');
   }
   protected abrir(producto: Producto | null): void {
     this.editando.set(producto);

@@ -38,7 +38,14 @@
           ><app-icon [name]="e.correoConfirmado ? 'circle-check' : 'mail'" [size]="18"
         /></span>
         <div class="min-w-0 flex-1">
-          <strong class="block">Correo confirmado</strong>
+          <strong class="block">
+            Correo electrónico
+            <span
+              class="ui-status ml-1 align-middle"
+              [class]="e.correoConfirmado ? 'is-ok' : 'is-warn'"
+              >{{ e.correoConfirmado ? 'Confirmado' : 'Sin confirmar' }}</span
+            >
+          </strong>
           <span class="text-sm text-muted">
             @if (e.correoConfirmado) {
               Tu correo está verificado: por ahí te llegará la ayuda para recuperar tu cuenta.
@@ -150,45 +157,48 @@
         </li>
       }
 
-      <!-- Celular: respaldo futuro (código por SMS, llamada o WhatsApp) -->
-      <li class="flex flex-col gap-3 p-[1.15rem] sm:flex-row sm:items-center">
-        <span
-          class="grid size-9 shrink-0 place-items-center rounded-full"
-          [class]="e.telefonoVerificado ? 'bg-ok-bg text-ok' : 'bg-surface-2 text-muted'"
-          ><app-icon name="phone" [size]="18"
-        /></span>
-        <div class="min-w-0 flex-1">
-          <strong class="block">
-            Celular verificado
-            @if (e.canalesTelefono.length === 0) {
-              <span class="ui-status is-info ml-1 align-middle">Próximamente</span>
-            }
-          </strong>
-          <span class="text-sm text-muted">
-            @if (e.telefonoVerificado) {
-              Tu celular {{ e.telefonoEnmascarado }} está verificado: si no tienes tu aplicación, te
-              podemos enviar un código ahí al iniciar sesión.
-            } @else if (e.telefonoRegistrado && e.canalesTelefono.length > 0) {
-              Verifica tu celular {{ e.telefonoEnmascarado }} para usarlo como respaldo. Nunca
-              reemplaza a tu aplicación de autenticación.
-            } @else if (e.telefonoRegistrado) {
-              Registraste un celular; podrás verificarlo con un código por mensaje o llamada.
-            } @else {
-              Agrega tu celular en tus datos para usarlo como respaldo (código por mensaje o
-              llamada). Nunca reemplazará a tu aplicación de autenticación.
-            }
-          </span>
-        </div>
-        @if (e.telefonoRegistrado && !e.telefonoVerificado && e.canalesTelefono.length > 0) {
-          <button
-            type="button"
-            class="ui-btn ui-btn-ghost ui-btn-sm"
-            (click)="verificando.set('celular')"
-          >
-            <app-icon name="phone" [size]="16" />Verificar
-          </button>
-        }
-      </li>
+      <!-- Celular de respaldo (código por SMS o llamada): solo se muestra cuando hay un proveedor de mensajes
+           configurado; mientras tanto no aparece ni aquí ni en la configuración guiada. -->
+      @if (e.canalesTelefono.length > 0) {
+        <li class="flex flex-col gap-3 p-[1.15rem] sm:flex-row sm:items-center">
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-full"
+            [class]="e.telefonoVerificado ? 'bg-ok-bg text-ok' : 'bg-surface-2 text-muted'"
+            ><app-icon name="phone" [size]="18"
+          /></span>
+          <div class="min-w-0 flex-1">
+            <strong class="block">
+              Celular de respaldo
+              @if (e.telefonoVerificado) {
+                <span class="ui-status is-ok ml-1 align-middle">Verificado</span>
+              } @else if (e.telefonoRegistrado) {
+                <span class="ui-status is-warn ml-1 align-middle">Sin verificar</span>
+              }
+            </strong>
+            <span class="text-sm text-muted">
+              @if (e.telefonoVerificado) {
+                Tu celular {{ e.telefonoEnmascarado }} está verificado: si no tienes tu aplicación,
+                te podemos enviar un código ahí al iniciar sesión.
+              } @else if (e.telefonoRegistrado) {
+                Verifica tu celular {{ e.telefonoEnmascarado }} para usarlo como respaldo. Nunca
+                reemplaza a tu aplicación de autenticación.
+              } @else {
+                Agrega tu celular en tus datos para usarlo como respaldo (código por mensaje o
+                llamada). Nunca reemplazará a tu aplicación de autenticación.
+              }
+            </span>
+          </div>
+          @if (e.telefonoRegistrado && !e.telefonoVerificado) {
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              (click)="verificando.set('celular')"
+            >
+              <app-icon name="phone" [size]="16" />Verificar
+            </button>
+          }
+        </li>
+      }
     </ul>
   }
 </section>

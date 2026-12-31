@@ -17,8 +17,8 @@ const CLAVE_CORREO = 'isp-correo';
 /**
  * Inicio de sesión (/auth/login). Errores en lenguaje claro: credenciales, bloqueo por intentos (423),
  * demasiadas peticiones (429) o sin conexión con el servidor. Si la cuenta tiene verificación en dos pasos, la
- * contraseña correcta lleva a /auth/two-factor (todavía sin sesión). Si la cuenta debe confirmar su correo, ofrece
- * hacerlo con un código.
+ * contraseña correcta lleva a /auth/two-factor (todavía sin sesión). Si la cuenta debe confirmar su correo, lleva a
+ * confirmarlo con un código (se envía uno nuevo) y, al confirmarlo, entra sin volver a escribir la contraseña.
  */
 @Component({
   selector: 'app-login',
@@ -40,8 +40,6 @@ export class LoginComponent {
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** La cuenta existe y la contraseña era correcta, pero falta confirmar el correo. */
-  protected readonly sinConfirmar = signal(false);
   private readonly correoRecordado = leerPreferencia(CLAVE_CORREO) ?? '';
 
   protected readonly form = this.fb.nonNullable.group({
@@ -59,7 +57,6 @@ export class LoginComponent {
   protected ingresar(): void {
     this.enviado.set(true);
     this.error.set(null);
-    this.sinConfirmar.set(false);
     if (this.form.invalid || this.enviando()) {
       return;
     }
@@ -78,17 +75,23 @@ export class LoginComponent {
       },
       error: (error: unknown) => {
         this.enviando.set(false);
-        this.sinConfirmar.set(codigoDeError(error) === CODIGOS_ERROR.correoSinConfirmar);
+        if (codigoDeError(error) === CODIGOS_ERROR.correoSinConfirmar) {
+          this.confirmarCorreo({ correo: correo.trim(), clave });
+          return;
+        }
         this.error.set(mensajeDeError(error));
       },
     });
   }
 
-  /** Lleva a confirmar el correo con un código, con el correo ya escrito (por el estado, nunca en la URL). */
-  protected confirmarConCodigo(): void {
+  /**
+   * La contraseña era correcta pero falta confirmar el correo: lleva a confirmarlo con un código nuevo (el correo va
+   * en el estado de la navegación, nunca en la URL; la contraseña, solo en memoria en `AuthService`).
+   */
+  private confirmarCorreo(credenciales: { correo: string; clave: string }): void {
+    this.auth.recordarParaConfirmar(credenciales, false);
     void this.router.navigateByUrl(RUTAS_AUTH.confirmarCorreo, {
-      state: { correo: this.form.controls.correo.value.trim() },
+      state: { correo: credenciales.correo, pedirCodigo: true },
     });
   }
-
 }

@@ -1,0 +1,29 @@
+{
+  "name": "InvoiceSystem · Facturación electrónica",
+  "short_name": "InvoiceSystem",
+  "description": "Facturación electrónica SUNAT: facturas, boletas y notas para varias empresas.",
+  "lang": "es-PE",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/inicio",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f8fb",
+  "theme_color": "#0e7490",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "icono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Emitir comprobante", "short_name": "Emitir", "url": "/ventas/emitir" },
+    { "name": "Boletas emitidas", "short_name": "Boletas", "url": "/ventas/comprobantes/boletas" }
+  ]
+}

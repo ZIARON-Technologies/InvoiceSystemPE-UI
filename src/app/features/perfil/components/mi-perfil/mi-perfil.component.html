@@ -22,7 +22,7 @@
         (ngSubmit)="guardarDatos()"
       >
         <div class="grid gap-4 sm:grid-cols-2">
-          <div class="ui-field">
+          <div class="ui-field sm:col-span-2">
             <label class="ui-label" for="nombres">Nombres</label>
             <input
               id="nombres"
@@ -36,15 +36,28 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="apellidos">Apellidos</label>
+            <label class="ui-label" for="apellido-paterno">Apellido paterno</label>
             <input
-              id="apellidos"
+              id="apellido-paterno"
               class="ui-input"
-              formControlName="apellidos"
+              formControlName="apellidoPaterno"
               autocomplete="family-name"
-              [class.is-invalid]="error('apellidos')"
+              [class.is-invalid]="error('apellidoPaterno')"
             />
-            @if (error('apellidos'); as e) {
+            @if (error('apellidoPaterno'); as e) {
+              <p class="ui-field-error">{{ e }}</p>
+            }
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="apellido-materno">Apellido materno</label>
+            <input
+              id="apellido-materno"
+              class="ui-input"
+              formControlName="apellidoMaterno"
+              autocomplete="off"
+              [class.is-invalid]="error('apellidoMaterno')"
+            />
+            @if (error('apellidoMaterno'); as e) {
               <p class="ui-field-error">{{ e }}</p>
             }
           </div>

@@ -17,7 +17,7 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { mensajeDeError } from '../../../../core/utils/errores-api';
 import { aplicarErroresApi, errorCampo, textoONull } from '../../../../core/utils/formularios';
 import { REGLAS_CLAVE, claveValida } from '../../../../core/utils/reglas-clave';
-import { iniciales } from '../../../../core/utils/texto';
+import { iniciales, nombreCompleto } from '../../../../core/utils/texto';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ActividadCuentaComponent } from '../actividad-cuenta/actividad-cuenta.component';
 import { SeguridadCuentaComponent } from '../seguridad-cuenta/seguridad-cuenta.component';
@@ -29,7 +29,7 @@ function reglasClave(control: AbstractControl<string>): ValidationErrors | null 
 }
 
 /**
- * Mi perfil: nombres, apellidos y teléfono, y cambio de contraseña. El correo es el usuario de inicio
+ * Mi perfil: nombres, apellido paterno y materno, y teléfono, y cambio de contraseña. El correo es el usuario de inicio
  * de sesión y no se cambia aquí. No se piden DNI ni dirección: en los comprobantes van los datos de
  * la empresa y del cliente, no los de quien los emite. Debajo, el centro de seguridad de la cuenta
  * (correo confirmado, verificación en dos pasos, códigos de recuperación y celular).
@@ -61,7 +61,8 @@ export class MiPerfilComponent {
   protected readonly enviadoDatos = signal(false);
   protected readonly datos = this.fb.nonNullable.group({
     nombres: ['', [Validators.required, Validators.maxLength(80)]],
-    apellidos: ['', [Validators.required, Validators.maxLength(80)]],
+    apellidoPaterno: ['', [Validators.required, Validators.maxLength(80)]],
+    apellidoMaterno: ['', [Validators.required, Validators.maxLength(80)]],
     telefono: ['', Validators.pattern(TELEFONO)],
   });
 
@@ -83,7 +84,7 @@ export class MiPerfilComponent {
 
   protected readonly iniciales = computed(() => {
     const p = this.perfil();
-    return p ? iniciales(`${p.nombres} ${p.apellidos}`) : '';
+    return p ? iniciales(nombreCompleto(p)) : '';
   });
 
   constructor() {
@@ -92,7 +93,8 @@ export class MiPerfilComponent {
         this.perfil.set(perfil);
         this.datos.reset({
           nombres: perfil.nombres,
-          apellidos: perfil.apellidos,
+          apellidoPaterno: perfil.apellidoPaterno,
+          apellidoMaterno: perfil.apellidoMaterno,
           telefono: perfil.telefono ?? '',
         });
         this.cargando.set(false);
@@ -104,9 +106,16 @@ export class MiPerfilComponent {
     });
   }
 
-  protected error(campo: 'nombres' | 'apellidos' | 'telefono'): string | null {
+  protected error(
+    campo: 'nombres' | 'apellidoPaterno' | 'apellidoMaterno' | 'telefono',
+  ): string | null {
     return errorCampo(this.datos.controls[campo], this.enviadoDatos(), {
-      required: campo === 'nombres' ? 'Escribe tus nombres.' : 'Escribe tus apellidos.',
+      required:
+        campo === 'nombres'
+          ? 'Escribe tus nombres.'
+          : campo === 'apellidoPaterno'
+            ? 'Escribe tu apellido paterno.'
+            : 'Escribe tu apellido materno.',
       maxlength: 'Máximo 80 caracteres.',
       pattern: 'Escribe solo números (puede empezar con +). Ejemplo: 987 654 321',
     });
@@ -141,7 +150,7 @@ export class MiPerfilComponent {
     if (this.datos.invalid || this.guardando()) {
       return;
     }
-    const { nombres, apellidos, telefono } = this.datos.getRawValue();
+    const { nombres, apellidoPaterno, apellidoMaterno, telefono } = this.datos.getRawValue();
     const confirmado = await this.confirm.preguntar({
       titulo: '¿Guardar tus datos?',
       mensaje: 'Se actualizarán tu nombre y tu teléfono.',
@@ -154,13 +163,18 @@ export class MiPerfilComponent {
     this.api
       .actualizar({
         nombres: nombres.trim(),
-        apellidos: apellidos.trim(),
+        apellidoPaterno: apellidoPaterno.trim(),
+        apellidoMaterno: apellidoMaterno.trim(),
         telefono: textoONull(telefono),
       })
       .subscribe({
         next: (perfil) => {
           this.perfil.set(perfil);
-          this.auth.actualizarUsuario({ nombres: perfil.nombres, apellidos: perfil.apellidos });
+          this.auth.actualizarUsuario({
+            nombres: perfil.nombres,
+            apellidoPaterno: perfil.apellidoPaterno,
+            apellidoMaterno: perfil.apellidoMaterno,
+          });
           this.datos.markAsPristine();
           this.guardando.set(false);
           this.toast.mostrar('Guardamos tus datos.', 'ok');
@@ -194,6 +208,7 @@ export class MiPerfilComponent {
         this.cambiando.set(false);
         this.enviadoClave.set(false);
         this.clave.reset();
+        this.auth.ocultarRecordatorioClave();
         this.toast.mostrar(
           'Cambiaste tu contraseña. Cerramos tu sesión en los demás equipos.',
           'ok',

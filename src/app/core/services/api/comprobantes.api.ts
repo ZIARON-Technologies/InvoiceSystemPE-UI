@@ -5,13 +5,16 @@ import { Observable, map } from 'rxjs';
 import { API } from '../../config/api.config';
 import { Pagina } from '../../models/cliente.model';
 import {
+  AnticipoDisponible,
   ComprobanteDetalle,
   ComprobanteCompartidoPublico,
   ComprobanteResumen,
   DatosEmision,
   EnlaceCompartidoComprobante,
   FiltroComprobantes,
+  ItemFrecuente,
   SolicitudAnulacion,
+  UltimaVentaCliente,
 } from '../../models/comprobante.model';
 
 /** Facturas y boletas de la empresa activa: emitir, listar, ver, reenviar y descargar. */
@@ -24,12 +27,43 @@ export class ComprobantesApi {
     return this.http.post<ComprobanteDetalle>(API.comprobantes, datos);
   }
 
+  /** Facturas de anticipo aceptadas del cliente, en la moneda indicada, que todavía no se descontaron. */
+  anticiposDisponibles(
+    clienteNumeroDocumento: string,
+    moneda: string,
+  ): Observable<AnticipoDisponible[]> {
+    return this.http.get<AnticipoDisponible[]>(`${API.comprobantes}/anticipos`, {
+      params: { clienteNumeroDocumento, moneda },
+    });
+  }
+
+  /** Última factura o boleta emitida al cliente (null si nunca se le vendió). */
+  ultimaVenta(clienteNumeroDocumento: string): Observable<UltimaVentaCliente | null> {
+    return this.http.get<UltimaVentaCliente | null>(`${API.comprobantes}/ultima-venta`, {
+      params: { clienteNumeroDocumento },
+    });
+  }
+
+  /** Lo que más se vendió en los últimos 90 días en la moneda indicada, con su último precio. */
+  itemsFrecuentes(moneda: string): Observable<ItemFrecuente[]> {
+    return this.http.get<ItemFrecuente[]>(`${API.comprobantes}/items-frecuentes`, {
+      params: { moneda },
+    });
+  }
+
   buscar(filtro: FiltroComprobantes): Observable<Pagina<ComprobanteResumen>> {
     const params: Record<string, string | number> = {
       pagina: filtro.pagina,
       tamano: filtro.tamano,
     };
-    for (const clave of ['tipoDocumento', 'estado', 'desde', 'hasta', 'buscar'] as const) {
+    for (const clave of [
+      'tipoDocumento',
+      'estado',
+      'desde',
+      'hasta',
+      'buscar',
+      'situacion',
+    ] as const) {
       const valor = filtro[clave].trim();
       if (valor) {
         params[clave] = valor;
@@ -62,7 +96,9 @@ export class ComprobantesApi {
 
   /** Revoca el enlace temporal para que deje de dar acceso al comprobante. */
   revocarEnlaceCompartido(idPublico: string, enlaceId: number): Observable<void> {
-    return this.http.delete<void>(`${API.comprobantes}/${idPublico}/enlaces-compartidos/${enlaceId}`);
+    return this.http.delete<void>(
+      `${API.comprobantes}/${idPublico}/enlaces-compartidos/${enlaceId}`,
+    );
   }
 
   /** Consulta pública: no necesita sesión ni transmite datos del usuario. */
@@ -97,6 +133,15 @@ export class ComprobantesApi {
   descargarPdf(idPublico: string, formato: 'A4' | 'Ticket'): Observable<HttpResponse<Blob>> {
     return this.http.get(`${API.comprobantes}/${idPublico}/pdf`, {
       params: { formato },
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  /** ZIP con los XML, CDR y PDF disponibles de un período (hasta 12 meses). */
+  descargaMasiva(desde: string, hasta: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(API.descargasMasivas, {
+      params: { desde, hasta },
       responseType: 'blob',
       observe: 'response',
     });

@@ -13,6 +13,9 @@ export class CapacidadesPlanService {
   private empresaConsultada: string | null = null;
   private solicitudActual = 0;
 
+  /** Plan y consumo de la empresa activa (null mientras carga o si no se pudo consultar). */
+  readonly plan = this.estado.asReadonly();
+
   /** Indica si la empresa activa tiene contratado el acceso a la API pública. */
   readonly permiteApi = computed(
     () =>

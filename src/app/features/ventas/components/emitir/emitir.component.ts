@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -17,9 +17,10 @@ import {
   FormArray,
   FormBuilder,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
 import {
@@ -29,25 +30,39 @@ import {
 } from '../../../../core/models/cliente.model';
 import {
   AFECTACIONES_IGV,
+  AnticipoDisponible,
   ComprobanteDetalle,
   DIAS_ATRASO_MAXIMO,
   DatosEmision,
   FormaPago,
+  ItemFrecuente,
+  MINIMO_RETENCION_SOLES,
   MONEDAS,
+  OPERACION_DETRACCION,
+  OPERACION_PERCEPCION,
+  OPERACION_VENTA_INTERNA,
+  REGIMENES_PERCEPCION,
+  TASA_RETENCION,
+  TIPOS_OPERACION_FACTURA,
   TipoComprobante,
+  UltimaVentaCliente,
+  esExportacion,
   mensajeResultado,
 } from '../../../../core/models/comprobante.model';
-import { PERMISOS } from '../../../../core/models/permisos';
+import { MOTIVOS_NC_ANULACION, PERMISOS } from '../../../../core/models/permisos';
 import { Producto } from '../../../../core/models/producto.model';
 import { Serie, numeroCompleto } from '../../../../core/models/serie.model';
 import { ClientesApi } from '../../../../core/services/api/clientes.api';
 import { ComprobantesApi } from '../../../../core/services/api/comprobantes.api';
 import { CatalogosApi, ItemCatalogoSunat } from '../../../../core/services/api/catalogos.api';
+import { CertificadoApi } from '../../../../core/services/api/certificado.api';
+import { EmpresasApi } from '../../../../core/services/api/empresas.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { ProductosApi } from '../../../../core/services/api/productos.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
+import { nuevaClaveIdempotencia } from '../../../../core/utils/claves';
 import { erroresPorCampo, mensajeDeError } from '../../../../core/utils/errores-api';
 import { fechaCorta, hoyPeru, sumarDias } from '../../../../core/utils/fechas';
 import { errorCampo, textoONull } from '../../../../core/utils/formularios';
@@ -56,6 +71,41 @@ import { rucValido } from '../../../../core/utils/ruc';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ComprobanteDetalleComponent } from '../comprobante-detalle/comprobante-detalle.component';
+
+/** Afectaciones onerosas (se cobran): solo ellas admiten descuento; las gratuitas no. */
+const AFECTACIONES_CON_DESCUENTO = ['10', '20', '30', '40'];
+
+/** Importe de una fila del formulario: cantidad × precio menos el descuento (vista previa; la API calcula el final). */
+function importeItem(item?: { cantidad?: string; precio?: string; descuento?: string }): number {
+  const bruto = (leerNumero(item?.cantidad) ?? 0) * (leerNumero(item?.precio) ?? 0);
+  return Math.max(0, bruto - (leerNumero(item?.descuento) ?? 0));
+}
+
+/**
+ * Validador de la fila: el descuento (importe con IGV) es un número, menor que cantidad × precio, y no va en
+ * operaciones gratuitas. Vacío o cero = sin descuento. La API aplica la misma regla.
+ */
+function descuentoItem(grupo: AbstractControl): ValidationErrors | null {
+  const v = grupo.value as {
+    cantidad?: string;
+    precio?: string;
+    descuento?: string;
+    afectacion?: string;
+  };
+  const descuento = leerNumero(v.descuento);
+  if (descuento === null) {
+    return { descuento: 'Escribe un número.' };
+  }
+  if (descuento === 0) {
+    return null;
+  }
+  if (!AFECTACIONES_CON_DESCUENTO.includes(v.afectacion ?? '')) {
+    return { descuento: 'Las operaciones gratuitas no llevan descuento.' };
+  }
+  const importe =
+    Math.round((leerNumero(v.cantidad) ?? 0) * (leerNumero(v.precio) ?? 0) * 100) / 100;
+  return descuento < importe ? null : { descuento: 'Debe ser menor que el importe del ítem.' };
+}
 
 /** Tasa del IGV para la vista previa del total. El total definitivo lo calcula la API. */
 const TASA_IGV = 0.18;
@@ -67,6 +117,19 @@ const DOCUMENTOS_BOLETA = [
   { codigo: '4', nombre: 'Carné de extranjería' },
   { codigo: '7', nombre: 'Pasaporte' },
 ];
+
+/** Documentos del cliente del exterior en una factura de exportación (no RUC ni DNI). */
+const DOCUMENTOS_EXPORTACION = [
+  { codigo: '7', nombre: 'Pasaporte' },
+  { codigo: '4', nombre: 'Carné de extranjería' },
+  { codigo: '0', nombre: 'Doc. del exterior' },
+];
+
+/** Afectación de los ítems en una exportación. */
+const AFECTACION_EXPORTACION = [{ codigo: '40', nombre: 'Exportación' }] as const;
+
+/** Cuenta de detracciones: números y guiones (la misma regla que la API). */
+const CUENTA_DETRACCIONES = /^\d[\d-]{4,29}$/;
 
 /** Formato del documento del cliente (las mismas reglas que la API). `null` si es correcto. */
 export function errorDocumento(tipo: string, numero: string): string | null {
@@ -119,6 +182,7 @@ type EstadoConsulta =
     ReactiveFormsModule,
     RouterLink,
     CurrencyPipe,
+    DecimalPipe,
     DatePickerComponent,
     IconComponent,
     ComprobanteDetalleComponent,
@@ -132,13 +196,17 @@ export class EmitirComponent {
   private readonly seriesApi = inject(SeriesApi);
   private readonly clientesApi = inject(ClientesApi);
   private readonly productosApi = inject(ProductosApi);
+  private readonly certificadoApi = inject(CertificadoApi);
+  private readonly empresasApi = inject(EmpresasApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly cambios = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly formulario = viewChild<ElementRef<HTMLFormElement>>('formulario');
+  private readonly botonEmitirOtro = viewChild<ElementRef<HTMLButtonElement>>('emitirOtro');
 
   protected readonly afectaciones = AFECTACIONES_IGV;
   protected readonly monedas = MONEDAS;
@@ -150,6 +218,15 @@ export class EmitirComponent {
 
   protected readonly tipo = signal<TipoComprobante>('03');
   protected readonly series = signal<Serie[]>([]);
+  /** La empresa aún no tiene certificado digital: se puede registrar el comprobante, pero no enviarlo a SUNAT. */
+  protected readonly sinCertificado = signal(false);
+  /** Última venta al cliente identificado, para repetir sus ítems (null si no hay o aún no se buscó). */
+  protected readonly ultimaVenta = signal<UltimaVentaCliente | null>(null);
+  /** Lo que más se vende en la moneda elegida, para agregarlo con un clic. */
+  protected readonly frecuentes = signal<ItemFrecuente[]>([]);
+  private documentoUltimaVenta = '';
+  protected readonly fechaCorta = fechaCorta;
+
   /** Productos activos para completar rápidamente una línea; siempre se puede escribir una línea libre. */
   protected readonly productos = signal<Producto[]>([]);
   /** Serie elegida en el formulario (como signal, para calcular el número de referencia). */
@@ -168,9 +245,32 @@ export class EmitirComponent {
     // Solo el correlativo (00000122): la serie ya se ve en su propio campo.
     return serie ? numeroCompleto(serie.codigo, serie.siguienteNumero).split('-')[1] : 'Automático';
   });
-  protected readonly seriesDelTipo = computed(() =>
-    this.series().filter((s) => s.tipoDocumento === this.tipo() && s.activo),
-  );
+  /**
+   * Series activas del tipo que se emite. En una nota, solo las que empiezan con la letra del comprobante que
+   * modifica (F para facturas, B para boletas), como exige SUNAT.
+   */
+  protected readonly seriesDelTipo = computed(() => {
+    const letra = this.origenNota()?.serieNumero.charAt(0).toUpperCase();
+    return this.series().filter(
+      (s) =>
+        s.tipoDocumento === this.tipo() &&
+        s.activo &&
+        (!letra || s.codigo.toUpperCase().startsWith(letra)),
+    );
+  });
+
+  /** Para el aviso de "sin series": qué serie falta, dicho en palabras. */
+  protected readonly nombreSeriesFaltantes = computed(() => {
+    const tipo = this.tipo();
+    if (tipo === '07' || tipo === '08') {
+      const nota = tipo === '07' ? 'notas de crédito' : 'notas de débito';
+      const deBoleta = this.origenNota()?.serieNumero.toUpperCase().startsWith('B');
+      return deBoleta
+        ? `${nota} de boletas (una serie que empiece con B, por ejemplo ${tipo === '07' ? 'BC01' : 'BD01'})`
+        : `${nota} de facturas (una serie que empiece con F, por ejemplo ${tipo === '07' ? 'FC01' : 'FD01'})`;
+    }
+    return tipo === '01' ? 'facturas electrónicas' : 'boletas electrónicas';
+  });
 
   /** Rango permitido para la fecha de emisión (hoy y hasta {@link DIAS_ATRASO_MAXIMO} días atrás). */
   protected readonly hoy = hoyPeru();
@@ -196,6 +296,17 @@ export class EmitirComponent {
     items: this.fb.array([this.nuevoItem()]),
     motivoNota: ['', Validators.maxLength(500)],
     motivoNotaCodigo: [''],
+    // Operaciones de la factura: exportación, detracción, percepción, retención y anticipos.
+    tipoOperacion: [OPERACION_VENTA_INTERNA],
+    tipoCambio: [''],
+    detraccionCodigo: [''],
+    detraccionPorcentaje: [''],
+    detraccionCuenta: [''],
+    detraccionMedioPago: ['001'],
+    percepcionCodigo: ['51'],
+    retencionIgv: [false],
+    esAnticipo: [false],
+    anticipos: this.fb.nonNullable.control<string[]>([]),
   });
   protected get items(): FormArray {
     return this.form.controls.items;
@@ -216,7 +327,7 @@ export class EmitirComponent {
   protected readonly resultado = signal<ComprobanteDetalle | null>(null);
   protected readonly origenNota = signal<ComprobanteDetalle | null>(null);
   protected readonly motivosNota = signal<ItemCatalogoSunat[]>([]);
-  private clave = crypto.randomUUID();
+  private clave = nuevaClaveIdempotencia();
   /** La ventana de confirmación está abierta (evita abrir otra con un segundo Ctrl+Enter). */
   private confirmando = false;
 
@@ -229,23 +340,114 @@ export class EmitirComponent {
     let total = 0;
     let gravado = 0;
     for (const item of this.valores().items ?? []) {
-      const linea = (leerNumero(item?.cantidad) ?? 0) * (leerNumero(item?.precio) ?? 0);
+      const linea = importeItem(item);
       total += linea;
       if (item?.afectacion === '10') {
         gravado += linea;
       }
     }
     const igv = gravado - gravado / (1 + TASA_IGV);
-    return { total, igv, base: total - igv };
+    const descuentos = (this.valores().items ?? []).reduce(
+      (suma, item) => suma + (leerNumero(item?.descuento) ?? 0),
+      0,
+    );
+    return { total, igv, base: total - igv, descuentos };
   });
   protected readonly simbolo = computed(() => (this.valores().moneda === 'USD' ? 'US$ ' : 'S/ '));
   protected readonly alCredito = computed(() => this.valores().formaPago === 'Credito');
+
+  // ---- Operaciones de la factura ----------------------------------------------------------------
+  protected readonly tiposOperacion = TIPOS_OPERACION_FACTURA;
+  protected readonly regimenesPercepcion = REGIMENES_PERCEPCION;
+  protected readonly tasaRetencion = TASA_RETENCION;
+  protected readonly bienesDetraccion = signal<ItemCatalogoSunat[]>([]);
+  protected readonly mediosPago = signal<ItemCatalogoSunat[]>([]);
+  /** Anticipos del cliente que se pueden descontar (null: todavía no se buscaron). */
+  protected readonly anticiposDisponibles = signal<AnticipoDisponible[] | null>(null);
+  protected readonly buscandoAnticipos = signal(false);
+  private operacionAnterior = OPERACION_VENTA_INTERNA;
+  private cuentaEmpresa: string | null = null;
+
+  protected readonly operacion = computed(() =>
+    this.esFactura()
+      ? (this.valores().tipoOperacion ?? OPERACION_VENTA_INTERNA)
+      : OPERACION_VENTA_INTERNA,
+  );
+  protected readonly exportacion = computed(() => esExportacion(this.operacion()));
+  protected readonly conDetraccion = computed(() => this.operacion() === OPERACION_DETRACCION);
+  protected readonly conPercepcion = computed(() => this.operacion() === OPERACION_PERCEPCION);
+  protected readonly conRetencion = computed(
+    () => this.operacion() === OPERACION_VENTA_INTERNA && !!this.valores().retencionIgv,
+  );
+  protected readonly esAnticipo = computed(() => this.esFactura() && !!this.valores().esAnticipo);
+  protected readonly enSoles = computed(() => (this.valores().moneda ?? 'PEN') === 'PEN');
+  protected readonly afectacionesItem = computed(() =>
+    this.exportacion() ? AFECTACION_EXPORTACION : AFECTACIONES_IGV,
+  );
+  /** Anticipos elegidos para descontar. */
+  protected readonly anticiposElegidos = computed(() => {
+    const ids = this.esFactura() && !this.esAnticipo() ? (this.valores().anticipos ?? []) : [];
+    return (this.anticiposDisponibles() ?? []).filter((a) => ids.includes(a.idPublico));
+  });
+  /** Importe a pagar: el total menos los anticipos descontados. */
+  protected readonly totalAPagar = computed(() =>
+    Math.max(0, this.totales().total - this.anticiposElegidos().reduce((s, a) => s + a.total, 0)),
+  );
+  /** IGV de la factura: con anticipos se calcula sobre la base que queda (se descuenta el IGV del anticipo). */
+  protected readonly igvAPagar = computed(() =>
+    Math.max(
+      0,
+      this.totales().igv -
+        this.anticiposElegidos().reduce((s, a) => s + (a.total - a.valorVenta), 0),
+    ),
+  );
+  /** Tipo de cambio escrito (null si falta o no aplica). */
+  private readonly tipoCambio = computed(() =>
+    this.enSoles() ? 1 : leerNumero(this.valores().tipoCambio ?? ''),
+  );
+  /** Vista previa de la detracción en soles (redondeada sin decimales, como se deposita). */
+  protected readonly montoDetraccion = computed(() => {
+    const porcentaje = leerNumero(this.valores().detraccionPorcentaje ?? '');
+    const cambio = this.tipoCambio();
+    if (!this.conDetraccion() || porcentaje === null || cambio === null) {
+      return null;
+    }
+    return Math.round((this.totalAPagar() * cambio * porcentaje) / 100);
+  });
+  /** Vista previa de la percepción en soles. */
+  protected readonly montoPercepcion = computed(() => {
+    const tasa = REGIMENES_PERCEPCION.find(
+      (r) => r.codigo === this.valores().percepcionCodigo,
+    )?.tasa;
+    const cambio = this.tipoCambio();
+    if (!this.conPercepcion() || tasa === undefined || cambio === null) {
+      return null;
+    }
+    return Math.round(this.totalAPagar() * cambio * tasa) / 100;
+  });
+  /** Vista previa de la retención (en la moneda de la factura). */
+  protected readonly montoRetencion = computed(() =>
+    this.conRetencion() ? Math.round(this.totalAPagar() * TASA_RETENCION) / 100 : 0,
+  );
+  /** Lo que el cliente paga al crédito: total menos anticipos, detracción y retención. */
+  protected readonly netoPendiente = computed(() => {
+    const cambio = this.tipoCambio();
+    const detraccion =
+      this.montoDetraccion() !== null && cambio ? this.montoDetraccion()! / cambio : 0;
+    return Math.max(0, this.totalAPagar() - detraccion - this.montoRetencion());
+  });
   /** Suma de las cuotas, para compararla con el total. */
   protected readonly sumaCuotas = computed(() =>
     (this.valores().cuotas ?? []).reduce((suma, c) => suma + (leerNumero(c?.monto) ?? 0), 0),
   );
 
   constructor() {
+    // Solo quien administra la empresa puede consultar el certificado (y configurarlo).
+    if (this.puedeCrearSeries()) {
+      this.certificadoApi.obtener().subscribe({
+        next: (c) => this.sinCertificado.set(!c?.configurada),
+      });
+    }
     this.productosApi
       .buscar({ buscar: '', incluirInactivos: false, pagina: 1, tamano: 100 })
       .subscribe({
@@ -262,12 +464,42 @@ export class EmitirComponent {
       if (this.consulta().tipo !== 'buscando') {
         this.consulta.set({ tipo: 'nada' });
       }
+      this.ultimaVenta.set(null);
+      this.documentoUltimaVenta = '';
     });
+
+    // Los ítems frecuentes dependen de la moneda (sus precios están en ella).
+    this.cargarFrecuentes(this.form.controls.moneda.value);
+    this.form.controls.moneda.valueChanges
+      .pipe(distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((moneda) => this.cargarFrecuentes(moneda));
+
+    // Los anticipos son del cliente y la moneda: si cambian, hay que volver a buscarlos.
+    for (const control of [this.form.controls.clienteNumero, this.form.controls.moneda]) {
+      control.valueChanges.pipe(distinctUntilChanged(), takeUntilDestroyed()).subscribe(() => {
+        if (this.anticiposDisponibles() !== null) {
+          this.anticiposDisponibles.set(null);
+          this.form.controls.anticipos.setValue([]);
+        }
+      });
+    }
 
     this.cargarSeries();
     const origen = this.route.snapshot.queryParamMap.get('origen');
     const tipoNota = this.route.snapshot.queryParamMap.get('tipo');
-    if (origen && (tipoNota === '07' || tipoNota === '08')) {
+    const esNota = !!origen && (tipoNota === '07' || tipoNota === '08');
+    // Facturas y boletas, y notas, tienen permisos distintos: sin el que corresponde no se abre el formulario.
+    if (!this.auth.tienePermiso(esNota ? PERMISOS.notasEmitir : PERMISOS.comprobantesEmitir)) {
+      this.toast.mostrar(
+        esNota
+          ? 'Tu perfil no puede emitir notas de crédito ni de débito.'
+          : 'Tu perfil solo emite notas: ábrelas desde el detalle de una factura o boleta.',
+        'err',
+      );
+      void this.router.navigate(['/ventas/comprobantes/facturas']);
+      return;
+    }
+    if (esNota) {
       this.api.obtener(origen).subscribe({
         next: (c) => this.cargarNota(c, tipoNota as TipoComprobante),
         error: () => this.toast.mostrar('No pudimos cargar el comprobante origen.', 'err'),
@@ -345,6 +577,11 @@ export class EmitirComponent {
       }
       this.form.controls.conCliente.setValue(true, { emitEvent: false });
     } else {
+      // Las operaciones de la factura (exportación, detracción…) no pasan a la boleta.
+      if (this.form.controls.tipoOperacion.value !== OPERACION_VENTA_INTERNA) {
+        this.form.controls.tipoOperacion.setValue(OPERACION_VENTA_INTERNA);
+        this.alCambiarOperacion();
+      }
       // La boleta empieza sin cliente y, si se identifica, con DNI: el cliente de la factura
       // (con RUC) no pasa a la boleta. Si el usuario escribe un RUC, se detecta solo.
       const c = this.form.controls;
@@ -381,7 +618,175 @@ export class EmitirComponent {
   }
 
   protected tipoDocumentoCliente(): string {
-    return this.esFactura() ? '6' : this.form.controls.clienteTipo.value;
+    return this.esFactura() && !this.exportacion() ? '6' : this.form.controls.clienteTipo.value;
+  }
+
+  /** Documentos que se pueden elegir para el cliente (boleta, o factura de exportación). */
+  protected documentosCliente() {
+    return this.exportacion() ? DOCUMENTOS_EXPORTACION : DOCUMENTOS_BOLETA;
+  }
+
+  // ---- Operaciones de la factura ----------------------------------------------------------------
+
+  /**
+   * Al cambiar el tipo de operación se ajusta lo que depende de él: en una exportación los ítems van como
+   * "Exportación" y el cliente es del exterior; con percepción, la factura es al contado; con detracción se
+   * cargan los catálogos y se propone la cuenta de la empresa.
+   */
+  protected alCambiarOperacion(): void {
+    const actual = this.form.controls.tipoOperacion.value;
+    const antes = this.operacionAnterior;
+    this.operacionAnterior = actual;
+    const c = this.form.controls;
+    if (esExportacion(actual) !== esExportacion(antes)) {
+      const exporta = esExportacion(actual);
+      for (const item of this.items.controls) {
+        const afectacion = item.get('afectacion');
+        if (exporta || afectacion?.value === '40') {
+          afectacion?.setValue(exporta ? '40' : '10');
+        }
+      }
+      c.clienteTipo.setValue(exporta ? '7' : '6');
+      c.clienteNumero.setValue('');
+      c.clienteNombre.setValue('');
+      c.clienteDireccion.setValue('');
+      this.ultimaConsulta = '';
+      this.consulta.set({ tipo: 'nada' });
+    }
+    if (actual !== OPERACION_VENTA_INTERNA) {
+      c.retencionIgv.setValue(false);
+    }
+    if (actual === OPERACION_PERCEPCION && c.formaPago.value === 'Credito') {
+      this.cambiarFormaPago('Contado');
+    }
+    if (actual === OPERACION_DETRACCION) {
+      this.prepararDetraccion();
+    }
+  }
+
+  private prepararDetraccion(): void {
+    if (this.bienesDetraccion().length === 0) {
+      this.catalogosApi
+        .obtener('54')
+        .subscribe({ next: (c) => this.bienesDetraccion.set(c.items) });
+      this.catalogosApi.obtener('59').subscribe({ next: (c) => this.mediosPago.set(c.items) });
+    }
+    if (this.cuentaEmpresa === null) {
+      this.empresasApi.obtenerActual().subscribe({
+        next: (e) => {
+          this.cuentaEmpresa = e.cuentaDetracciones ?? '';
+          if (!this.form.controls.detraccionCuenta.value) {
+            this.form.controls.detraccionCuenta.setValue(this.cuentaEmpresa);
+          }
+        },
+      });
+    } else if (!this.form.controls.detraccionCuenta.value) {
+      this.form.controls.detraccionCuenta.setValue(this.cuentaEmpresa);
+    }
+  }
+
+  /** Busca las facturas de anticipo del cliente (misma moneda) que todavía no se descontaron. */
+  protected buscarAnticipos(): void {
+    const ruc = this.form.controls.clienteNumero.value.replace(/\s/g, '');
+    if (!rucValido(ruc)) {
+      this.form.controls.clienteNumero.markAsDirty();
+      this.toast.mostrar('Primero escribe el RUC del cliente.', 'info');
+      return;
+    }
+    this.buscandoAnticipos.set(true);
+    this.api.anticiposDisponibles(ruc, this.form.controls.moneda.value).subscribe({
+      next: (lista) => {
+        this.buscandoAnticipos.set(false);
+        this.anticiposDisponibles.set(lista);
+        this.form.controls.anticipos.setValue([]);
+      },
+      error: (error: unknown) => {
+        this.buscandoAnticipos.set(false);
+        this.toast.mostrar(mensajeDeError(error, 'No pudimos buscar los anticipos.'), 'err');
+      },
+    });
+  }
+
+  protected anticipoElegido(idPublico: string): boolean {
+    return this.form.controls.anticipos.value.includes(idPublico);
+  }
+
+  protected alternarAnticipo(idPublico: string): void {
+    const actuales = this.form.controls.anticipos.value;
+    this.form.controls.anticipos.setValue(
+      actuales.includes(idPublico)
+        ? actuales.filter((id) => id !== idPublico)
+        : [...actuales, idPublico],
+    );
+    queueMicrotask(() => this.sincronizarCuotaUnica());
+  }
+
+  /** Error de un dato de las operaciones de la factura (al intentar emitir o después de cambiarlo). */
+  protected errorOperacion(
+    campo:
+      | 'tipoCambio'
+      | 'detraccionCodigo'
+      | 'detraccionPorcentaje'
+      | 'detraccionCuenta'
+      | 'retencionIgv',
+  ): string | null {
+    const control = this.form.controls[campo];
+    if (!this.esFactura() || !(this.enviado() || control.dirty)) {
+      return null;
+    }
+    if (control.hasError('api')) {
+      return control.getError('api') as string;
+    }
+    const valor = String(control.value ?? '').trim();
+    switch (campo) {
+      case 'tipoCambio': {
+        if (this.enSoles()) {
+          return null;
+        }
+        const cambio = leerNumero(valor);
+        if (valor && (cambio === null || cambio <= 0 || cambio > 99.999)) {
+          return 'Escribe un tipo de cambio mayor a cero (hasta 3 decimales).';
+        }
+        const requerido = this.conDetraccion() || this.conPercepcion() || this.conRetencion();
+        return requerido && !valor
+          ? 'Indica el tipo de cambio: la detracción, la percepción y la retención se calculan en soles.'
+          : null;
+      }
+      case 'detraccionCodigo':
+        return this.conDetraccion() && !valor
+          ? 'Elige el bien o servicio sujeto a detracción.'
+          : null;
+      case 'detraccionPorcentaje': {
+        const porcentaje = leerNumero(valor);
+        return this.conDetraccion() && (porcentaje === null || porcentaje <= 0 || porcentaje > 100)
+          ? 'Indica el porcentaje de la detracción (por ejemplo, 12).'
+          : null;
+      }
+      case 'detraccionCuenta':
+        return this.conDetraccion() && !CUENTA_DETRACCIONES.test(valor)
+          ? 'Indica tu cuenta de detracciones del Banco de la Nación (solo números y guiones).'
+          : null;
+      case 'retencionIgv': {
+        const cambio = this.tipoCambio();
+        return this.conRetencion() &&
+          cambio !== null &&
+          this.totalAPagar() * cambio <= MINIMO_RETENCION_SOLES
+          ? `La retención solo se aplica a operaciones de más de S/ ${MINIMO_RETENCION_SOLES}.`
+          : null;
+      }
+    }
+  }
+
+  private hayErrorOperacion(): boolean {
+    return (
+      [
+        'tipoCambio',
+        'detraccionCodigo',
+        'detraccionPorcentaje',
+        'detraccionCuenta',
+        'retencionIgv',
+      ] as const
+    ).some((campo) => this.errorOperacion(campo) !== null);
   }
 
   // ---- Teclado --------------------------------------------------------------------------------
@@ -439,11 +844,15 @@ export class EmitirComponent {
     });
   }
 
-  /** Al salir de cantidad o precio, el número queda con dos decimales ("20" → "20.00"). */
-  protected formatear(indice: number, campo: 'cantidad' | 'precio'): void {
+  /**
+   * Al salir de cantidad, precio o descuento, el número queda con dos decimales ("20" → "20.00"). Un descuento en
+   * cero queda vacío (sin descuento).
+   */
+  protected formatear(indice: number, campo: 'cantidad' | 'precio' | 'descuento'): void {
     const control = this.items.at(indice)?.get(campo);
-    if (control && leerNumero(control.value) !== null) {
-      control.setValue(formatearNumero(control.value));
+    const numero = control ? leerNumero(control.value) : null;
+    if (control && numero !== null) {
+      control.setValue(campo === 'descuento' && numero === 0 ? '' : formatearNumero(control.value));
     }
   }
 
@@ -464,7 +873,7 @@ export class EmitirComponent {
   // ---- Ítems ----------------------------------------------------------------------------------
 
   protected agregarItem(): void {
-    this.items.push(this.nuevoItem());
+    this.items.push(this.nuevoItem(this.exportacion() ? '40' : '10'));
     const indice = this.items.length - 1;
     // La fila se pinta ya y recibe el foco en el acto: lo que se escriba enseguida va a su descripción.
     this.cambios.detectChanges();
@@ -477,23 +886,44 @@ export class EmitirComponent {
     }
   }
 
-  /** Copia los datos comerciales del catálogo; el usuario aún puede ajustarlos para esta venta. */
-  protected elegirProducto(indice: number, event: Event): void {
-    const codigo = (event.target as HTMLSelectElement).value;
-    const producto = this.productos().find((p) => p.idPublico === codigo);
-    if (!producto) return;
+  /**
+   * Si la descripción escrita (o elegida de la lista) coincide con un producto guardado, por nombre o por código, copia
+   * sus datos comerciales; el usuario aún puede ajustarlos para esta venta. Sin coincidencia queda como línea libre.
+   */
+  protected completarProducto(indice: number): void {
     const item = this.items.at(indice);
+    const texto = String(item.get('descripcion')?.value ?? '')
+      .trim()
+      .toLowerCase();
+    if (!texto) return;
+    const producto = this.productos().find(
+      (p) => p.descripcion.toLowerCase() === texto || p.codigo.toLowerCase() === texto,
+    );
+    if (!producto) return;
     item.patchValue({
-      codigo: producto.codigo,
       descripcion: producto.descripcion,
       precio: formatearNumero(producto.precioUnitario),
       afectacion: producto.tipoAfectacionIgv,
     });
   }
 
+  /** Lo que se cobra por la línea: cantidad × precio menos el descuento. */
   protected totalLinea(indice: number): number {
-    const v = this.items.at(indice).getRawValue() as { cantidad: string; precio: string };
-    return (leerNumero(v.cantidad) ?? 0) * (leerNumero(v.precio) ?? 0);
+    return importeItem(this.items.at(indice).getRawValue());
+  }
+
+  /** Error del descuento del ítem (validación del grupo o de la API), con las mismas reglas que los demás campos. */
+  protected errorDescuento(indice: number): string | null {
+    const grupo = this.items.at(indice);
+    const control = grupo.get('descuento')!;
+    if (!this.enviado() && !control.dirty) {
+      return null;
+    }
+    return (
+      (control.errors?.['api'] as string | undefined) ??
+      (grupo.errors?.['descuento'] as string | undefined) ??
+      null
+    );
   }
 
   /** Una fila tiene datos si tiene descripción o una cantidad o un precio distintos de cero. */
@@ -522,7 +952,7 @@ export class EmitirComponent {
   /** Nueva cuota por lo que falta cubrir del total, 30 días después de la anterior (o de la emisión). */
   protected agregarCuota(): void {
     const ultima = this.cuotas.at(this.cuotas.length - 1)?.getRawValue();
-    const restante = Math.max(0, this.totales().total - this.sumaCuotas());
+    const restante = Math.max(0, this.netoPendiente() - this.sumaCuotas());
     const desde = ultima?.fechaVencimiento || this.form.controls.fechaEmision.value || this.hoy;
     this.cuotas.push(this.nuevaCuota(restante, sumarDias(desde, 30)));
   }
@@ -530,7 +960,7 @@ export class EmitirComponent {
   private sincronizarCuotaUnica(): void {
     const unica = this.cuotas.length === 1 ? this.cuotas.at(0).controls.monto : null;
     if (unica && !unica.dirty) {
-      unica.setValue(formatearNumero(Math.round(this.totales().total * 100) / 100));
+      unica.setValue(formatearNumero(Math.round(this.netoPendiente() * 100) / 100));
     }
   }
 
@@ -571,9 +1001,11 @@ export class EmitirComponent {
     if (this.cuotas.length === 0) {
       return 'Agrega al menos una cuota.';
     }
-    const total = Math.round(this.totales().total * 100);
+    const total = Math.round(this.netoPendiente() * 100);
     return Math.round(this.sumaCuotas() * 100) > total
-      ? 'Las cuotas suman más que el total de la factura.'
+      ? this.netoPendiente() < this.totales().total
+        ? 'Las cuotas suman más que el monto neto pendiente de pago.'
+        : 'Las cuotas suman más que el total de la factura.'
       : null;
   }
 
@@ -643,6 +1075,7 @@ export class EmitirComponent {
           { emitEvent: true },
         );
         this.consulta.set({ tipo: 'encontrado', origen: ORIGEN[datos.origen], aviso: datos.aviso });
+        this.buscarUltimaVenta(numero);
       },
       error: (error: unknown) => {
         if (this.ultimaConsulta !== clave) {
@@ -677,6 +1110,80 @@ export class EmitirComponent {
       clienteDireccion: cliente.direccion ?? '',
     });
     this.consulta.set({ tipo: 'encontrado', origen: ORIGEN.Cliente, aviso: null });
+    this.buscarUltimaVenta(cliente.numeroDocumento);
+  }
+
+  // ---- Atajos: repetir la última venta e ítems frecuentes -------------------------------------
+
+  /** Busca la última venta al cliente; si falla, simplemente no se ofrece repetirla. */
+  private buscarUltimaVenta(numero: string): void {
+    if (!numero || numero === this.documentoUltimaVenta) return;
+    this.documentoUltimaVenta = numero;
+    this.api.ultimaVenta(numero).subscribe({
+      next: (venta) => {
+        if (this.documentoUltimaVenta === numero) {
+          this.ultimaVenta.set(venta && venta.items.length > 0 ? venta : null);
+        }
+      },
+      error: () => this.ultimaVenta.set(null),
+    });
+  }
+
+  private cargarFrecuentes(moneda: string): void {
+    this.api.itemsFrecuentes(moneda).subscribe({
+      next: (items) => this.frecuentes.set(items),
+      error: () => this.frecuentes.set([]),
+    });
+  }
+
+  /** Reemplaza los ítems por los de la última venta al cliente (y su moneda); se pueden ajustar antes de emitir. */
+  protected async repetirUltimaVenta(): Promise<void> {
+    const venta = this.ultimaVenta();
+    if (!venta) return;
+    const hayItems = this.items.controls.some((_, i) => this.itemConDatos(i));
+    if (hayItems) {
+      const ok = await this.confirm.preguntar({
+        titulo: '¿Repetir la última venta?',
+        mensaje: `Los ítems que escribiste se reemplazarán por los ${venta.items.length} de ${venta.serieNumero}. Podrás cambiarlos antes de emitir.`,
+        aceptar: 'Sí, repetir',
+      });
+      if (!ok) return;
+    }
+    if (venta.moneda !== this.form.controls.moneda.value) {
+      this.form.controls.moneda.setValue(venta.moneda);
+    }
+    const exporta = this.exportacion();
+    this.items.clear();
+    for (const item of venta.items) {
+      const fila = this.nuevoItem(exporta ? '40' : item.tipoAfectacionIgv);
+      fila.patchValue({
+        descripcion: item.descripcion,
+        cantidad: formatearNumero(item.cantidad),
+        precio: formatearNumero(item.precioUnitario),
+      });
+      this.items.push(fila);
+    }
+    this.toast.mostrar(
+      `Ítems de ${venta.serieNumero} copiados. Revisa cantidades y precios.`,
+      'ok',
+    );
+    this.enfocar('item-cant-0');
+  }
+
+  /** Agrega un ítem frecuente en la fila vacía del final (o en una nueva) con cantidad 1. */
+  protected agregarFrecuente(frecuente: ItemFrecuente): void {
+    let indice = this.items.length - 1;
+    if (this.itemConDatos(indice)) {
+      this.agregarItem();
+      indice = this.items.length - 1;
+    }
+    this.items.at(indice).patchValue({
+      descripcion: frecuente.descripcion,
+      cantidad: formatearNumero(1),
+      precio: formatearNumero(frecuente.precioUnitario),
+      afectacion: this.exportacion() ? '40' : frecuente.tipoAfectacionIgv,
+    });
+    this.enfocar(`item-cant-${indice}`);
   }
 
   protected cerrarSugerencias(): void {
@@ -759,6 +1266,7 @@ export class EmitirComponent {
       this.errorNumero() ||
       this.errorNombre() ||
       this.errorFecha() ||
+      this.hayErrorOperacion() ||
       cuotasMal
     ) {
       this.errores.set(['Revisa los datos marcados en rojo.']);
@@ -780,6 +1288,8 @@ export class EmitirComponent {
         const mensaje = mensajeResultado(comprobante);
         this.toast.mostrar(mensaje.texto, mensaje.aviso);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        // Enter empieza la siguiente venta sin tocar el mouse.
+        setTimeout(() => this.botonEmitirOtro()?.nativeElement.focus({ preventScroll: true }));
       },
       error: (error: unknown) => {
         this.emitiendo.set(false);
@@ -798,14 +1308,37 @@ export class EmitirComponent {
         ? 'factura electrónica'
         : 'boleta electrónica';
     const fecha = this.form.controls.fechaEmision.value;
-    const total = `${this.simbolo()}${this.totales().total.toLocaleString('es-PE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    const importe = (monto: number, simbolo = this.simbolo()) =>
+      `${simbolo}${monto.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const total = importe(this.totalAPagar());
+    const detalles: string[] = [];
+    if (this.esFactura()) {
+      const operacion = TIPOS_OPERACION_FACTURA.find((o) => o.codigo === this.operacion());
+      if (this.operacion() !== OPERACION_VENTA_INTERNA && operacion) {
+        detalles.push(operacion.nombre.toLowerCase());
+      }
+      if (this.montoDetraccion() !== null) {
+        detalles.push(`detracción de ${importe(this.montoDetraccion()!, 'S/ ')}`);
+      }
+      if (this.montoPercepcion() !== null) {
+        detalles.push(`percepción de ${importe(this.montoPercepcion()!, 'S/ ')}`);
+      }
+      if (this.conRetencion()) {
+        detalles.push(`retención del IGV de ${importe(this.montoRetencion())}`);
+      }
+      if (this.esAnticipo()) {
+        detalles.push('como factura de anticipo');
+      }
+      if (this.anticiposElegidos().length > 0) {
+        const n = this.anticiposElegidos().length;
+        detalles.push(`descontando ${n} ${n === 1 ? 'anticipo' : 'anticipos'}`);
+      }
+    }
     return {
       titulo: `¿Emitir la ${tipo}?`,
       mensaje:
         `Se emitirá la ${tipo}${this.esFactura() && this.alCredito() ? ' al crédito' : ''} por ${total}` +
+        (detalles.length > 0 ? ` (${detalles.join(', ')})` : '') +
         (fecha !== this.hoy ? ` con fecha ${fechaCorta(fecha)}` : '') +
         ' y se enviará a SUNAT. ¿Deseas continuar?',
       aceptar: this.esNota()
@@ -830,14 +1363,18 @@ export class EmitirComponent {
       clienteTipo: this.esFactura() ? '6' : '1',
     });
     this.cuotas.clear();
+    this.operacionAnterior = OPERACION_VENTA_INTERNA;
+    this.anticiposDisponibles.set(null);
     this.items.clear();
     this.items.push(this.nuevoItem());
     this.consulta.set({ tipo: 'nada' });
+    this.ultimaVenta.set(null);
+    this.documentoUltimaVenta = '';
     this.ultimaConsulta = '';
     this.enviado.set(false);
     this.errores.set([]);
     this.resultado.set(null);
-    this.clave = crypto.randomUUID();
+    this.clave = nuevaClaveIdempotencia();
     this.cargarSeries();
     this.enfocar(this.esFactura() ? 'emitir-cli-num' : 'item-desc-0');
   }
@@ -868,6 +1405,7 @@ export class EmitirComponent {
       descripcion: string;
       cantidad: string;
       precio: string;
+      descuento: string;
       afectacion: string;
     }[];
     return {
@@ -898,8 +1436,10 @@ export class EmitirComponent {
         cantidad: leerNumero(i.cantidad) ?? 0,
         precioUnitario: leerNumero(i.precio) ?? 0,
         tipoAfectacionIgv: i.afectacion,
+        descuentoMonto: leerNumero(i.descuento) ?? 0,
       })),
       claveIdempotencia: this.clave,
+      ...this.datosOperacion(),
       nota:
         this.esNota() && this.origenNota()
           ? {
@@ -911,6 +1451,32 @@ export class EmitirComponent {
     };
   }
 
+  /** Tipo de operación, tipo de cambio, detracción, percepción, retención y anticipos (solo factura). */
+  private datosOperacion(): Partial<DatosEmision> {
+    const v = this.form.getRawValue();
+    const tipoCambio = v.moneda === 'PEN' ? null : leerNumero(v.tipoCambio);
+    if (!this.esFactura()) {
+      return { tipoCambio };
+    }
+    const anticipos = this.anticiposElegidos().map((a) => a.idPublico);
+    return {
+      tipoOperacion: this.operacion(),
+      tipoCambio,
+      detraccion: this.conDetraccion()
+        ? {
+            codigo: v.detraccionCodigo,
+            porcentaje: leerNumero(v.detraccionPorcentaje) ?? 0,
+            cuenta: textoONull(v.detraccionCuenta),
+            medioPago: textoONull(v.detraccionMedioPago),
+          }
+        : null,
+      percepcion: this.conPercepcion() ? { codigo: v.percepcionCodigo } : null,
+      retencionIgv: this.conRetencion(),
+      esAnticipo: this.esAnticipo(),
+      anticipos: anticipos.length > 0 ? anticipos : null,
+    };
+  }
+
   private cargarNota(origen: ComprobanteDetalle, tipo: TipoComprobante): void {
     this.origenNota.set(origen);
     this.tipo.set(tipo);
@@ -919,7 +1485,13 @@ export class EmitirComponent {
     this.form.controls.motivoNotaCodigo.setValidators(Validators.required);
     this.form.controls.motivoNotaCodigo.updateValueAndValidity({ emitEvent: false });
     this.catalogosApi.obtener(tipo === '07' ? '09' : '10').subscribe({
-      next: (catalogo) => this.motivosNota.set(catalogo.items),
+      // Los motivos que anulan la venta completa (01, 02 y 06) también piden el permiso de anular.
+      next: (catalogo) =>
+        this.motivosNota.set(
+          tipo === '07' && !this.auth.tienePermiso(PERMISOS.comprobantesAnular)
+            ? catalogo.items.filter((m) => !MOTIVOS_NC_ANULACION.includes(m.codigo))
+            : catalogo.items,
+        ),
       error: () => this.errores.set(['No pudimos cargar los motivos SUNAT de la nota.']),
     });
     this.form.patchValue({
@@ -933,13 +1505,17 @@ export class EmitirComponent {
     this.items.clear();
     for (const item of origen.items)
       this.items.push(
-        this.fb.nonNullable.group({
-          codigo: [item.codigo ?? ''],
-          descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
-          cantidad: [formatearNumero(item.cantidad), mayorACero],
-          precio: [formatearNumero(item.precioUnitario), mayorACero],
-          afectacion: [item.tipoAfectacionIgv],
-        }),
+        this.fb.nonNullable.group(
+          {
+            codigo: [item.codigo ?? ''],
+            descripcion: [item.descripcion, [Validators.required, Validators.maxLength(500)]],
+            cantidad: [formatearNumero(item.cantidad), mayorACero],
+            precio: [formatearNumero(item.precioUnitario), mayorACero],
+            descuento: [''],
+            afectacion: [item.tipoAfectacionIgv],
+          },
+          { validators: descuentoItem },
+        ),
       );
     this.elegirSerie();
   }
@@ -976,12 +1552,14 @@ export class EmitirComponent {
   private controlDeCampo(campo: string): AbstractControl | null {
     const item = /^items\[(\d+)\]\.(\w+)$/.exec(campo);
     if (item) {
-      const grupo = this.items.at(Number(item[1]) - 1);
+      const grupo = this.items.at(Number(item[1]));
       const nombre = (
-        { descripcion: 'descripcion', cantidad: 'cantidad', precioUnitario: 'precio' } as Record<
-          string,
-          string
-        >
+        {
+          descripcion: 'descripcion',
+          cantidad: 'cantidad',
+          precioUnitario: 'precio',
+          descuentoMonto: 'descuento',
+        } as Record<string, string>
       )[item[2]];
       return grupo && nombre ? grupo.get(nombre) : null;
     }
@@ -993,6 +1571,11 @@ export class EmitirComponent {
       'cliente.numeroDocumento': 'clienteNumero',
       'cliente.nombre': 'clienteNombre',
       'cliente.direccion': 'clienteDireccion',
+      tipoCambio: 'tipoCambio',
+      'detraccion.codigo': 'detraccionCodigo',
+      'detraccion.porcentaje': 'detraccionPorcentaje',
+      'detraccion.cuenta': 'detraccionCuenta',
+      retencion: 'retencionIgv',
     };
     return mapa[campo] ? this.form.get(mapa[campo]) : null;
   }
@@ -1017,12 +1600,17 @@ export class EmitirComponent {
   }
 
   /** Fila nueva: cantidad y precio en 0.00 (si se queda así y sin descripción, no se envía). */
-  private nuevoItem() {
-    return this.fb.nonNullable.group({
-      descripcion: ['', [Validators.required, Validators.maxLength(500)]],
-      cantidad: ['0.00', mayorACero],
-      precio: ['0.00', mayorACero],
-      afectacion: ['10'],
-    });
+  private nuevoItem(afectacion = '10') {
+    return this.fb.nonNullable.group(
+      {
+        descripcion: ['', [Validators.required, Validators.maxLength(500)]],
+        cantidad: ['0.00', mayorACero],
+        precio: ['0.00', mayorACero],
+        /** Descuento en importe con IGV (lo que el cliente deja de pagar por la línea); vacío = sin descuento. */
+        descuento: [''],
+        afectacion: [afectacion],
+      },
+      { validators: descuentoItem },
+    );
   }
 }

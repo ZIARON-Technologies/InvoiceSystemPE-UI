@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { API } from '../../config/api.config';
 import { authInterceptor } from '../../interceptors/auth.interceptor';
+import { respuestaApiInterceptor } from '../../interceptors/respuesta-api.interceptor';
 import { EmpresaSesion, Sesion } from '../../models/sesion.model';
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from './auth.service';
 import { ReautenticacionService } from './reautenticacion.service';
@@ -29,7 +30,8 @@ const sesion = (token: string, activa: EmpresaSesion | null = null, totalEmpresa
   usuario: {
     idPublico: 'u1',
     nombres: 'Wilmer',
-    apellidos: 'Gómez',
+    apellidoPaterno: 'Gómez',
+    apellidoMaterno: 'Prado',
     correo: 'w@e.pe',
     correoConfirmado: false,
     debeCambiarClave: false,
@@ -47,7 +49,7 @@ describe('AuthService e interceptor', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, respuestaApiInterceptor])),
         provideHttpClientTesting(),
       ],
     });
@@ -160,12 +162,17 @@ describe('AuthService e interceptor', () => {
     const reauth = TestBed.inject(ReautenticacionService);
     const llamada = firstValueFrom(TestBed.inject(HttpClient).post(API.seguridad.perfiles, {}));
 
-    http
-      .expectOne(API.seguridad.perfiles)
-      .flush(
-        { status: 403, codigo: 'reautenticacion-requerida', requiereCodigo: true },
-        { status: 403, statusText: 'Forbidden' },
-      );
+    http.expectOne(API.seguridad.perfiles).flush(
+      {
+        status: false,
+        value: null,
+        message: 'Confirma tu identidad.',
+        errorCode: 'reautenticacion-requerida',
+        messageCode: 'HttpErrors.Message008',
+        metadata: { requiereCodigo: true },
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
     expect(reauth.pedido()).toEqual({ requiereCodigo: true });
 
     auth.reemplazarToken('token-reauth', '2027-01-15T15:10:00Z');
@@ -288,5 +295,22 @@ describe('AuthService e interceptor', () => {
     await expect(llamada).rejects.toBeInstanceOf(HttpErrorResponse);
     expect(auth.autenticado()).toBe(false);
     expect(auth.tomarMotivoSalida()).toBe('reemplazada');
+  });
+
+  it('al confirmar el correo entra con las credenciales en memoria solo una vez y solo para ese correo', async () => {
+    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, true);
+    expect(auth.confirmandoRegistro()).toBe(true);
+    expect(auth.entrarTrasConfirmar('otro@e.pe')).toBeNull();
+    expect(auth.confirmandoRegistro()).toBe(false);
+
+    auth.recordarParaConfirmar({ correo: 'W@e.pe', clave: 'Factura2027' }, false);
+    const entrada = auth.entrarTrasConfirmar('w@e.pe');
+    expect(entrada).not.toBeNull();
+    const promesa = firstValueFrom(entrada!);
+    const peticion = http.expectOne(API.auth.iniciarSesion);
+    expect(peticion.request.body).toEqual({ correo: 'W@e.pe', clave: 'Factura2027' });
+    peticion.flush(sesion('t-confirmado', empresa('e1'), 1));
+    expect(await promesa).toBe('sesion');
+    expect(auth.entrarTrasConfirmar('w@e.pe')).toBeNull();
   });
 });

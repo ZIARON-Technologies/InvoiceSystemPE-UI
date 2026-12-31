@@ -1,0 +1,188 @@
+<section class="ui-card">
+  <div class="ui-toolbar flex-wrap">
+    <label class="ui-search">
+      <app-icon name="search" [size]="17" />
+      <input
+        type="search"
+        placeholder="Buscar por serie (T001), documento o destinatario…"
+        aria-label="Buscar guías"
+        [value]="buscar()"
+        (input)="filtrar('buscar', $event)"
+      />
+    </label>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Tipo de guía"
+      [value]="tipo()"
+      (change)="filtrar('tipo', $event)"
+    >
+      <option value="">Remitente y transportista</option>
+      <option value="Remitente">Remitente</option>
+      <option value="Transportista">Transportista</option>
+    </select>
+    <select
+      class="ui-select w-auto max-sm:w-full"
+      aria-label="Estado en SUNAT"
+      [value]="estado()"
+      (change)="filtrar('estado', $event)"
+    >
+      <option value="">Todos los estados</option>
+      @for (e of estados; track e.codigo) {
+        <option [value]="e.codigo">{{ e.nombre }}</option>
+      }
+    </select>
+    <div class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
+      <span>Traslado desde</span>
+      <app-date-picker
+        class="w-36 max-sm:flex-1"
+        inputId="guias-desde"
+        [formControl]="desde"
+        [maxDate]="fechaHasta()"
+      />
+    </div>
+    <div class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
+      <span>hasta</span>
+      <app-date-picker
+        class="w-36 max-sm:flex-1"
+        inputId="guias-hasta"
+        [formControl]="hasta"
+        [minDate]="fechaDesde()"
+      />
+    </div>
+    @if (puedeEmitir()) {
+      <a
+        class="ui-btn ui-btn-primary ui-btn-sm ml-auto max-sm:w-full"
+        routerLink="/ventas/emitir-guia"
+      >
+        <app-icon name="plus" [size]="15" />Nueva guía
+      </a>
+    }
+  </div>
+
+  @if (errorCarga(); as mensaje) {
+    <div class="ui-empty">
+      <app-icon name="circle-alert" [size]="24" />{{ mensaje }}
+      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="recargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else if (pagina(); as p) {
+    @if (p.items.length === 0) {
+      <div class="ui-empty">
+        <app-icon name="truck" [size]="28" />
+        @if (filtrado()) {
+          <strong>Sin resultados</strong>
+          No hay guías con esos filtros.
+          <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="limpiar()">
+            Quitar filtros
+          </button>
+        } @else {
+          <strong>Aún no tienes guías de remisión</strong>
+          @if (puedeEmitir()) {
+            <a class="ui-btn ui-btn-ghost ui-btn-sm mt-1" routerLink="/ventas/emitir-guia">
+              <app-icon name="plus" [size]="15" />Emitir la primera
+            </a>
+          }
+        }
+      </div>
+    } @else {
+      <div class="ui-table-wrap max-md:hidden" [class.opacity-60]="cargando()">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Número</th>
+              <th>Tipo</th>
+              <th>Traslado</th>
+              <th>Destinatario</th>
+              <th>SUNAT</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of p.items; track g.idPublico) {
+              @let vista = vistaEstado(g.estado);
+              <tr class="cursor-pointer" tabindex="0" (click)="ver(g)" (keydown.enter)="ver(g)">
+                <td class="font-mono font-medium whitespace-nowrap">{{ numero(g) }}</td>
+                <td>{{ g.tipo }}</td>
+                <td class="whitespace-nowrap">{{ g.fechaInicioTraslado | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <div class="max-w-xs truncate">{{ g.destinatarioNombre }}</div>
+                </td>
+                <td>
+                  <span [class]="'ui-status ' + vista.clase" [title]="g.sunatMensaje ?? ''">
+                    {{ vista.texto }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="ui-list md:hidden" [class.opacity-60]="cargando()">
+        @for (g of p.items; track g.idPublico) {
+          @let vista = vistaEstado(g.estado);
+          <li class="cursor-pointer" tabindex="0" (click)="ver(g)" (keydown.enter)="ver(g)">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-medium">{{ numero(g) }}</span>
+                <span [class]="'ui-status ' + vista.clase">{{ vista.texto }}</span>
+              </div>
+              <div class="truncate text-[0.84rem]">{{ g.destinatarioNombre }}</div>
+              <div class="text-xs text-dim">
+                {{ g.tipo }} · {{ g.fechaInicioTraslado | date: 'dd/MM/yyyy' }}
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (p.total > 0) {
+        <div class="ui-pager">
+          <span>{{ rango() }}</span>
+          @if (totalPaginas() > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página anterior"
+                [disabled]="p.numeroPagina <= 1"
+                (click)="irA(p.numeroPagina - 1)"
+              >
+                <app-icon name="chevron-left" [size]="17" />
+              </button>
+              <span class="px-1">{{ p.numeroPagina }} / {{ totalPaginas() }}</span>
+              <button
+                type="button"
+                class="ui-icon-btn"
+                aria-label="Página siguiente"
+                [disabled]="p.numeroPagina >= totalPaginas()"
+                (click)="irA(p.numeroPagina + 1)"
+              >
+                <app-icon name="chevron-right" [size]="17" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  }
+</section>
+
+<app-modal [(abierto)]="abierto" ancho="lg" [titulo]="tituloDetalle()">
+  @if (cargandoDetalle()) {
+    <div class="ui-empty">
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+    </div>
+  } @else if (errorDetalle(); as mensaje) {
+    <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="18" />{{ mensaje }}</div>
+  } @else if (detalle(); as d) {
+    <app-guia-remision-detalle [guia]="d" (actualizada)="alActualizar($event)" />
+  }
+  <ng-container pie>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cerrar</button>
+  </ng-container>
+</app-modal>

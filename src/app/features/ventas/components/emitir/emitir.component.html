@@ -27,7 +27,12 @@
       />
     </div>
     <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
-      <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="nuevo()">
+      <button
+        #emitirOtro
+        type="button"
+        class="ui-btn ui-btn-primary max-sm:w-full"
+        (click)="nuevo()"
+      >
         <app-icon name="file-plus-2" [size]="17" />Emitir otro comprobante
       </button>
       <a
@@ -90,41 +95,54 @@
           placeholder="Describe el motivo de la nota."
         ></textarea>
       }
-      <div
-        class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
-        role="radiogroup"
-        aria-label="Tipo de comprobante"
-      >
-        <button
-          type="button"
-          role="radio"
-          class="ui-btn ui-btn-sm"
-          [class.ui-btn-primary]="!esFactura()"
-          [class.ui-btn-ghost]="esFactura()"
-          [attr.aria-checked]="!esFactura()"
-          (click)="cambiarTipo('03')"
+      <!-- En una nota el tipo ya está decidido (crédito o débito): cambiarlo aquí perdería la nota. -->
+      @if (!esNota()) {
+        <div
+          class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
+          role="radiogroup"
+          aria-label="Tipo de comprobante"
         >
-          Boleta electrónica
-        </button>
-        <button
-          type="button"
-          role="radio"
-          class="ui-btn ui-btn-sm"
-          [class.ui-btn-primary]="esFactura()"
-          [class.ui-btn-ghost]="!esFactura()"
-          [attr.aria-checked]="esFactura()"
-          (click)="cambiarTipo('01')"
-        >
-          Factura electrónica
-        </button>
-      </div>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="!esFactura()"
+            [class.ui-btn-ghost]="esFactura()"
+            [attr.aria-checked]="!esFactura()"
+            (click)="cambiarTipo('03')"
+          >
+            Boleta electrónica
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="ui-btn ui-btn-sm"
+            [class.ui-btn-primary]="esFactura()"
+            [class.ui-btn-ghost]="!esFactura()"
+            [attr.aria-checked]="esFactura()"
+            (click)="cambiarTipo('01')"
+          >
+            Factura electrónica
+          </button>
+        </div>
+      }
+
+      @if (sinCertificado()) {
+        <div class="ui-alert is-warn" role="alert">
+          <app-icon name="shield-alert" [size]="18" />
+          <div>
+            Tu empresa aún no tiene el certificado digital y la clave SOL: sin ellos no podemos
+            enviar tus comprobantes a SUNAT.
+            <a class="ui-link" routerLink="/configuracion/certificado">Configúralo aquí</a>.
+          </div>
+        </div>
+      }
 
       @if (!cargandoSeries() && seriesDelTipo().length === 0) {
         <div class="ui-alert is-warn" role="alert">
           <app-icon name="circle-alert" [size]="18" />
           <div>
-            Aún no tienes una serie activa para
-            {{ esFactura() ? 'facturas electrónicas' : 'boletas electrónicas' }}.
+            Aún no tienes una serie activa para {{ nombreSeriesFaltantes() }}.
             @if (puedeCrearSeries()) {
               <a class="ui-link" routerLink="/configuracion/series">Créala aquí</a>.
             } @else {
@@ -301,13 +319,175 @@
                 </button>
                 <span class="ml-auto text-[0.8rem] text-dim">
                   En cuotas: {{ sumaCuotas() | currency: 'PEN' : simbolo() }} de
-                  {{ totales().total | currency: 'PEN' : simbolo() }}
+                  {{ netoPendiente() | currency: 'PEN' : simbolo() }}
                 </span>
               </div>
               @if (errorCuotas(); as mensaje) {
                 <p class="ui-field-error">{{ mensaje }}</p>
               }
             </div>
+          }
+        </div>
+      }
+
+      <!-- Operación de la factura: exportación, detracción, percepción, retención y anticipo -->
+      @if (esFactura()) {
+        <div class="flex flex-col gap-3 border-t border-line pt-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-operacion">Tipo de operación</label>
+              <select
+                id="emitir-operacion"
+                class="ui-select"
+                formControlName="tipoOperacion"
+                (change)="alCambiarOperacion()"
+              >
+                @for (o of tiposOperacion; track o.codigo) {
+                  <option [value]="o.codigo">{{ o.nombre }}</option>
+                }
+              </select>
+            </div>
+            @if (!enSoles()) {
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-tipo-cambio">Tipo de cambio (S/ por US$)</label>
+                <input
+                  id="emitir-tipo-cambio"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="3.750"
+                  formControlName="tipoCambio"
+                  [class.is-invalid]="errorOperacion('tipoCambio')"
+                  (focus)="seleccionar($event)"
+                />
+                @if (errorOperacion('tipoCambio'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                }
+              </div>
+            }
+          </div>
+          @if (exportacion()) {
+            <p class="m-0 text-xs text-dim">
+              Exportación: los ítems van sin IGV y el cliente es del exterior (pasaporte, carné de
+              extranjería o documento de su país).
+            </p>
+          }
+
+          @if (conDetraccion()) {
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-codigo">Bien o servicio</label>
+                <select
+                  id="emitir-det-codigo"
+                  class="ui-select"
+                  formControlName="detraccionCodigo"
+                  [class.is-invalid]="errorOperacion('detraccionCodigo')"
+                >
+                  <option value="">Elige…</option>
+                  @for (b of bienesDetraccion(); track b.codigo) {
+                    <option [value]="b.codigo">{{ b.codigo }} · {{ b.descripcion }}</option>
+                  }
+                </select>
+                @if (errorOperacion('detraccionCodigo'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-porcentaje">%</label>
+                <input
+                  id="emitir-det-porcentaje"
+                  class="ui-input text-right"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="12"
+                  formControlName="detraccionPorcentaje"
+                  [class.is-invalid]="errorOperacion('detraccionPorcentaje')"
+                  (focus)="seleccionar($event)"
+                />
+              </div>
+            </div>
+            @if (errorOperacion('detraccionPorcentaje'); as mensaje) {
+              <p class="ui-field-error -mt-2">{{ mensaje }}</p>
+            }
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-cuenta">Cuenta de detracciones</label>
+                <input
+                  id="emitir-det-cuenta"
+                  class="ui-input font-mono"
+                  autocomplete="off"
+                  maxlength="30"
+                  placeholder="00-000-000000"
+                  formControlName="detraccionCuenta"
+                  [class.is-invalid]="errorOperacion('detraccionCuenta')"
+                />
+                @if (errorOperacion('detraccionCuenta'); as mensaje) {
+                  <p class="ui-field-error">{{ mensaje }}</p>
+                } @else {
+                  <span class="text-[0.7rem] text-dim"
+                    >Tu cuenta en el Banco de la Nación. Guárdala en «Datos de la empresa».</span
+                  >
+                }
+              </div>
+              <div class="ui-field">
+                <label class="ui-label" for="emitir-det-medio">Medio de pago</label>
+                <select
+                  id="emitir-det-medio"
+                  class="ui-select"
+                  formControlName="detraccionMedioPago"
+                >
+                  @for (m of mediosPago(); track m.codigo) {
+                    <option [value]="m.codigo">{{ m.descripcion }}</option>
+                  } @empty {
+                    <option value="001">Depósito en cuenta</option>
+                  }
+                </select>
+              </div>
+            </div>
+            @if (montoDetraccion() !== null) {
+              <p class="m-0 text-[0.8rem] text-muted">
+                Detracción:
+                <strong class="text-text">{{ montoDetraccion() | currency: 'PEN' : 'S/ ' }}</strong>
+                (el cliente la deposita en tu cuenta del Banco de la Nación).
+              </p>
+            }
+          }
+
+          @if (conPercepcion()) {
+            <div class="ui-field">
+              <label class="ui-label" for="emitir-percepcion">Régimen de percepción</label>
+              <select id="emitir-percepcion" class="ui-select" formControlName="percepcionCodigo">
+                @for (r of regimenesPercepcion; track r.codigo) {
+                  <option [value]="r.codigo">{{ r.nombre }}</option>
+                }
+              </select>
+              @if (montoPercepcion() !== null) {
+                <span class="text-[0.8rem] text-muted"
+                  >Percepción: {{ montoPercepcion() | currency: 'PEN' : 'S/ ' }} · Solo al
+                  contado.</span
+                >
+              }
+            </div>
+          }
+
+          @if (operacion() === '0101') {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="retencionIgv" />
+              El cliente es agente de retención (retiene el {{ tasaRetencion }} % del IGV)
+            </label>
+            @if (errorOperacion('retencionIgv'); as mensaje) {
+              <p class="ui-field-error -mt-2">{{ mensaje }}</p>
+            } @else if (conRetencion()) {
+              <span class="-mt-2 text-[0.8rem] text-muted"
+                >Retención: {{ montoRetencion() | currency: 'PEN' : simbolo() }}</span
+              >
+            }
+          }
+          @if (anticiposElegidos().length === 0) {
+            <label class="ui-check">
+              <input type="checkbox" formControlName="esAnticipo" />
+              Es una factura por un anticipo recibido
+            </label>
           }
         </div>
       }
@@ -330,12 +510,18 @@
             si te pide la boleta a su nombre.
           </p>
         } @else {
-          <div [class]="esFactura() ? 'grid gap-3' : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'">
-            @if (!esFactura()) {
+          <div
+            [class]="
+              esFactura() && !exportacion()
+                ? 'grid gap-3'
+                : 'grid grid-cols-[minmax(0,7rem)_1fr] gap-3'
+            "
+          >
+            @if (!esFactura() || exportacion()) {
               <div class="ui-field">
                 <label class="ui-label" for="emitir-cli-tipo">Documento</label>
                 <select id="emitir-cli-tipo" class="ui-select" formControlName="clienteTipo">
-                  @for (t of documentosBoleta; track t.codigo) {
+                  @for (t of documentosCliente(); track t.codigo) {
                     <option [value]="t.codigo">
                       {{ t.codigo === '4' ? 'C. ext.' : t.nombre }}
                     </option>
@@ -345,7 +531,7 @@
             }
             <div class="ui-field">
               <label class="ui-label" for="emitir-cli-num">
-                {{ esFactura() ? 'RUC del cliente' : 'Número' }}
+                {{ esFactura() && !exportacion() ? 'RUC del cliente' : 'Número' }}
               </label>
               <div class="ui-input-wrap">
                 <input
@@ -359,7 +545,7 @@
                       : 'text'
                   "
                   [class.is-invalid]="errorNumero()"
-                  [placeholder]="esFactura() ? '20123456789' : ''"
+                  [placeholder]="esFactura() && !exportacion() ? '20123456789' : ''"
                   (blur)="consultarDocumento()"
                 />
                 <span class="absolute top-1/2 right-2.5 -translate-y-1/2 text-dim">
@@ -391,6 +577,25 @@
                     <span class="text-warn">{{ c.aviso }}</span>
                   }
                 </p>
+              }
+              @if (ultimaVenta(); as v) {
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs"
+                >
+                  <app-icon name="history" [size]="15" class="text-dim" />
+                  <span class="min-w-0 flex-1">
+                    Última compra: <strong>{{ v.serieNumero }}</strong> del
+                    {{ fechaCorta(v.fechaEmision.slice(0, 10)) }} · {{ v.items.length }}
+                    {{ v.items.length === 1 ? 'ítem' : 'ítems' }}
+                  </span>
+                  <button
+                    type="button"
+                    class="ui-btn ui-btn-ghost ui-btn-sm"
+                    (click)="repetirUltimaVenta()"
+                  >
+                    <app-icon name="copy" [size]="14" />Repetir ítems
+                  </button>
+                </div>
               }
             }
             @case ('no-encontrado') {
@@ -446,6 +651,51 @@
           </div>
         }
       </div>
+
+      <!-- Anticipos del cliente que se descuentan en esta factura -->
+      @if (esFactura() && !esAnticipo() && !exportacion()) {
+        <div class="flex flex-col gap-2 border-t border-line pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Anticipos</h2>
+            <button
+              type="button"
+              class="ui-btn ui-btn-ghost ui-btn-sm"
+              [disabled]="buscandoAnticipos()"
+              (click)="buscarAnticipos()"
+            >
+              <app-icon
+                [name]="buscandoAnticipos() ? 'loader-circle' : 'search'"
+                [size]="15"
+                [class.ui-spin]="buscandoAnticipos()"
+              />Buscar anticipos del cliente
+            </button>
+          </div>
+          @if (anticiposDisponibles(); as lista) {
+            @for (a of lista; track a.idPublico) {
+              <label class="ui-check">
+                <input
+                  type="checkbox"
+                  [checked]="anticipoElegido(a.idPublico)"
+                  (change)="alternarAnticipo(a.idPublico)"
+                />
+                <span
+                  >{{ a.serieNumero }} ·
+                  {{ a.fechaEmision.slice(0, 10).split('-').reverse().join('/') }} ·
+                  {{ a.total | currency: 'PEN' : simbolo() }}</span
+                >
+              </label>
+            } @empty {
+              <p class="m-0 text-[0.84rem] text-dim">
+                Este cliente no tiene facturas de anticipo pendientes de descontar en esta moneda.
+              </p>
+            }
+          } @else {
+            <p class="m-0 text-[0.84rem] text-dim">
+              Si el cliente pagó un adelanto con una factura de anticipo, descuéntalo aquí.
+            </p>
+          }
+        </div>
+      }
     </section>
 
     <!-- Columna derecha: productos, total y emitir -->
@@ -460,43 +710,63 @@
         >
       </div>
 
+      @if (frecuentes().length > 0) {
+        <div
+          class="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Lo que más vendes"
+        >
+          <span class="mr-1 text-xs text-dim">Lo que más vendes:</span>
+          @for (f of frecuentes(); track f.descripcion) {
+            <button
+              type="button"
+              class="ui-chip"
+              [attr.aria-label]="
+                'Agregar ' + f.descripcion + ' a ' + (f.precioUnitario | number: '1.2-2')
+              "
+              (click)="agregarFrecuente(f)"
+            >
+              <app-icon name="plus" [size]="12" />{{ f.descripcion }}
+              <span class="text-dim">{{ f.precioUnitario | number: '1.2-2' }}</span>
+            </button>
+          }
+        </div>
+      }
+
       <!-- Encabezado de columnas (tablet y escritorio) -->
       <div
-        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
+        class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
         aria-hidden="true"
       >
         <span>Descripción</span><span class="text-right">Cant.</span
-        ><span class="text-right">Precio</span><span>IGV</span> <span class="text-right">Total</span
-        ><span></span>
+        ><span class="text-right">Precio</span><span class="text-right">Desc.</span><span>IGV</span>
+        <span class="text-right">Total</span><span></span>
       </div>
 
+      @if (productos().length) {
+        <datalist id="emitir-productos">
+          @for (producto of productos(); track producto.idPublico) {
+            <option [value]="producto.descripcion">
+              {{ producto.codigo }} · {{ producto.precioUnitario | number: '1.2-2' }}
+            </option>
+          }
+        </datalist>
+      }
       @for (item of items.controls; track item; let i = $index) {
         <div
-          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
+          class="grid grid-cols-2 gap-2 max-md:rounded-lg max-md:border max-md:border-line max-md:p-3 md:grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] md:items-start"
           [formGroupName]="i"
         >
           <div class="ui-field col-span-2 md:col-span-1">
             <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
-            @if (productos().length) {
-              <select
-                class="ui-select mb-1 text-xs"
-                aria-label="Elegir producto guardado"
-                (change)="elegirProducto(i, $event)"
-              >
-                <option value="">Elegir producto guardado (opcional)</option>
-                @for (producto of productos(); track producto.idPublico) {
-                  <option [value]="producto.idPublico">
-                    {{ producto.codigo }} · {{ producto.descripcion }}
-                  </option>
-                }
-              </select>
-            }
             <input
               class="ui-input"
               autocomplete="off"
-              placeholder="Qué vendes"
+              placeholder="Qué vendes (o código del producto)"
               formControlName="descripcion"
               [id]="'item-desc-' + i"
+              [attr.list]="productos().length ? 'emitir-productos' : null"
+              (change)="completarProducto(i)"
               [class.is-invalid]="errorItem(i, 'descripcion')"
             />
             @if (errorItem(i, 'descripcion'); as mensaje) {
@@ -536,9 +806,29 @@
             }
           </div>
           <div class="ui-field">
+            <label class="ui-label md:sr-only" [for]="'item-desc-monto-' + i"
+              >Descuento <span class="font-normal text-dim">(opcional)</span></label
+            >
+            <input
+              inputmode="decimal"
+              autocomplete="off"
+              class="ui-input text-right"
+              placeholder="0.00"
+              title="Descuento de la línea, con IGV (lo que el cliente deja de pagar)"
+              formControlName="descuento"
+              [id]="'item-desc-monto-' + i"
+              [class.is-invalid]="errorDescuento(i)"
+              (focus)="seleccionar($event)"
+              (blur)="formatear(i, 'descuento')"
+            />
+            @if (errorDescuento(i); as mensaje) {
+              <p class="ui-field-error">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="ui-field">
             <label class="ui-label md:sr-only" [for]="'item-igv-' + i">IGV</label>
             <select class="ui-select" formControlName="afectacion" [id]="'item-igv-' + i">
-              @for (a of afectaciones; track a.codigo) {
+              @for (a of afectacionesItem(); track a.codigo) {
                 <option [value]="a.codigo">{{ a.nombre }}</option>
               }
             </select>
@@ -577,14 +867,32 @@
         <dl
           class="m-0 ml-auto grid w-full max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.88rem]"
         >
+          @if (totales().descuentos > 0) {
+            <dt class="text-dim">Descuentos</dt>
+            <dd class="m-0 text-right">
+              −{{ totales().descuentos | currency: 'PEN' : simbolo() }}
+            </dd>
+          }
           <dt class="text-dim">Subtotal</dt>
           <dd class="m-0 text-right">{{ totales().base | currency: 'PEN' : simbolo() }}</dd>
           <dt class="text-dim">IGV (18%)</dt>
-          <dd class="m-0 text-right">{{ totales().igv | currency: 'PEN' : simbolo() }}</dd>
+          <dd class="m-0 text-right">{{ igvAPagar() | currency: 'PEN' : simbolo() }}</dd>
+          @if (anticiposElegidos().length > 0) {
+            <dt class="text-dim">Precio de venta</dt>
+            <dd class="m-0 text-right">{{ totales().total | currency: 'PEN' : simbolo() }}</dd>
+            <dt class="text-dim">Anticipos</dt>
+            <dd class="m-0 text-right">
+              −{{ totales().total - totalAPagar() | currency: 'PEN' : simbolo() }}
+            </dd>
+          }
           <dt class="text-base font-semibold">Total</dt>
           <dd class="m-0 text-right text-base font-semibold">
-            {{ totales().total | currency: 'PEN' : simbolo() }}
+            {{ totalAPagar() | currency: 'PEN' : simbolo() }}
           </dd>
+          @if (esFactura() && alCredito() && netoPendiente() < totalAPagar()) {
+            <dt class="text-dim">Neto pendiente</dt>
+            <dd class="m-0 text-right">{{ netoPendiente() | currency: 'PEN' : simbolo() }}</dd>
+          }
         </dl>
 
         @if (errores().length > 0) {

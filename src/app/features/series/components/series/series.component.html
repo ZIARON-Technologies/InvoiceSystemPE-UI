@@ -110,7 +110,7 @@
         class="ui-input font-mono uppercase"
         maxlength="4"
         formControlName="codigo"
-        placeholder="F001"
+        [placeholder]="ejemploSerie[form.controls.tipoDocumento.value] ?? 'F001'"
         [class.is-invalid]="errorCampo('codigo')"
       />
       @if (errorCampo('codigo'); as mensaje) {
@@ -139,9 +139,14 @@
     </div>
   </form>
   <ng-container pie
-    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">Cancelar</button
+    ><button type="button" class="ui-btn ui-btn-ghost" (click)="abierto.set(false)">
+      <app-icon name="x" [size]="17" />Cancelar</button
     ><button type="submit" form="form-serie" class="ui-btn ui-btn-primary" [disabled]="guardando()">
-      {{ guardando() ? 'Guardando…' : 'Crear serie' }}
+      <app-icon
+        [name]="guardando() ? 'loader-circle' : 'save'"
+        [size]="17"
+        [class.ui-spin]="guardando()"
+      />{{ guardando() ? 'Guardando…' : 'Crear serie' }}
     </button></ng-container
   ></app-modal
 >

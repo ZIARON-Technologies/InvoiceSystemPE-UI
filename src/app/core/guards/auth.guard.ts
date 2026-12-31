@@ -4,6 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService, RUTA_ELEGIR_EMPRESA, RUTAS_AUTH } from '../services/auth/auth.service';
 import { ToastService } from '../services/ui/toast.service';
 import { CapacidadesPlanService } from '../services/suscripcion/capacidades-plan.service';
+import { AccesoPlataformaService } from '../services/plataforma/acceso-plataforma.service';
 
 /** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
 export const RUTA_REGISTRAR_EMPRESA = '/elegir-empresa/nueva';
@@ -74,16 +75,32 @@ export const cambioClaveGuard: CanActivateFn = () => {
  * Pantalla que exige un permiso en la empresa activa (`data: { permiso }` no hace falta: se pasa aquí).
  * Sin el permiso vuelve al inicio con un aviso. La API vuelve a comprobarlo en cada llamada.
  */
+/** Exige al menos uno de los permisos indicados en la empresa activa. */
 export const permisoGuard =
-  (permiso: string): CanActivateFn =>
+  (...permisos: string[]): CanActivateFn =>
   () => {
-    if (inject(AuthService).tienePermiso(permiso)) {
+    const auth = inject(AuthService);
+    if (permisos.some((permiso) => auth.tienePermiso(permiso))) {
       return true;
     }
     inject(ToastService).mostrar(
       'Tu perfil no tiene acceso a esa opción. Pídeselo al administrador de la empresa.',
       'err',
     );
+    return inject(Router).createUrlTree(['/inicio']);
+  };
+
+/**
+ * Pantallas de plataforma: solo con el permiso de plataforma vigente (consultado a la API). No reemplaza la
+ * comprobación del servidor, que además exige confirmar la identidad con MFA.
+ */
+export const permisoPlataformaGuard =
+  (permiso: string): CanActivateFn =>
+  async () => {
+    if (await inject(AccesoPlataformaService).tiene(permiso)) {
+      return true;
+    }
+    inject(ToastService).mostrar('No tienes acceso a esa opción de plataforma.', 'err');
     return inject(Router).createUrlTree(['/inicio']);
   };
 

@@ -1,12 +1,12 @@
 <section class="ui-card">
   <div class="ui-toolbar">
     <div>
-      <strong>API keys</strong>
-      <p class="m-0 text-sm text-muted">Para integrar tu sistema mediante la API pública v1.</p>
+      <strong>{{ 'common.apiKeys' | tx }}</strong>
+      <p class="m-0 text-sm text-muted">{{ 'integrations.integrateSystemThroughPublicApi' | tx }}</p>
     </div>
     <span class="flex-1"></span
     ><button class="ui-btn ui-btn-primary" type="button" (click)="isOpen.set(true)">
-      <app-icon name="plus" [size]="17" />Nueva key
+      <app-icon name="plus" [size]="17" />{{ 'integrations.newKey' | tx }}
     </button>
   </div>
   @if (error(); as e) {
@@ -16,11 +16,11 @@
     <table class="ui-table">
       <thead>
         <tr>
-          <th>Nombre</th>
-          <th>Prefijo</th>
-          <th>Tipo de acceso</th>
-          <th>Último uso</th>
-          <th>Estado</th>
+          <th>{{ 'common.name' | tx }}</th>
+          <th>{{ 'integrations.prefix' | tx }}</th>
+          <th>{{ 'integrations.accessType' | tx }}</th>
+          <th>{{ 'integrations.lastUsed' | tx }}</th>
+          <th>{{ 'common.status' | tx }}</th>
           <th></th>
         </tr>
       </thead>
@@ -30,12 +30,12 @@
             <td>{{ k.name }}</td>
             <td class="font-mono">{{ k.prefix }}…</td>
             <td>{{ environmentLabel(k.environment) }}</td>
-            <td>{{ k.lastUsedAt ?? 'Nunca' }}</td>
+            <td>{{ k.lastUsedAt ?? ('integrations.never' | tx) }}</td>
             <td>{{ k.revoked ? 'Revocada' : 'Active' }}</td>
             <td>
               @if (!k.revoked) {
                 <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="revoke(k)">
-                  Revocar
+                  {{ 'common.revoke' | tx }}
                 </button>
               }
             </td>
@@ -47,40 +47,40 @@
 </section>
 <app-modal
   [(isOpen)]="isOpen"
-  title="Nueva API key"
-  subtitle="Guarda el secreto al crearlo; no se podrá volver a mostrar."
+  [title]="'extra.newApiKey' | tx"
+  [subtitle]="'extra.saveSecretWhenCreateCannot' | tx"
   ><form id="api-key-form" [formGroup]="form" (ngSubmit)="create()" class="flex flex-col gap-4">
     <div class="ui-field">
-      <label class="ui-label" for="api-key-name">Nombre</label
+      <label class="ui-label" for="api-key-name">{{ 'common.name' | tx }}</label
       ><input
         id="api-key-name"
         class="ui-input"
         formControlName="name"
-        placeholder="Mi punto de venta"
+        [placeholder]="'integrations.myPointSale' | tx"
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="api-key-environment">Tipo de acceso</label
+      <label class="ui-label" for="api-key-environment">{{ 'integrations.accessType' | tx }}</label
       ><select id="api-key-environment" class="ui-select" formControlName="environment">
-        <option value="Test">Integración</option>
-        <option value="Production">Producción</option>
+        <option value="Test">{{ 'integrations.integration' | tx }}</option>
+        <option value="Production">{{ 'integrations.production' | tx }}</option>
       </select>
     </div>
   </form>
   <ng-container pie
-    ><button class="ui-btn ui-btn-ghost" type="button" (click)="isOpen.set(false)">Cancelar</button
+    ><button class="ui-btn ui-btn-ghost" type="button" (click)="isOpen.set(false)">{{ 'common.cancel' | tx }}</button
     ><button class="ui-btn ui-btn-primary" type="submit" form="api-key-form">
-      Crear
+      {{ 'integrations.create' | tx }}
     </button></ng-container
   ></app-modal
 ><app-modal
   [isOpen]="createdKey() !== null"
-  title="Guarda tu API key"
-  subtitle="Por seguridad, no se volverá a mostrar."
+  [title]="'extra.saveApiKey' | tx"
+  [subtitle]="'extra.securityWillNotShownAgain' | tx"
   ><code class="block break-all rounded border border-line p-3">{{ createdKey() }}</code
   ><ng-container pie
     ><button class="ui-btn ui-btn-primary" type="button" (click)="createdKey.set(null)">
-      Ya la guardé
+      {{ 'integrations.iAlreadySaved' | tx }}
     </button></ng-container
   ></app-modal
 >

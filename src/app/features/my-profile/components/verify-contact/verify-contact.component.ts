@@ -19,7 +19,9 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Código de 6 dígitos (se aceptan espacios). */
 const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
 
@@ -33,26 +35,25 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
  */
 @Component({
   selector: 'app-verify-contact',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
     <app-modal
       [isOpen]="isOpen()"
       (isOpenChange)="isOpen.set($event)"
-      [title]="type() === 'email' ? 'Confirma tu correo' : 'Verifica tu celular'"
+      [title]="type() === 'email' ? ('common.confirmEmail' | tx) : ('my-profile.verifyPhone' | tx)"
       width="sm"
     >
       <form id="form-contact" class="flex flex-col gap-4" novalidate (submit)="send($event)">
         @if (!aSent()) {
           @if (type() === 'email') {
             <p class="m-0 text-muted">
-              Te enviaremos un código de 6 dígitos a <strong>{{ email() }}</strong>.
+              {{ 'my-profile.weWillSend6Digit' | tx }} <strong>{{ email() }}</strong>.
             </p>
           } @else {
             <p class="m-0 text-muted">
-              Te enviaremos un código a tu celular <strong>{{ phone() }}</strong>. ¿Cómo
-              prefieres recibirlo?
+              {{ 'my-profile.weWillSendCodePhone' | tx }} <strong>{{ phone() }}</strong>{{ 'my-profile.howWouldLikeReceive' | tx }}
             </p>
-            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Cómo recibir el código">
+            <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="'my-profile.howReceiveCode' | tx">
               @for (c of channels(); track c) {
                 <label class="ui-check">
                   <input
@@ -70,14 +71,14 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
           <div class="ui-alert is-ok" role="status">
             <app-icon [name]="type() === 'email' ? 'mail' : 'phone'" [size]="17" />
             <span
-              >Enviamos el código a <strong>{{ aSent() }}</strong>.
+              >{{ 'my-profile.weSentCode' | tx }} <strong>{{ aSent() }}</strong>.
               @if (type() === 'email') {
-                Revisa también la carpeta de correo no deseado.
+                {{ 'my-profile.alsoCheckSpamFolder' | tx }}
               }
             </span>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="contact-code">Código de 6 dígitos</label>
+            <label class="ui-label" for="contact-code">{{ 'common.n6DigitCode' | tx }}</label>
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
               <input
@@ -101,7 +102,7 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
             [disabled]="processing()"
             (click)="request()"
           >
-            Enviar otro código
+            {{ 'common.sendAnotherCode' | tx }}
           </button>
         }
         @if (error(); as message) {
@@ -112,7 +113,7 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
       </form>
       <ng-container pie>
         <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           type="submit"
@@ -123,7 +124,7 @@ const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
           @if (processing()) {
             <app-icon name="loader-circle" [size]="16" class="ui-spin" />
           }
-          {{ aSent() ? 'Verificar' : 'Enviar código' }}
+          {{ aSent() ? 'Verificar' : ('common.sendCode' | tx) }}
         </button>
       </ng-container>
     </app-modal>
@@ -180,9 +181,9 @@ export class VerifyContactComponent {
     }
     const value = this.code.value;
     if (value.trim() === '') {
-      return 'Escribe el código de 6 dígitos que te llegó.';
+      return tx('common.enter6DigitCodeReceived');
     }
-    return CODE.test(value) ? null : 'El código tiene 6 dígitos.';
+    return CODE.test(value) ? null : tx('common.codeHas6Digits');
   }
 
   /** Envía el código o lo verifica según el paso activo de la ventana. */
@@ -243,7 +244,7 @@ export class VerifyContactComponent {
         this.processing.set(false);
         this.isOpen.set(false);
         this.toast.show(
-          this.type() === 'email' ? 'Confirmaste tu correo.' : 'Verificaste tu celular.',
+          this.type() === 'email' ? tx('my-profile.confirmedEmail') : tx('my-profile.verifiedPhone'),
           'ok',
         );
         this.verified.emit();

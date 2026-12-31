@@ -4,7 +4,7 @@
   <button
     type="button"
     class="app-header-btn"
-    [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+    [attr.aria-label]="theme.isDark() ? ('common.switchLightMode' | tx) : ('common.switchDarkMode' | tx)"
     (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
   >
     <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
@@ -14,19 +14,18 @@
   <button
     type="button"
     class="ui-btn ui-btn-ghost ui-btn-sm"
-    aria-label="Cerrar sesión"
+    [attr.aria-label]="'common.signOut' | tx"
     (click)="signOut()"
   >
-    <app-icon name="log-out" [size]="16" /><span class="app-choose-exit">Cerrar sesión</span>
+    <app-icon name="log-out" [size]="16" /><span class="app-choose-exit">{{ 'common.signOut' | tx }}</span>
   </button>
 </header>
 
 <main class="app-choose-main">
   <div class="app-choose-intro">
-    <h1 class="app-choose-title">¿Con qué empresa vas a trabajar?</h1>
+    <h1 class="app-choose-title">{{ 'companies.whichCompanyAreGoingWork' | tx }}</h1>
     <p class="app-choose-subtitle">
-      Hola, {{ session.names() }}. Selecciona una empresa y pulsa <strong>Continuar</strong>.
-      Podrás cambiarla cuando quieras desde tu nombre, arriba a la derecha.
+      {{ 'companies.hiSelectCompanyPress' | tx: { names: (session.names()) } }} <strong>{{ 'common.continue' | tx }}</strong>{{ 'companies.canChangeWheneverWantFrom' | tx }}
     </p>
   </div>
 
@@ -43,9 +42,9 @@
         (keydown)="onKeydown($event)"
         type="text"
         inputmode="search"
-        aria-label="Buscar empresa por RUC o razón social"
+        [attr.aria-label]="'companies.searchCompanyRucLegalName' | tx"
         aria-controls="company-list"
-        placeholder="Buscar por RUC o razón social…"
+        [placeholder]="'companies.searchRucLegalName' | tx"
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
@@ -57,8 +56,8 @@
         <button
           type="button"
           class="ui-icon-btn"
-          aria-label="Limpiar búsqueda"
-          title="Limpiar búsqueda"
+          [attr.aria-label]="'companies.clearSearch' | tx"
+          [title]="'companies.clearSearch' | tx"
           (click)="clear()"
         >
           <app-icon name="x" [size]="16" />
@@ -72,8 +71,8 @@
             <button
               type="button"
               class="ui-icon-btn"
-              aria-label="Página anterior"
-              title="Página anterior (Re Pág)"
+              [attr.aria-label]="'common.previousPage' | tx"
+              [title]="'companies.previousPagePageUp' | tx"
               [disabled]="page() <= 1 || searching()"
               (click)="irA(page() - 1)"
             >
@@ -82,8 +81,8 @@
             <button
               type="button"
               class="ui-icon-btn"
-              aria-label="Página siguiente"
-              title="Página siguiente (Av Pág)"
+              [attr.aria-label]="'common.nextPage' | tx"
+              [title]="'companies.nextPagePageDown' | tx"
               [disabled]="page() >= pagesTotal() || searching()"
               (click)="irA(page() + 1)"
             >
@@ -97,12 +96,12 @@
     <!-- Encabezado de columnas (desde tablet) -->
     <div class="app-choose-cols" aria-hidden="true">
       <span></span>
-      <span>Razón social</span>
+      <span>{{ 'common.legalName' | tx }}</span>
       <span>RUC</span>
-      <span>Tu perfil</span>
+      <span>{{ 'companies.role' | tx }}</span>
     </div>
 
-    <div id="company-list" role="radiogroup" aria-label="Tus empresas">
+    <div id="company-list" role="radiogroup" [attr.aria-label]="'companies.companies' | tx">
       @for (company of result().items; track company.publicId; let i = $index) {
         @let isCurrent = company.publicId === current()?.publicId;
         @let chosen = i === selected();
@@ -133,7 +132,7 @@
                 <span [class.is-match]="chunk.matches">{{ chunk.text }}</span>
               }
               @if (isCurrent) {
-                <span class="app-choose-current">Actual</span>
+                <span class="app-choose-current">{{ 'companies.current' | tx }}</span>
               }
             </span>
           </span>
@@ -149,10 +148,9 @@
         @if (!searching()) {
           <p class="app-choose-empty">
             @if (textHas()) {
-              No hay empresas que coincidan con «{{ text().trim() }}». Prueba con el RUC o con otra
-              parte del nombre.
+              {{ 'companies.noCompaniesMatchTryRuc' | tx: { text: (text().trim()) } }}
             } @else {
-              No encontramos tus empresas. Recarga la página o registra una nueva.
+              {{ 'companies.weCouldNotFindCompanies' | tx }}
             }
           </p>
         }
@@ -163,19 +161,18 @@
   <!-- Barra de acciones: queda pegada abajo aunque la lista sea larga -->
   <div class="app-choose-foot">
     <a [routerLink]="registerPath" class="ui-btn ui-btn-ghost">
-      <app-icon name="plus" [size]="16" />Registrar otra empresa
+      <app-icon name="plus" [size]="16" />{{ 'companies.registerAnotherCompany' | tx }}
     </a>
     <span class="app-choose-help"
-      >Clic: seleccionar · <kbd>↑</kbd> <kbd>↓</kbd> moverse · <kbd>Enter</kbd> o doble clic:
-      continuar
+      >{{ 'companies.clickSelect' | tx }} <kbd>↑</kbd> <kbd>↓</kbd> {{ 'companies.move' | tx }} <kbd>Enter</kbd> {{ 'companies.doubleClickContinue' | tx }}
       @if (current()) {
-        · <kbd>Esc</kbd> volver
+        · <kbd>Esc</kbd> {{ 'companies.back' | tx }}
       }
     </span>
     <span class="flex-1"></span>
     @if (current()) {
       <button type="button" class="ui-btn ui-btn-ghost" [disabled]="signingIn()" (click)="goBack()">
-        <app-icon name="arrow-left" [size]="16" />Volver al panel
+        <app-icon name="arrow-left" [size]="16" />{{ 'companies.backDashboard' | tx }}
       </button>
     }
     <button
@@ -185,9 +182,9 @@
       (click)="proceed()"
     >
       @if (signingIn()) {
-        <app-icon name="loader-circle" [size]="16" class="ui-spin" />Abriendo…
+        <app-icon name="loader-circle" [size]="16" class="ui-spin" />{{ 'companies.opening' | tx }}
       } @else {
-        Continuar<app-icon name="arrow-right" [size]="16" />
+        {{ 'common.continue' | tx }}<app-icon name="arrow-right" [size]="16" />
       }
     </button>
   </div>

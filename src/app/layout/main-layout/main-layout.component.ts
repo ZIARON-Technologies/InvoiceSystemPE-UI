@@ -19,7 +19,9 @@ import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
-
+
+import { TxPipe } from '../../core/i18n/tx.pipe';
+import { tx } from '../../core/i18n/tx';
 /**
  * Layout de las pantallas con sesión: brand + sidebar, header, contenido (título y breadcrumb)
  * y footer. Misma estructura que peajes. Los estilos están en styles.css, sección 4.
@@ -31,7 +33,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
  */
 @Component({
   selector: 'app-main-layout',
-  imports: [
+  imports: [TxPipe, 
     RouterOutlet,
     RouterLink,
     HeaderComponent,
@@ -76,7 +78,7 @@ export class MainLayoutComponent {
     );
     if (withoutPermission) {
       this.toast.show(
-        'En esta empresa tu perfil no tiene acceso a esa opción. Te llevamos al inicio.',
+        tx('layout.companyRoleDoesNotHave'),
         'info',
       );
       void this.router.navigateByUrl('/start');

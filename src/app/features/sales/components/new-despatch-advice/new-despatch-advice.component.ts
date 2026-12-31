@@ -69,7 +69,9 @@ import { DatePickerComponent } from '../../../../shared/components/date-picker/d
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
 import { DespatchAdviceDetailComponent } from '../despatch-advice-detail/despatch-advice-detail.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Placa: 6 a 8 letras o números (el guion se quita). La misma regla que la API (`ReglasGuiaRemision`). */
 const PLATE = /^[A-Z0-9]{6,8}$/;
 /** Licencia de conducir: 9 a 10 letras o números. */
@@ -86,11 +88,11 @@ export type PartName = 'recipient' | 'provider' | 'buyer' | 'sender' | 'payer';
 
 /** Texto de cada parte para títulos y mensajes. */
 const PART_TEXT: Record<PartName, { title: string; de: string }> = {
-  recipient: { title: 'Destinatario', de: 'del destinatario' },
-  provider: { title: 'Proveedor', de: 'del proveedor' },
-  buyer: { title: 'Comprador', de: 'del comprador' },
-  sender: { title: 'Sender', de: 'del remitente' },
-  payer: { title: 'Quién paga el flete', de: 'de quien paga el flete' },
+  recipient: { get title() { return tx('sales.recipient'); }, get de() { return tx('sales.recipient2'); } },
+  provider: { title: 'Proveedor', get de() { return tx('sales.supplier'); } },
+  buyer: { title: 'Comprador', get de() { return tx('sales.buyer'); } },
+  sender: { title: 'Sender', get de() { return tx('sales.sender3'); } },
+  payer: { get title() { return tx('sales.whoPaysFreight'); }, get de() { return tx('sales.whoeverPaysFreight'); } },
 };
 
 /** Fila de un documento relacionado en el formulario. */
@@ -114,7 +116,7 @@ interface DespatchAdviceResult {
  */
 @Component({
   selector: 'app-new-despatch-advice',
-  imports: [
+  imports: [TxPipe, 
     ReactiveFormsModule,
     RouterLink,
     NgTemplateOutlet,
@@ -147,7 +149,7 @@ export class NewDespatchAdviceComponent {
   protected readonly publicValue = PUBLIC_TRANSPORT;
   protected readonly privateValue = PRIVATE_TRANSPORT;
   protected readonly documentMax = DESPATCH_ADVICE_DOCUMENT_MAX;
-  protected readonly dateMessages = { dateMin: 'El traslado no puede empezar antes de hoy.' };
+  protected readonly dateMessages = { dateMin: tx('sales.transportCannotStartBeforeToday') };
 
   protected readonly series = signal<Series[]>([]);
   protected readonly seriesLoading = signal(true);
@@ -237,7 +239,7 @@ export class NewDespatchAdviceComponent {
     if (requiresBuyer(type, reason)) {
       list.push('buyer');
     }
-    if (type === 'Carrier' && this.value().freightPayer === 'Tercero') {
+    if (type === 'Carrier' && this.value().freightPayer === tx('common.thirdParty')) {
       list.push('payer');
     }
     return list;
@@ -395,7 +397,7 @@ export class NewDespatchAdviceComponent {
         this.searching.set(null);
         this.notices.update((a) => ({
           ...a,
-          [name]: 'No encontramos ese documento. Escribe el nombre a mano.',
+          [name]: tx('sales.weCouldNotFindDocument'),
         }));
       },
     });
@@ -436,9 +438,9 @@ export class NewDespatchAdviceComponent {
       return own;
     }
     return fieldError(control, this.sent(), {
-      required: 'Este dato es obligatorio.',
-      pattern: path.endsWith('ubigeo') ? 'Elige el distrito de la lista.' : 'Revisa este dato.',
-      zeroAGreater: 'Debe ser mayor a cero.',
+      required: tx('common.fieldRequired'),
+      pattern: path.endsWith('ubigeo') ? tx('sales.chooseDistrictFromList') : tx('sales.checkField'),
+      zeroAGreater: tx('sales.mustGreaterThanZero'),
     });
   }
 
@@ -475,15 +477,15 @@ export class NewDespatchAdviceComponent {
     if (path === 'reasonDescription') {
       const text = value(path);
       return this.withReasonDescription() && (!text || text.length > 100)
-        ? 'Describe el motivo del traslado (hasta 100 caracteres).'
+        ? tx('sales.describeReasonTransportUp100')
         : null;
     }
     if (path === 'observations') {
-      return value(path).length > 250 ? 'Las observaciones tienen hasta 250 caracteres.' : null;
+      return value(path).length > 250 ? tx('sales.observationsHaveUp250Characters') : null;
     }
     if (path === 'mtcRecord' || path === 'carrier.mtcRecord') {
       const mtc = value(path).toUpperCase();
-      return mtc && !MTC.test(mtc) ? 'El registro MTC tiene hasta 20 letras o números.' : null;
+      return mtc && !MTC.test(mtc) ? tx('sales.mtcRegistrationHasUp20') : null;
     }
     if (root in PART_TEXT && this.parts().includes(root as PartName)) {
       return this.partError(root as PartName, field);
@@ -491,17 +493,17 @@ export class NewDespatchAdviceComponent {
     if (field === 'establishmentCode' && this.withEstablishments()) {
       return /^\d{4}$/.test(value(path))
         ? null
-        : 'Indica el código de establecimiento SUNAT (4 dígitos; 0000 si es tu domicilio fiscal).';
+        : tx('extra.enterSunatEstablishmentCode4');
     }
     if (root === 'carrier' && this.withCarrier()) {
       if (field === 'ruc' && !/^\d{11}$/.test(value(path))) {
-        return 'Indica el RUC del transportista (11 dígitos).';
+        return tx('sales.enterCarrierRuc11Digits');
       }
       if (field === 'ruc' && value(path) === this.company()?.ruc) {
-        return 'Si tu empresa hace el traslado, elige transporte privado.';
+        return tx('sales.ifCompanyDoesTransportChoose');
       }
       if (field === 'legalName' && !value(path)) {
-        return 'Indica la razón social del transportista.';
+        return tx('sales.enterCarrierLegalName');
       }
     }
     if ((path === 'vehiclePlate' || root === 'driver') && this.withVehicle()) {
@@ -518,24 +520,24 @@ export class NewDespatchAdviceComponent {
     const de = PART_TEXT[part].de;
     const number = group.documentNumber.trim();
     if (field === 'documentType' && !group.documentType) {
-      return `Elige el tipo de documento ${de}.`;
+      return tx('sales.chooseDocumentType', { de: de });
     }
     if (field === 'documentNumber') {
       if (group.documentType === '6' && !/^\d{11}$/.test(number)) {
-        return `El RUC ${de} tiene 11 dígitos.`;
+        return tx('sales.rucHas11Digits', { de: de });
       }
       if (group.documentType === '1' && !/^\d{8}$/.test(number)) {
-        return `El DNI ${de} tiene 8 dígitos.`;
+        return tx('sales.dniHas8Digits', { de: de });
       }
       if (!GENERAL_DOCUMENT.test(number)) {
-        return `Indica el documento ${de} (hasta 15 letras o números).`;
+        return tx('sales.enterDocumentUp15Letters', { de: de });
       }
       if (part === 'provider' && number === this.company()?.ruc) {
-        return 'El proveedor no puede ser tu propia empresa.';
+        return tx('sales.supplierCannotOwnCompany');
       }
     }
     if (field === 'name' && !group.name.trim()) {
-      return `Indica el nombre o la razón social ${de}.`;
+      return tx('sales.enterNameLegalName', { de: de });
     }
     return null;
   }
@@ -546,24 +548,24 @@ export class NewDespatchAdviceComponent {
       case 'vehiclePlate':
         return PLATE.test(value.toUpperCase().replace(/[-\s]/g, ''))
           ? null
-          : 'Indica la placa (6 a 8 letras o números). Ejemplo: ABC123.';
+          : tx('sales.enterPlate68Letters');
       case 'driver.documentType':
-        return value ? null : 'Elige el tipo de documento del conductor.';
+        return value ? null : tx('sales.chooseDriverDocumentType');
       case 'driver.documentNumber':
         if (driver.documentType === '1') {
-          return /^\d{8}$/.test(value) ? null : 'El DNI del conductor tiene 8 dígitos.';
+          return /^\d{8}$/.test(value) ? null : tx('sales.driverDniHas8Digits');
         }
         return GENERAL_DOCUMENT.test(value)
           ? null
-          : 'Indica el documento del conductor (hasta 15 letras o números).';
+          : tx('sales.enterDriverDocumentUp15');
       case 'driver.names':
-        return value ? null : 'Indica los nombres del conductor.';
+        return value ? null : tx('sales.enterDriverNames');
       case 'driver.surnames':
-        return value ? null : 'Indica los apellidos del conductor.';
+        return value ? null : tx('sales.enterDriverSurnames');
       case 'driver.license':
         return LICENSE.test(value.toUpperCase())
           ? null
-          : 'Indica la licencia (9 o 10 letras o números). Ejemplo: Q12345678.';
+          : tx('sales.enterLicense910Letters');
       default:
         return null;
     }
@@ -578,11 +580,11 @@ export class NewDespatchAdviceComponent {
     const withRuc = DOCUMENTS_WITH_RUC.includes(document.documentType);
     const number = document.number.trim().toUpperCase();
     if (field === 'documentType' && !document.documentType) {
-      return 'Elige el tipo de documento.';
+      return tx('sales.chooseDocumentType2');
     }
     if (field === 'number') {
       if (withRuc ? !SERIES_NUMBER.test(number) : !number || number.length > 100) {
-        return 'Escribe la serie y el número. Ejemplo: F001-123.';
+        return tx('sales.enterSeriesNumberExampleF001');
       }
       const repeated = this.documents.controls.some(
         (c, i) =>
@@ -593,11 +595,11 @@ export class NewDespatchAdviceComponent {
             .toUpperCase() === number,
       );
       if (repeated) {
-        return 'Ya relacionaste este documento.';
+        return tx('sales.alreadyLinkedDocument');
       }
     }
     if (field === 'issuerRuc' && withRuc && !/^\d{11}$/.test(document.issuerRuc.trim())) {
-      return 'Indica el RUC de quien lo emitió (11 dígitos).';
+      return tx('sales.enterRucIssuer11Digits');
     }
     return null;
   }
@@ -624,16 +626,16 @@ export class NewDespatchAdviceComponent {
       return;
     }
     const data = this.data();
-    const forItem = data.recipient?.name ?? this.company()?.legalName ?? 'tu empresa';
+    const forItem = data.recipient?.name ?? this.company()?.legalName ?? tx('sales.company');
     if (
       !(await this.confirm.ask({
-        title: `¿Emitir la ${this.typeName().toLowerCase()}?`,
+        title: tx('sales.issue', { typeName: this.typeName().toLowerCase() }),
         message:
-          `Se emitirá la guía para ${forItem} con ${data.items.length} ` +
+          tx('sales.despatchAdviceWillIssued', { forItem: forItem, items: data.items.length }) +
           `${data.items.length === 1 ? 'bien' : 'bienes'} (${data.grossWeight} ${data.weightUnit}), ` +
-          `con inicio del traslado el ${data.transferStartDate.split('-').reverse().join('/')}, ` +
-          'y se enviará a SUNAT.',
-        accept: 'Sí, emitir guía',
+          tx('sales.transportStarting', { join: data.transferStartDate.split('-').reverse().join('/') }) +
+          tx('sales.willSentSunat'),
+        accept: tx('sales.yesIssueDespatchAdvice'),
       }))
     ) {
       return;
@@ -644,7 +646,7 @@ export class NewDespatchAdviceComponent {
       error: (error: unknown) => {
         this.issuing.set(false);
         if (!applyErrorsApi(this.form, error)) {
-          this.errorGeneral.set(errorMessage(error, 'No pudimos registrar la guía.'));
+          this.errorGeneral.set(errorMessage(error, tx('sales.weCouldNotRecordDespatch')));
         }
       },
     });
@@ -658,7 +660,7 @@ export class NewDespatchAdviceComponent {
       error: (error: unknown) =>
         this.finish({
           despatchAdvice,
-          submissionError: errorMessage(error, 'No pudimos enviarla a SUNAT.'),
+          submissionError: errorMessage(error, tx('sales.weCouldNotSendSunat')),
         }),
     });
   }
@@ -668,11 +670,11 @@ export class NewDespatchAdviceComponent {
     this.result.set(result);
     const number = despatchAdviceNumber(result.despatchAdvice);
     if (result.submissionError) {
-      this.toast.show(`Guía ${number} registrada, pero no se envió a SUNAT.`, 'err');
+      this.toast.show(tx('sales.despatchAdviceRecordedButWas', { number: number }), 'err');
     } else {
       const currentView = despatchAdviceStatusView(result.despatchAdvice.status);
       this.toast.show(
-        `Guía ${number}: ${currentView.text.toLowerCase()}.`,
+        tx('sales.despatchAdvice4', { number: number, text: currentView.text.toLowerCase() }),
         currentView.class === 'is-ok' ? 'ok' : currentView.class === 'is-err' ? 'err' : 'info',
       );
     }

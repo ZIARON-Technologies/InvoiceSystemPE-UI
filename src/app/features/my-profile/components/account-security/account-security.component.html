@@ -2,7 +2,7 @@
   <div class="ui-card-header">
     <span class="ui-kpi-icon"><app-icon name="shield-check" [size]="17" /></span>
     <div class="min-w-0 flex-1">
-      <h2 class="ui-card-title" id="security-title">Seguridad de tu cuenta</h2>
+      <h2 class="ui-card-title" id="security-title">{{ 'my-profile.accountSecurity' | tx }}</h2>
       <div class="ui-card-subtitle">{{ subtitle() }}</div>
       @if (status() && level().text) {
         <span class="ui-status mt-2 sm:hidden!" [class]="level().class">{{ level().text }}</span>
@@ -17,14 +17,14 @@
 
   @if (loading() && !status()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="20" class="ui-spin" />Revisando tu protección…
+      <app-icon name="loader-circle" [size]="20" class="ui-spin" />{{ 'my-profile.checkingProtection' | tx }}
     </div>
   } @else if (loadError(); as message) {
     <div class="p-[1.15rem]">
       <div class="ui-alert is-err">
         <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
         <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-          Reintentar
+          {{ 'common.retry' | tx }}
         </button>
       </div>
     </div>
@@ -39,20 +39,20 @@
         /></span>
         <div class="min-w-0 flex-1">
           <strong class="block">
-            Correo electrónico
+            {{ 'common.emailAddress' | tx }}
             <span
               class="ui-status ml-1 align-middle"
               [class]="e.emailConfirmed ? 'is-ok' : 'is-warn'"
-              >{{ e.emailConfirmed ? 'Confirmado' : 'Sin confirmar' }}</span
+              >{{ e.emailConfirmed ? ('my-profile.confirmed' | tx) : ('my-profile.notConfirmed' | tx) }}</span
             >
           </strong>
           <span class="text-sm text-muted">
             @if (e.emailConfirmed) {
-              Tu correo está verificado: por ahí te llegará la ayuda para recuperar tu cuenta.
+              {{ 'my-profile.emailVerifiedHelpRecoverAccount' | tx }}
             } @else if (e.availableEmail) {
-              Confírmalo para poder recuperar tu cuenta si olvidas tu contraseña.
+              {{ 'my-profile.confirmSoCanRecoverAccount' | tx }}
             } @else {
-              Aún sin confirmar. La confirmación por correo se activará pronto.
+              {{ 'my-profile.notConfirmedYetEmailConfirmation' | tx }}
             }
           </span>
         </div>
@@ -63,7 +63,7 @@
               class="ui-btn ui-btn-primary ui-btn-sm"
               (click)="verifying.set('email')"
             >
-              <app-icon name="key-round" [size]="16" />Confirmar con código
+              <app-icon name="key-round" [size]="16" />{{ 'my-profile.confirmCode' | tx }}
             </button>
             <button
               type="button"
@@ -71,7 +71,7 @@
               [disabled]="resending()"
               (click)="resendConfirmation()"
             >
-              <app-icon name="send" [size]="16" />Enviar enlace
+              <app-icon name="send" [size]="16" />{{ 'common.sendLink' | tx }}
             </button>
           </div>
         }
@@ -86,25 +86,24 @@
         /></span>
         <div class="min-w-0 flex-1">
           <strong class="block">
-            Verificación en dos pasos
+            {{ 'common.twoStepVerification' | tx }}
             @if (e.mfaEnabled) {
-              <span class="ui-status is-ok ml-1 align-middle">Activa</span>
+              <span class="ui-status is-ok ml-1 align-middle">{{ 'common.active' | tx }}</span>
             } @else {
-              <span class="ui-status is-info ml-1 align-middle">Recomendada</span>
+              <span class="ui-status is-info ml-1 align-middle">{{ 'my-profile.recommended' | tx }}</span>
             }
           </strong>
           <span class="text-sm text-muted">
             @if (e.mfaEnabled) {
-              Al iniciar sesión te pedimos el código de tu aplicación de autenticación.
+              {{ 'my-profile.whenSignWeAskCode' | tx }}
             } @else {
-              Además de tu contraseña, un código de Microsoft Authenticator, Google Authenticator u
-              otra aplicación. Toma un minuto.
+              {{ 'my-profile.besidesPasswordCodeFromMicrosoft' | tx }}
             }
           </span>
         </div>
         @if (e.mfaEnabled) {
           <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="openDeactivate()">
-            Desactivar
+            {{ 'common.deactivate' | tx }}
           </button>
         } @else {
           <button
@@ -118,7 +117,7 @@
             } @else {
               <app-icon name="shield-check" [size]="16" />
             }
-            Activar
+            {{ 'common.activate' | tx }}
           </button>
         }
       </li>
@@ -134,14 +133,13 @@
             ><app-icon name="key-round" [size]="18"
           /></span>
           <div class="min-w-0 flex-1">
-            <strong class="block">Códigos de recuperación</strong>
+            <strong class="block">{{ 'my-profile.recoveryCodes' | tx }}</strong>
             <span class="text-sm text-muted">
-              Te quedan {{ e.availableRecoveryCodes }}
-              {{ e.availableRecoveryCodes === 1 ? 'código' : 'códigos' }}.
+              {{ 'my-profile.haveLeft' | tx: { availableRecoveryCodes: (e.availableRecoveryCodes), availableRecoveryCodes2: (e.availableRecoveryCodes === 1 ? ('my-profile.code' | tx) : ('my-profile.codes' | tx)) } }}
               @if (fewCodes()) {
-                Genera nuevos para no quedarte sin acceso si pierdes tu teléfono.
+                {{ 'my-profile.generateNewOnesSoDo' | tx }}
               } @else {
-                Sirven para entrar si no tienes tu teléfono.
+                {{ 'my-profile.theyLetSignIfDo' | tx }}
               }
             </span>
           </div>
@@ -152,7 +150,7 @@
             [class.ui-btn-ghost]="!fewCodes()"
             (click)="openRegenerate()"
           >
-            <app-icon name="rotate-ccw" [size]="16" />Generar nuevos
+            <app-icon name="rotate-ccw" [size]="16" />{{ 'my-profile.generateNewOnes' | tx }}
           </button>
         </li>
       }
@@ -168,23 +166,20 @@
           /></span>
           <div class="min-w-0 flex-1">
             <strong class="block">
-              Celular de respaldo
+              {{ 'my-profile.backupPhone' | tx }}
               @if (e.phoneVerified) {
-                <span class="ui-status is-ok ml-1 align-middle">Verificado</span>
+                <span class="ui-status is-ok ml-1 align-middle">{{ 'my-profile.verified' | tx }}</span>
               } @else if (e.registeredPhone) {
-                <span class="ui-status is-warn ml-1 align-middle">Sin verificar</span>
+                <span class="ui-status is-warn ml-1 align-middle">{{ 'my-profile.notVerified' | tx }}</span>
               }
             </strong>
             <span class="text-sm text-muted">
               @if (e.phoneVerified) {
-                Tu celular {{ e.maskedPhone }} está verificado: si no tienes tu aplicación,
-                te podemos enviar un código ahí al iniciar sesión.
+                {{ 'my-profile.phoneVerifiedIfDoNot' | tx: { maskedPhone: (e.maskedPhone) } }}
               } @else if (e.registeredPhone) {
-                Verifica tu celular {{ e.maskedPhone }} para usarlo como respaldo. Nunca
-                reemplaza a tu aplicación de autenticación.
+                {{ 'my-profile.verifyPhoneUseAsBackup' | tx: { maskedPhone: (e.maskedPhone) } }}
               } @else {
-                Agrega tu celular en tus datos para usarlo como respaldo (código por mensaje o
-                llamada). Nunca reemplazará a tu aplicación de autenticación.
+                {{ 'my-profile.addPhoneDetailsUseAs' | tx }}
               }
             </span>
           </div>
@@ -194,7 +189,7 @@
               class="ui-btn ui-btn-ghost ui-btn-sm"
               (click)="verifying.set('phone')"
             >
-              <app-icon name="phone" [size]="16" />Verificar
+              <app-icon name="phone" [size]="16" />{{ 'my-profile.verify' | tx }}
             </button>
           }
         </li>
@@ -223,22 +218,20 @@
       <div class="ui-alert is-warn" role="status">
         <app-icon name="triangle-alert" [size]="17" />
         <span
-          ><strong>Solo los verás esta vez.</strong> Cada código sirve una vez para entrar si
-          pierdes o cambias tu teléfono. Guárdalos fuera de este equipo (en un gestor de contraseñas
-          o impresos).</span
+          ><strong>{{ 'my-profile.willSeeThemOnlyTime' | tx }}</strong> {{ 'my-profile.eachCodeWorksOnceSign' | tx }}</span
         >
       </div>
-      <ul class="ui-codes" aria-label="Códigos de recuperación">
+      <ul class="ui-codes" [attr.aria-label]="'my-profile.recoveryCodes' | tx">
         @for (code of codes(); track code) {
           <li>{{ code }}</li>
         }
       </ul>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="ui-btn ui-btn-ghost" (click)="copyCodes()">
-          <app-icon name="copy" [size]="16" />Copiar
+          <app-icon name="copy" [size]="16" />{{ 'common.copy' | tx }}
         </button>
         <button type="button" class="ui-btn ui-btn-ghost" (click)="downloadCodes()">
-          <app-icon name="download" [size]="16" />Descargar .txt
+          <app-icon name="download" [size]="16" />{{ 'my-profile.downloadTxt' | tx }}
         </button>
       </div>
       <label class="ui-check">
@@ -247,7 +240,7 @@
           [checked]="saved()"
           (change)="saved.set($any($event.target).checked); windowError.set(null)"
         />
-        Ya guardé mis códigos en un lugar seguro
+        {{ 'my-profile.iAlreadySavedMyCodes' | tx }}
       </label>
       @if (windowError(); as message) {
         <p class="ui-field-error m-0">{{ message }}</p>
@@ -258,17 +251,16 @@
       @if (step() === 'qr' && settings(); as c) {
         <ol class="m-0 flex list-none flex-col gap-4 p-0">
           <li>
-            <strong class="block">1. Instala una aplicación de autenticación</strong>
+            <strong class="block">{{ 'my-profile.n1InstallAuthenticatorApp' | tx }}</strong>
             <span class="text-sm text-muted"
-              >Microsoft Authenticator o Google Authenticator (gratuitas en tu tienda de
-              aplicaciones). Si ya tienes una, úsala.</span
+              >{{ 'my-profile.microsoftAuthenticatorGoogleAuthenticatorFree' | tx }}</span
             >
           </li>
           <li class="flex flex-col gap-3">
             <div>
-              <strong class="block">2. Escanea este código QR</strong>
+              <strong class="block">{{ 'my-profile.n2ScanQrCode' | tx }}</strong>
               <span class="text-sm text-muted"
-                >En la aplicación, toca «Agregar cuenta» y apunta la cámara al código.</span
+                >{{ 'my-profile.appTapAddAccountPoint' | tx }}</span
               >
             </div>
             <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -278,51 +270,48 @@
                   width="208"
                   height="208"
                   [alt]="
-                    'Código QR para agregar ' + appName + ' a tu aplicación de autenticación'
+                    ('my-profile.qrCodeAdd' | tx) + appName + ('my-profile.authenticatorApp' | tx)
                   "
                 />
               </div>
               <div class="flex min-w-0 flex-1 flex-col gap-2 self-stretch">
                 <span class="text-sm text-muted"
-                  >¿No puedes escanearlo? Elige «Escribir la clave» y copia esta clave:</span
+                  >{{ 'my-profile.canTScanChooseEnter' | tx }}</span
                 >
                 <div class="ui-secret text-[0.95rem]!">
                   <span class="min-w-0 flex-1">{{ c.manualKey }}</span>
                   <button
                     type="button"
                     class="ui-icon-btn shrink-0"
-                    aria-label="Copiar la clave"
+                    [attr.aria-label]="'my-profile.copyKey' | tx"
                     (click)="copy(c.manualKey.replaceAll(' ', ''), 'Copiamos la clave.')"
                   >
                     <app-icon name="copy" [size]="16" />
                   </button>
                 </div>
                 <span class="text-xs text-dim"
-                  >Tipo: basada en tiempo · 6 dígitos. Este código vence a las
-                  {{ c.expires | date: 'HH:mm' }}; si pasa, vuelve a empezar.</span
+                  >{{ 'my-profile.typeTimeBased6Digits' | tx: { expires: (c.expires | date: 'HH:mm') } }}</span
                 >
               </div>
             </div>
           </li>
           <li>
-            <strong class="block">3. Escribe el código que muestra la aplicación</strong>
+            <strong class="block">{{ 'my-profile.n3EnterCodeShownApp' | tx }}</strong>
           </li>
         </ol>
       } @else if (step() === 'regenerate') {
         <p class="m-0 text-muted">
-          Escribe el código de 6 dígitos de tu aplicación. Los códigos de recuperación que tenías
-          dejarán de funcionar.
+          {{ 'my-profile.enter6DigitCodeFrom2' | tx }}
         </p>
       } @else if (step() === 'deactivate') {
         <div class="ui-alert is-warn">
           <app-icon name="shield-alert" [size]="17" />
           <span
-            >Tu cuenta quedará protegida solo con la contraseña. Te recomendamos mantener la
-            verificación activa.</span
+            >{{ 'my-profile.accountWillProtectedOnlyPassword2' | tx }}</span
           >
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="mfa-password">Tu contraseña</label>
+          <label class="ui-label" for="mfa-password">{{ 'common.password2' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -336,7 +325,7 @@
             <button
               type="button"
               class="ui-input-action"
-              [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+              [attr.aria-label]="passwordView() ? ('common.hidePassword' | tx) : ('common.showPassword' | tx)"
               [attr.aria-pressed]="passwordView()"
               (click)="passwordView.set(!passwordView())"
             >
@@ -353,8 +342,8 @@
         <label class="ui-label" for="mfa-code">
           {{
             step() === 'deactivate'
-              ? 'Código de tu aplicación o de recuperación'
-              : 'Código de 6 dígitos'
+              ? ('common.codeFromAppRecoveryCode' | tx)
+              : ('common.n6DigitCode' | tx)
           }}
         </label>
         <div class="ui-input-wrap">
@@ -375,7 +364,7 @@
           <p class="ui-field-error">{{ e }}</p>
         } @else if (step() === 'qr') {
           <p class="ui-field-help">
-            Si no lo acepta, revisa que la hora de tu teléfono esté en automático.
+            {{ 'my-profile.ifNotAcceptedCheckPhone' | tx }}
           </p>
         }
       </div>
@@ -390,10 +379,10 @@
 
   <ng-container pie>
     @if (step() === 'codes') {
-      <button type="button" class="ui-btn ui-btn-primary" (click)="finish()">Listo</button>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="finish()">{{ 'common.done' | tx }}</button>
     } @else {
       <button type="button" class="ui-btn ui-btn-ghost" (click)="onChangeWindow(false)">
-        Cancelar
+        {{ 'common.cancel' | tx }}
       </button>
       <button
         type="submit"
@@ -408,13 +397,13 @@
         }
         @switch (step()) {
           @case ('qr') {
-            Activar
+            {{ 'common.activate' | tx }}
           }
           @case ('regenerate') {
-            Generar códigos
+            {{ 'my-profile.generateCodes' | tx }}
           }
           @default {
-            Desactivar
+            {{ 'common.deactivate' | tx }}
           }
         }
       </button>

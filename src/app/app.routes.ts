@@ -8,7 +8,8 @@ import {
 } from './core/guards/auth.guard';
 import { PERMISSIONS } from './core/models/permissions';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
-
+
+import { tx } from './core/i18n/tx';
 /**
  * Rutas de la app. Toda ruta nueva se registra también en el menú (core/config/menu.config.ts),
  * de donde salen el título de la página y el breadcrumb.
@@ -22,7 +23,7 @@ export const routes: Routes = [
       import('./features/public/components/billing-landing/billing-landing.component').then(
         (m) => m.BillingLandingComponent,
       ),
-    data: { title: 'InvoiceSystem · Facturación electrónica' },
+    data: { title: tx('app.invoicesystemElectronicInvoicing') },
   },
   {
     path: 'shared-documents/:token',
@@ -30,7 +31,7 @@ export const routes: Routes = [
       import('./features/sales/components/shared-document/shared-document.component').then(
         (m) => m.SharedDocumentComponent,
       ),
-    data: { title: 'Comprobante electrónico compartido' },
+    data: { title: tx('app.sharedElectronicDocument') },
   },
   {
     // Pantallas sin sesión: /auth/login, /auth/register, /auth/recovery
@@ -48,7 +49,7 @@ export const routes: Routes = [
       import('./features/companies/components/setup-wizard/setup-wizard.component').then(
         (m) => m.SetupWizardComponent,
       ),
-    data: { title: 'Registrar empresa', canCancel: true },
+    data: { title: tx('common.registerCompany'), canCancel: true },
   },
   {
     // A pantalla completa, sin menú: tras iniciar sesión (si tiene varias empresas) y al cambiar de empresa.
@@ -58,7 +59,7 @@ export const routes: Routes = [
       import('./features/companies/components/choose-company/choose-company.component').then(
         (m) => m.ChooseCompanyComponent,
       ),
-    data: { title: 'Elige tu empresa' },
+    data: { title: tx('app.chooseCompany') },
   },
   {
     // Asistente de inicio: la empresa es obligatoria (no se muestra el panel hasta tenerla); series y certificado no.
@@ -68,7 +69,7 @@ export const routes: Routes = [
       import('./features/companies/components/setup-wizard/setup-wizard.component').then(
         (m) => m.SetupWizardComponent,
       ),
-    data: { title: 'Registra tu primera empresa' },
+    data: { title: tx('app.registerFirstCompany') },
   },
   {
     path: '',
@@ -181,7 +182,7 @@ export const routes: Routes = [
           import('./features/errors/components/not-found/not-found.component').then(
             (m) => m.NotFoundComponent,
           ),
-        data: { title: 'Página no encontrada' },
+        data: { title: tx('app.pageNotFound') },
       },
     ],
   },

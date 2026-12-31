@@ -6,6 +6,7 @@ import { PickerKind } from '../../../core/models/date-picker.model';
 import { IconComponent } from '../icon/icon.component';
 import { PickerBase, pickerProviders } from './core/picker-base';
 
+import { TxPipe } from '../../../core/i18n/tx.pipe';
 /**
  * Mes y año (`mm/aaaa`). Valor: `'yyyy-MM'` (o `Date` del día 1).
  * Usa `minDate`/`maxDate`; los bloqueos por día no aplican.
@@ -14,7 +15,7 @@ import { PickerBase, pickerProviders } from './core/picker-base';
  */
 @Component({
   selector: 'app-month-picker',
-  imports: [NgTemplateOutlet, IconComponent],
+  imports: [TxPipe, NgTemplateOutlet, IconComponent],
   templateUrl: './core/picker-input.html',
   styleUrl: './core/picker-input.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

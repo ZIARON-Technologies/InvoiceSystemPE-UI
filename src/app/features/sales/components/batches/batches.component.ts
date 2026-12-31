@@ -5,11 +5,13 @@ import { SunatBatch, DOCUMENT_TYPE_NAME } from '../../../../core/models/document
 import { BatchesApi } from '../../../../core/services/api/batches.api';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Resúmenes diarios y comunicaciones de baja, con su ticket y resultado SUNAT. */
 @Component({
   selector: 'app-batches',
-  imports: [DatePipe, IconComponent],
+  imports: [TxPipe, DatePipe, IconComponent],
   templateUrl: './batches.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -53,7 +55,7 @@ export class BatchesComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos cargar los resúmenes y bajas.'));
+        this.error.set(errorMessage(error, tx('sales.weCouldNotLoadSummaries')));
         this.loading.set(false);
       },
     });
@@ -79,28 +81,28 @@ export class BatchesComponent {
   /** Mensaje bajo el estado: al aceptar, el texto propio de una anulación (los lotes antiguos guardaron otro). */
   protected message(batch: SunatBatch): string | null {
     return batch.status === 'Accepted'
-      ? 'SUNAT aceptó la anulación. El comprobante quedó anulado.'
+      ? tx('sales.sunatAcceptedVoidingDocumentVoided')
       : batch.sunatMessage;
   }
 
   protected label(batch: SunatBatch): string {
-    return batch.type === 'RA' ? 'Comunicación de baja' : 'Resumen diario';
+    return batch.type === 'RA' ? tx('sales.voidingCommunication') : tx('sales.dailySummary');
   }
 
   /** "Factura electrónica" → "Factura": en la tabla basta el tipo corto. */
   protected shortType(documentType: string): string {
-    return (DOCUMENT_TYPE_NAME[documentType] ?? 'Comprobante').replace(' electrónica', '');
+    return (DOCUMENT_TYPE_NAME[documentType] ?? tx('common.document')).replace(tx('sales.electronic'), '');
   }
 
   /** Estado en palabras del usuario (la API usa los nombres internos). */
   protected statusText(batch: SunatBatch): string {
     switch (batch.status) {
       case 'Generated':
-        return 'Por enviar';
+        return tx('common.send');
       case 'Sent':
-        return 'En proceso en SUNAT';
+        return tx('sales.progressSunat');
       case 'SubmissionError':
-        return 'Error de envío (se reintenta)';
+        return tx('sales.submissionErrorRetrying');
       default:
         return batch.status;
     }

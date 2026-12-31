@@ -25,7 +25,9 @@ import { idempotencyNewPassword } from '../../../../core/utils/passwords';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Resultado de la cotización, según el tipo de contratación. */
 type Quote =
   | { type: 'plan'; data: PlanQuote }
@@ -39,23 +41,23 @@ type Quote =
  */
 @Component({
   selector: 'app-checkout',
-  imports: [DatePipe, DecimalPipe, FormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, FormsModule, IconComponent, ModalComponent],
   template: `
     <app-modal
       [(isOpen)]="isOpen"
       [title]="
-        isRenewal() ? 'Renovar tu plan' : isChange() ? 'Cambiar de plan' : 'Contratar un plan'
+        isRenewal() ? ('subscriptions.renewPlan' | tx) : isChange() ? ('subscriptions.changePlan' | tx) : ('subscriptions.subscribePlan' | tx)
       "
       [subtitle]="
         isRenewal()
-          ? 'El nuevo período empieza cuando termine el actual: no pierdes días. Todavía no se cobra nada.'
-          : 'Calculamos el importe y creamos la orden. Todavía no se cobra nada.'
+          ? ('subscriptions.newPeriodStartsWhenCurrent' | tx)
+          : ('subscriptions.weCalculateAmountCreateOrder' | tx)
       "
       width="md"
     >
       <div class="flex flex-col gap-4">
         <div class="ui-field">
-          <label class="ui-label" for="checkout-plan">Plan</label>
+          <label class="ui-label" for="checkout-plan">{{ 'common.plan' | tx }}</label>
           <select
             id="checkout-plan"
             class="ui-select"
@@ -68,7 +70,7 @@ type Quote =
           </select>
         </div>
         <div class="ui-field">
-          <span class="ui-label">Ciclo de pago</span>
+          <span class="ui-label">{{ 'subscriptions.billingCycle' | tx }}</span>
           <div class="flex flex-wrap gap-4">
             <label class="ui-check"
               ><input
@@ -76,7 +78,7 @@ type Quote =
                 name="checkout-cycle"
                 [checked]="cycle() === 'Monthly'"
                 (change)="change(() => cycle.set('Monthly'), true)"
-              />Mensual</label
+              />{{ 'common.monthly' | tx }}</label
             >
             <label class="ui-check"
               ><input
@@ -84,18 +86,17 @@ type Quote =
                 name="checkout-cycle"
                 [checked]="cycle() === 'Annual'"
                 (change)="change(() => cycle.set('Annual'), true)"
-              />Anual</label
+              />{{ 'common.annual' | tx }}</label
             >
           </div>
         </div>
         @if (isRenewal()) {
           <p class="m-0 text-sm text-muted">
-            Es tu plan actual: se renueva al terminar tu período. Si prefieres otro plan, elígelo
-            arriba.
+            {{ 'subscriptions.currentPlanRenewsWhenPeriod' | tx }}
           </p>
         } @else if (isChange()) {
           <div class="ui-field">
-            <span class="ui-label">¿Cuándo aplicar el cambio?</span>
+            <span class="ui-label">{{ 'subscriptions.whenShouldChangeApply' | tx }}</span>
             <div class="flex flex-col gap-2">
               <label class="ui-check"
                 ><input
@@ -103,7 +104,7 @@ type Quote =
                   name="checkout-timing"
                   [checked]="!onFinish()"
                   (change)="change(() => onFinish.set(false), true)"
-                />Ahora (se descuenta lo no usado de tu plan actual)</label
+                />{{ 'subscriptions.nowUnusedPartCurrentPlan' | tx }}</label
               >
               <label class="ui-check"
                 ><input
@@ -111,13 +112,13 @@ type Quote =
                   name="checkout-timing"
                   [checked]="onFinish()"
                   (change)="change(() => onFinish.set(true), true)"
-                />Cuando termine tu período actual</label
+                />{{ 'subscriptions.whenCurrentPeriodEnds' | tx }}</label
               >
             </div>
           </div>
         } @else {
           <div class="ui-field">
-            <label class="ui-label" for="checkout-coupon">Cupón (opcional)</label>
+            <label class="ui-label" for="checkout-coupon">{{ 'subscriptions.couponOptional' | tx }}</label>
             <input
               id="checkout-coupon"
               class="ui-input"
@@ -148,13 +149,10 @@ type Quote =
               }
               @case ('coupon') {
                 <p class="m-0">
-                  {{ c.data.planName }} con el cupón {{ c.data.couponCode }} ({{
-                    c.data.percentage | number: '1.0-2'
-                  }}%)
+                  {{ 'subscriptions.coupon' | tx: { planName: (c.data.planName), couponCode: (c.data.couponCode), percentage: (c.data.percentage | number: '1.0-2') } }}
                 </p>
                 <p class="m-0 mt-1 text-muted">
-                  Precio S/ {{ c.data.periodPrice | number: '1.2-2' }} · Descuento S/
-                  {{ c.data.discount | number: '1.2-2' }}
+                  {{ 'subscriptions.priceSDiscountS' | tx: { periodPrice: (c.data.periodPrice | number: '1.2-2'), discount: (c.data.discount | number: '1.2-2') } }}
                 </p>
                 <p class="m-0 mt-2 font-display text-2xl font-semibold">
                   S/ {{ c.data.total | number: '1.2-2' }}
@@ -162,18 +160,15 @@ type Quote =
               }
               @case ('change') {
                 <p class="m-0">
-                  {{ isRenewal() ? 'Renovación de ' : '' }}{{ c.data.planName }} · del
-                  {{ c.data.proposedStart | date: 'dd/MM/yyyy' }} al
-                  {{ c.data.proposedEnd | date: 'dd/MM/yyyy' }}
+                  {{ 'subscriptions.from' | tx: { isRenewal: (isRenewal() ? ('subscriptions.renewal' | tx) : ''), planName: (c.data.planName), proposedStart: (c.data.proposedStart | date: 'dd/MM/yyyy'), proposedEnd: (c.data.proposedEnd | date: 'dd/MM/yyyy') } }}
                 </p>
                 <p class="m-0 mt-1 text-muted">
-                  Precio del período S/ {{ c.data.periodPrice | number: '1.2-2' }}
+                  {{ 'subscriptions.periodPriceS' | tx: { periodPrice: (c.data.periodPrice | number: '1.2-2') } }}
                   @if (c.data.consumedNotCredit > 0) {
-                    · Crédito de tu plan actual S/
-                    {{ c.data.consumedNotCredit | number: '1.2-2' }}
+                    {{ 'subscriptions.creditFromCurrentPlanS' | tx: { consumedNotCredit: (c.data.consumedNotCredit | number: '1.2-2') } }}
                   }
                   @if (c.data.promoDiscount > 0) {
-                    · Descuento S/ {{ c.data.promoDiscount | number: '1.2-2' }}
+                    {{ 'subscriptions.discountS' | tx: { promoDiscount: (c.data.promoDiscount | number: '1.2-2') } }}
                   }
                 </p>
                 <p class="m-0 mt-2 font-display text-2xl font-semibold">
@@ -182,14 +177,14 @@ type Quote =
               }
             }
             <p class="m-0 mt-2 text-xs text-dim">
-              Importe calculado ahora; la orden lo confirma al crearse.
+              {{ 'subscriptions.amountCalculatedNowOrderConfirms' | tx }}
             </p>
           </div>
         }
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="isOpen.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         @if (quote()) {
           <button
@@ -198,7 +193,7 @@ type Quote =
             [disabled]="busy()"
             (click)="createOrder()"
           >
-            <app-icon name="file-check-2" [size]="16" />Crear orden
+            <app-icon name="file-check-2" [size]="16" />{{ 'subscriptions.createOrder2' | tx }}
           </button>
         } @else {
           <button
@@ -208,7 +203,7 @@ type Quote =
             (click)="requestQuote()"
           >
             <app-icon name="banknote" [size]="16" />{{
-              coupon().trim() ? 'Aplicar cupón' : 'Calcular importe'
+              coupon().trim() ? ('subscriptions.applyCoupon' | tx) : ('subscriptions.calculateAmount' | tx)
             }}
           </button>
         }
@@ -280,7 +275,7 @@ export class CheckoutComponent {
     this.error.set(null);
     const end = {
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos calcular el importe.'));
+        this.error.set(errorMessage(error, tx('subscriptions.weCouldNotCalculateAmount')));
         this.busy.set(false);
       },
     };
@@ -309,9 +304,9 @@ export class CheckoutComponent {
     }
     const amount = c.type === 'coupon' ? c.data.total : c.data.referentialAmount;
     const confirmed = await this.confirm.ask({
-      title: '¿Crear la orden?',
-      message: `Plan ${c.data.planName}, ${c.data.cycle === 'Annual' ? 'anual' : 'mensual'}, por S/ ${amount.toFixed(2)}. Después eliges cómo pagar; crear la orden no cobra nada.`,
-      accept: 'Sí, crear la orden',
+      title: tx('subscriptions.createOrder3'),
+      message: tx('extra.planSAfterwardsChooseHow', { planName: c.data.planName, cycle: c.data.cycle === 'Annual' ? tx('extra.annual') : tx('extra.monthly'), toFixed: amount.toFixed(2) }),
+      accept: tx('subscriptions.yesCreateOrder'),
     });
     if (!confirmed) {
       return;
@@ -321,13 +316,13 @@ export class CheckoutComponent {
     const ready = {
       next: () => {
         this.busy.set(false);
-        this.toast.show('Orden creada. Elige cómo pagarla en "Tus órdenes".', 'ok');
+        this.toast.show(tx('subscriptions.orderCreatedChooseHowPay'), 'ok');
         this.isOpen.set(false);
         this.createdOrder.emit();
       },
       // La clave se conserva: reintentar devuelve la misma orden si la API alcanzó a crearla.
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos crear la orden. Inténtalo de nuevo.'));
+        this.error.set(errorMessage(error, tx('subscriptions.weCouldNotCreateOrder')));
         this.busy.set(false);
       },
     };

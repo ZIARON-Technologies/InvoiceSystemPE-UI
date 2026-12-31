@@ -1,5 +1,6 @@
 import { StatusView } from './document.model';
-
+
+import { tx } from '../i18n/tx';
 /**
  * Guía de Remisión Electrónica (GRE). Contrato: `InvoiceSystemPE-API/docs/GUIAS-REMISION.md`.
  * La API serializa los enums por nombre.
@@ -35,8 +36,8 @@ export const PRIVATE_TRANSPORT = '02';
 
 /** Unidades del peso bruto que acepta la API (`ReglasGuiaRemision.UnidadesPeso`). */
 export const WEIGHT_UNITS = [
-  { code: 'KGM', name: 'Kilogramos' },
-  { code: 'TNE', name: 'Toneladas' },
+  { code: 'KGM', get name() { return tx('core.kilograms'); } },
+  { code: 'TNE', get name() { return tx('core.tonnes'); } },
 ] as const;
 
 /**
@@ -45,14 +46,14 @@ export const WEIGHT_UNITS = [
  */
 export const GOODS_UNITS = [
   { code: 'NIU', name: 'Unidades' },
-  { code: 'BX', name: 'Cajas' },
-  { code: 'PK', name: 'Paquetes' },
-  { code: 'KGM', name: 'Kilogramos' },
-  { code: 'TNE', name: 'Toneladas' },
-  { code: 'LTR', name: 'Litros' },
-  { code: 'MTR', name: 'Metros' },
-  { code: 'BG', name: 'Bolsas' },
-  { code: 'SA', name: 'Sacos' },
+  { code: 'BX', get name() { return tx('core.boxes'); } },
+  { code: 'PK', get name() { return tx('core.packages'); } },
+  { code: 'KGM', get name() { return tx('core.kilograms'); } },
+  { code: 'TNE', get name() { return tx('core.tonnes'); } },
+  { code: 'LTR', get name() { return tx('core.liters'); } },
+  { code: 'MTR', get name() { return tx('core.meters'); } },
+  { code: 'BG', get name() { return tx('core.bags'); } },
+  { code: 'SA', get name() { return tx('core.sacks'); } },
 ] as const;
 
 export interface DespatchAdviceItem {
@@ -104,7 +105,7 @@ export interface DespatchAdviceRelatedDocumentInput {
 }
 
 /** Quién paga el flete en la guía transportista. */
-export type FreightPayer = 'Sender' | 'Tercero';
+export type FreightPayer = 'Sender' | 'ThirdParty';
 
 /** Datos para crear una guía (`DatosGuiaRemision` de la API). Los grupos que no aplican van en null. */
 export interface DespatchAdviceData {
@@ -243,7 +244,7 @@ export const DESPATCH_ADVICE_DOCUMENT_MAX = 10;
 /** Documentos de identidad del conductor. */
 export const DRIVER_DOCUMENTS = [
   { code: '1', name: 'DNI' },
-  { code: '4', name: 'Carné de extranjería' },
+  { code: '4', get name() { return tx('common.foreignerIdCard'); } },
   { code: '7', name: 'Pasaporte' },
 ];
 
@@ -305,17 +306,17 @@ export function despatchAdviceStatusView(status: DespatchAdviceStatus): StatusVi
     case 'Accepted':
       return { text: 'Accepted', class: 'is-ok' };
     case 'AcceptedWithObservations':
-      return { text: 'Aceptada con observaciones', class: 'is-warn' };
+      return { text: tx('core.acceptedObservations'), class: 'is-warn' };
     case 'Rejected':
       return { text: 'Rejected', class: 'is-err' };
     case 'SubmissionError':
-      return { text: 'Reintentando envío', class: 'is-warn' };
+      return { text: tx('core.retryingSubmission'), class: 'is-warn' };
     case 'Voided':
       return { text: 'Voided', class: 'is-err' };
     case 'Draft':
-      return { text: 'Sin enviar', class: 'is-warn' };
+      return { text: tx('core.notSent'), class: 'is-warn' };
     default:
-      return { text: 'Esperando a SUNAT', class: 'is-info' };
+      return { text: tx('core.waitingSunat'), class: 'is-info' };
   }
 }
 
@@ -326,10 +327,10 @@ export function canSendDespatchAdvice(status: DespatchAdviceStatus): boolean {
 
 /** Estados del filtro de la lista. */
 export const DESPATCH_ADVICE_STATUS_FILTER: { code: DespatchAdviceStatus; name: string }[] = [
-  { code: 'Accepted', name: 'Aceptadas' },
-  { code: 'AcceptedWithObservations', name: 'Con observaciones' },
-  { code: 'Rejected', name: 'Rechazadas' },
-  { code: 'Sent', name: 'Esperando a SUNAT' },
-  { code: 'SubmissionError', name: 'Con error de envío' },
-  { code: 'Draft', name: 'Sin enviar' },
+  { code: 'Accepted', get name() { return tx('core.accepted'); } },
+  { code: 'AcceptedWithObservations', get name() { return tx('core.observations'); } },
+  { code: 'Rejected', get name() { return tx('common.rejected'); } },
+  { code: 'Sent', get name() { return tx('core.waitingSunat'); } },
+  { code: 'SubmissionError', get name() { return tx('core.submissionError'); } },
+  { code: 'Draft', get name() { return tx('core.notSent'); } },
 ];

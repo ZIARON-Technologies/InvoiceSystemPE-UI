@@ -23,7 +23,9 @@ import { DatePickerComponent } from '../../../../shared/components/date-picker/d
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { DespatchAdviceDetailComponent } from '../despatch-advice-detail/despatch-advice-detail.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 const SIZE = 15;
 
 /**
@@ -32,7 +34,7 @@ const SIZE = 15;
  */
 @Component({
   selector: 'app-despatch-advices',
-  imports: [
+  imports: [TxPipe, 
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
@@ -78,7 +80,7 @@ export class DespatchAdvicesComponent {
       return '';
     }
     const start = (p.pageNumber - 1) * p.size + 1;
-    return `${start}–${start + p.items.length - 1} de ${p.total}`;
+    return tx('sales.of2', { start: start, items: start + p.items.length - 1, total: p.total });
   });
 
   protected readonly isOpen = signal(false);
@@ -108,7 +110,7 @@ export class DespatchAdvicesComponent {
                 })
                 .pipe(
                   catchError((error: unknown) => {
-                    this.loadError.set(errorMessage(error, 'No pudimos cargar las guías.'));
+                    this.loadError.set(errorMessage(error, tx('sales.weCouldNotLoadDespatch')));
                     return of(null);
                   }),
                 ),
@@ -181,7 +183,7 @@ export class DespatchAdvicesComponent {
       },
       error: (error: unknown) => {
         this.loadingDetail.set(false);
-        this.detailError.set(errorMessage(error, 'No pudimos abrir la guía.'));
+        this.detailError.set(errorMessage(error, tx('sales.weCouldNotOpenDespatch')));
       },
     });
   }
@@ -193,6 +195,6 @@ export class DespatchAdvicesComponent {
 
   protected titleDetail(): string {
     const d = this.detail();
-    return d ? `Guía de remisión ${despatchAdviceNumber(d)}` : 'Guía de remisión';
+    return d ? tx('sales.despatchAdvice2', { d: despatchAdviceNumber(d) }) : tx('sales.despatchAdvice');
   }
 }

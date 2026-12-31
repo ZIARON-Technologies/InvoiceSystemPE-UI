@@ -3,18 +3,19 @@ import { RouterLink } from '@angular/router';
 
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
 @Component({
   selector: 'app-not-found',
-  imports: [RouterLink, IconComponent],
+  imports: [TxPipe, RouterLink, IconComponent],
   template: `
     <section class="ui-card flex flex-col items-center gap-3 px-6 py-14 text-center">
       <span class="font-mono text-sm tracking-widest text-dim">ERROR 404</span>
       <h2 class="m-0 font-display text-xl font-semibold tracking-tight">
-        No encontramos esta página
+        {{ 'errors.weCouldNotFindPage' | tx }}
       </h2>
-      <p class="m-0 text-muted">Revisa la dirección o vuelve al inicio.</p>
+      <p class="m-0 text-muted">{{ 'errors.checkAddressGoBackStart' | tx }}</p>
       <a routerLink="/start" class="ui-btn ui-btn-primary"
-        ><app-icon name="house" [size]="16" />Ir al inicio</a
+        ><app-icon name="house" [size]="16" />{{ 'common.goStart' | tx }}</a
       >
     </section>
   `,

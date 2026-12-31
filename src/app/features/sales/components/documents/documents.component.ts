@@ -32,7 +32,9 @@ import { DateRangePickerComponent } from '../../../../shared/components/date-pic
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { DocumentDetailComponent } from '../document-detail/document-detail.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 const SIZE = 15;
 
 /**
@@ -42,7 +44,7 @@ const SIZE = 15;
  */
 @Component({
   selector: 'app-documents',
-  imports: [
+  imports: [TxPipe, 
     RouterLink,
     CurrencyPipe,
     DatePipe,
@@ -79,7 +81,7 @@ export class DocumentsComponent implements OnInit {
   );
   protected readonly pluralName = computed(
     () =>
-      ({ '01': 'invoices', '03': 'receipts', '07': 'notas de crédito', '08': 'notas de débito' })[
+      ({ '01': 'invoices', '03': 'receipts', '07': tx('sales.creditNotes2'), '08': tx('sales.debitNotes2') })[
         this.documentType()
       ] ?? 'comprobantes',
   );
@@ -112,7 +114,7 @@ export class DocumentsComponent implements OnInit {
       return '';
     }
     const start = (p.pageNumber - 1) * p.size + 1;
-    return `${start}–${start + p.items.length - 1} de ${p.total}`;
+    return tx('sales.of2', { start: start, items: start + p.items.length - 1, total: p.total });
   });
 
   // Detalle
@@ -145,7 +147,7 @@ export class DocumentsComponent implements OnInit {
                 .pipe(
                   catchError((error: unknown) => {
                     this.loadError.set(
-                      errorMessage(error, 'No pudimos cargar los comprobantes.'),
+                      errorMessage(error, tx('sales.weCouldNotLoadDocuments')),
                     );
                     return of(null);
                   }),
@@ -223,7 +225,7 @@ export class DocumentsComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.loadingDetail.set(false);
-        this.detailError.set(errorMessage(error, 'No pudimos abrir el comprobante.'));
+        this.detailError.set(errorMessage(error, tx('sales.weCouldNotOpenDocument')));
       },
     });
   }
@@ -238,7 +240,7 @@ export class DocumentsComponent implements OnInit {
     const d = this.detail();
     return d
       ? `${DOCUMENT_TYPE_NAME[d.documentType] ?? 'Comprobante'} ${d.seriesNumber}`
-      : 'Comprobante';
+      : tx('common.document');
   }
 
   protected symbol(currency: string): string {

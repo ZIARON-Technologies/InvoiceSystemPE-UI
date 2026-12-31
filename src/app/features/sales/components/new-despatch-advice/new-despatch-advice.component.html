@@ -10,13 +10,13 @@
       </span>
       <div class="min-w-0">
         @if (r.submissionError) {
-          <h2 class="m-0 text-lg font-semibold">Guía registrada, falta enviarla</h2>
+          <h2 class="m-0 text-lg font-semibold">{{ 'sales.despatchAdviceRecordedStillSent' | tx }}</h2>
           <p class="m-0 text-[0.9rem] text-muted">
-            {{ r.submissionError }} Cuando lo resuelvas, envíala desde aquí o desde «Guías emitidas».
+            {{ 'sales.whenSolveSendFromHere' | tx: { submissionError: (r.submissionError) } }}
           </p>
         } @else {
-          <h2 class="m-0 text-lg font-semibold">¡Guía emitida!</h2>
-          <p class="m-0 text-[0.9rem] text-muted">Descarga el PDF para que acompañe al traslado.</p>
+          <h2 class="m-0 text-lg font-semibold">{{ 'sales.despatchAdviceIssued' | tx }}</h2>
+          <p class="m-0 text-[0.9rem] text-muted">{{ 'sales.downloadPdfGoTransport' | tx }}</p>
         }
       </div>
     </div>
@@ -25,9 +25,9 @@
     </div>
     <div class="flex flex-wrap gap-2 border-t border-line p-[1.15rem]">
       <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="newItem()">
-        <app-icon name="truck" [size]="17" />Emitir otra guía
+        <app-icon name="truck" [size]="17" />{{ 'sales.issueAnotherDespatchAdvice' | tx }}
       </button>
-      <a class="ui-btn ui-btn-ghost max-sm:w-full" routerLink="/sales/despatch-advices">Ver guías emitidas</a>
+      <a class="ui-btn ui-btn-ghost max-sm:w-full" routerLink="/sales/despatch-advices">{{ 'sales.viewIssuedDespatchAdvices' | tx }}</a>
     </div>
   </section>
 } @else {
@@ -46,7 +46,7 @@
           <p class="m-0 flex items-center gap-1.5 text-xs text-muted">
             <app-icon name="building-2" [size]="14" />
             <span class="min-w-0"
-              >Emites como <strong class="text-text">{{ e.legalName }}</strong> · RUC
+              >{{ 'sales.issueAs' | tx }} <strong class="text-text">{{ e.legalName }}</strong> · RUC
               {{ e.ruc }}</span
             >
           </p>
@@ -54,7 +54,7 @@
         <div
           class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
           role="radiogroup"
-          aria-label="Tipo de guía"
+          [attr.aria-label]="'sales.despatchAdviceType' | tx"
         >
           <button
             type="button"
@@ -65,7 +65,7 @@
             [attr.aria-checked]="isSender()"
             (click)="changeType('Sender')"
           >
-            Remitente
+            {{ 'sales.sender2' | tx }}
           </button>
           <button
             type="button"
@@ -76,14 +76,14 @@
             [attr.aria-checked]="!isSender()"
             (click)="changeType('Carrier')"
           >
-            Transportista
+            {{ 'sales.carrier' | tx }}
           </button>
         </div>
         <p class="m-0 -mt-2 text-xs text-dim">
           @if (isSender()) {
-            La emite quien envía los bienes (venta, compra, traslado entre locales…).
+            {{ 'sales.issuedWhoeverSendsGoodsSale' | tx }}
           } @else {
-            La emite la empresa de transporte que lleva los bienes de otro.
+            {{ 'sales.issuedTransportCompanyCarriesSomeone' | tx }}
           }
         </p>
 
@@ -91,16 +91,15 @@
           <div class="ui-alert is-warn" role="alert">
             <app-icon name="triangle-alert" [size]="17" />
             <span
-              >Aún no tienes una serie para la {{ typeName().toLowerCase() }}. Crea una que
-              empiece con {{ letterSeries() }} (por ejemplo, {{ letterSeries() }}001) en
-              <a class="ui-link" routerLink="/settings/series">Series y numeración</a>.</span
+              >{{ 'sales.doNotHaveSeriesYet' | tx: { typeName: (typeName().toLowerCase()), letterSeries: (letterSeries()) } }}
+              <a class="ui-link" routerLink="/settings/series">{{ 'common.seriesNumbering' | tx }}</a>.</span
             >
           </div>
         }
 
         <div class="grid grid-cols-2 gap-3">
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-series">Serie</label>
+            <label class="ui-label" for="despatch-advice-series">{{ 'common.series' | tx }}</label>
             <select
               id="despatch-advice-series"
               class="ui-select"
@@ -116,7 +115,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-number">Número</label>
+            <label class="ui-label" for="despatch-advice-number">{{ 'common.number' | tx }}</label>
             <input
               id="despatch-advice-number"
               class="ui-input font-mono"
@@ -125,12 +124,12 @@
               [value]="next()"
               placeholder="—"
             />
-            <span class="text-[0.7rem] text-dim">Lo asigna el sistema al emitir.</span>
+            <span class="text-[0.7rem] text-dim">{{ 'sales.systemAssignsWhenIssuing' | tx }}</span>
           </div>
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="despatch-advice-date">Inicio del traslado</label>
+          <label class="ui-label" for="despatch-advice-date">{{ 'sales.transportStart' | tx }}</label>
           <app-date-picker
             inputId="despatch-advice-date"
             formControlName="transferStartDate"
@@ -146,7 +145,7 @@
 
         @if (isSender()) {
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-reason">Motivo del traslado</label>
+            <label class="ui-label" for="despatch-advice-reason">{{ 'sales.transportReason' | tx }}</label>
             <select
               id="despatch-advice-reason"
               class="ui-select"
@@ -163,7 +162,7 @@
           </div>
           @if (withReasonDescription()) {
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-reason-desc">Describe el motivo</label>
+              <label class="ui-label" for="despatch-advice-reason-desc">{{ 'sales.describeReason' | tx }}</label>
               <input
                 id="despatch-advice-reason-desc"
                 class="ui-input"
@@ -177,7 +176,7 @@
             </div>
           }
           <div class="flex flex-col gap-1.5">
-            <span class="ui-label" id="despatch-advice-mode">Transporte</span>
+            <span class="ui-label" id="despatch-advice-mode">{{ 'sales.transport' | tx }}</span>
             <div
               class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
               role="radiogroup"
@@ -194,17 +193,17 @@
                   [attr.aria-checked]="chosen"
                   (click)="changeMode(m.code)"
                 >
-                  {{ m.code === publicValue ? 'Público' : 'Privado' }}
+                  {{ m.code === publicValue ? ('sales.public' | tx) : ('sales.private' | tx) }}
                 </button>
               }
             </div>
             <span class="text-[0.7rem] text-dim">
               @if (form.controls.lM1Vehicle.value) {
-                En auto o moto no se piden vehículo, conductor ni transportista.
+                {{ 'sales.carMotorcycleNoVehicleDriver' | tx }}
               } @else if (form.controls.transportMode.value === publicValue) {
-                Lo lleva una empresa de transporte (se pide su RUC).
+                {{ 'sales.transportCompanyCarriesItsRuc' | tx }}
               } @else {
-                Lo llevas con tu propio vehículo y conductor.
+                {{ 'sales.carryOwnVehicleDriver' | tx }}
               }
             </span>
             @if (error('transportMode'); as e) {
@@ -212,18 +211,18 @@
             }
             <label class="ui-check mt-1">
               <input type="checkbox" formControlName="lM1Vehicle" />
-              Se traslada en auto o moto (vehículo M1 o L)
+              {{ 'sales.transportedCarMotorcycleM1L' | tx }}
             </label>
           </div>
         } @else {
           <div class="flex flex-col gap-1.5">
-            <span class="ui-label" id="despatch-advice-payer">¿Quién paga el flete?</span>
+            <span class="ui-label" id="despatch-advice-payer">{{ 'sales.whoPaysFreight2' | tx }}</span>
             <div
               class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
               role="radiogroup"
               aria-labelledby="despatch-advice-payer"
             >
-              @for (p of ['Sender', 'Tercero']; track p) {
+              @for (p of ['Sender', 'ThirdParty']; track p) {
                 @let chosen = form.controls.freightPayer.value === p;
                 <button
                   type="button"
@@ -234,13 +233,13 @@
                   [attr.aria-checked]="chosen"
                   (click)="changePayer($any(p))"
                 >
-                  {{ p === 'Sender' ? 'El remitente' : 'Un tercero' }}
+                  {{ p === 'Sender' ? ('sales.sender' | tx) : ('sales.thirdParty' | tx) }}
                 </button>
               }
             </div>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-mtc">Registro MTC de tu empresa (opcional)</label>
+            <label class="ui-label" for="despatch-advice-mtc">{{ 'sales.companyMtcRegistrationOptional' | tx }}</label>
             <input
               id="despatch-advice-mtc"
               class="ui-input font-mono uppercase"
@@ -259,7 +258,7 @@
         <div class="ui-alert is-info" role="status">
           <app-icon name="info" [size]="17" />
           <span
-            >Con este motivo el destinatario es tu propia empresa: no hace falta indicarlo.</span
+            >{{ 'sales.reasonRecipientOwnCompanyThere' | tx }}</span
           >
         </div>
       }
@@ -268,11 +267,11 @@
       }
 
       <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
-        <h2 class="m-0 text-sm font-semibold">Recorrido</h2>
+        <h2 class="m-0 text-sm font-semibold">{{ 'sales.route' | tx }}</h2>
         @for (point of ['departure', 'arrival']; track point) {
           <div class="ui-field" [formGroupName]="point">
             <label class="ui-label" [for]="'guia-' + point">{{
-              point === 'departure' ? 'Punto de partida' : 'Punto de llegada'
+              point === 'departure' ? ('sales.departurePoint' | tx) : ('sales.arrivalPoint' | tx)
             }}</label>
             <input
               class="ui-input"
@@ -280,8 +279,8 @@
               [id]="'guia-' + point"
               [placeholder]="
                 point === 'departure'
-                  ? 'Dirección desde donde salen los bienes'
-                  : 'Dirección a donde llegan los bienes'
+                  ? ('sales.addressGoodsLeaveFrom' | tx)
+                  : ('sales.addressWhereGoodsArrive' | tx)
               "
               [class.is-invalid]="error(point + '.direccion')"
             />
@@ -299,7 +298,7 @@
             }
             @if (withEstablishments()) {
               <label class="ui-label mt-1.5" [for]="'despatch-advice-establishment-' + point"
-                >Código de establecimiento SUNAT</label
+                >{{ 'sales.sunatEstablishmentCode' | tx }}</label
               >
               <input
                 class="ui-input font-mono sm:max-w-40"
@@ -314,7 +313,7 @@
                 <p class="ui-field-error">{{ e }}</p>
               } @else {
                 <span class="text-[0.7rem] text-dim"
-                  >El de tu ficha RUC: 0000 es el domicilio fiscal.</span
+                  >{{ 'sales.oneRucRecord0000Tax' | tx }}</span
                 >
               }
             }
@@ -327,7 +326,7 @@
     <div class="flex flex-col gap-4">
       @if (withCarrier()) {
         <section class="ui-card flex flex-col gap-3 p-[1.15rem]" formGroupName="carrier">
-          <h2 class="m-0 text-sm font-semibold">Transportista</h2>
+          <h2 class="m-0 text-sm font-semibold">{{ 'sales.carrier' | tx }}</h2>
           <div class="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <div class="ui-field">
               <label class="ui-label" for="despatch-advice-carrier-ruc">RUC</label>
@@ -353,7 +352,7 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-carrier-name">Razón social</label>
+              <label class="ui-label" for="despatch-advice-carrier-name">{{ 'common.legalName' | tx }}</label>
               <input
                 id="despatch-advice-carrier-name"
                 class="ui-input"
@@ -366,7 +365,7 @@
             </div>
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-carrier-mtc">Registro MTC (opcional)</label>
+            <label class="ui-label" for="despatch-advice-carrier-mtc">{{ 'sales.mtcRegistrationOptional' | tx }}</label>
             <input
               id="despatch-advice-carrier-mtc"
               class="ui-input font-mono uppercase sm:max-w-60"
@@ -383,10 +382,10 @@
 
       @if (withVehicle()) {
         <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
-          <h2 class="m-0 text-sm font-semibold">Vehículo y conductor</h2>
+          <h2 class="m-0 text-sm font-semibold">{{ 'sales.vehicleDriver' | tx }}</h2>
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-plate">Placa</label>
+              <label class="ui-label" for="despatch-advice-plate">{{ 'sales.plate' | tx }}</label>
               <input
                 id="despatch-advice-plate"
                 class="ui-input font-mono uppercase"
@@ -400,7 +399,7 @@
               }
             </div>
             <div class="ui-field" formGroupName="driver">
-              <label class="ui-label" for="despatch-advice-license">Licencia de conducir</label>
+              <label class="ui-label" for="despatch-advice-license">{{ 'sales.driverSLicense' | tx }}</label>
               <input
                 id="despatch-advice-license"
                 class="ui-input font-mono uppercase"
@@ -416,7 +415,7 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]" formGroupName="driver">
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-driver-type">Documento</label>
+              <label class="ui-label" for="despatch-advice-driver-type">{{ 'common.document2' | tx }}</label>
               <select id="despatch-advice-driver-type" class="ui-select" formControlName="documentType">
                 @for (t of driverDocuments; track t.code) {
                   <option [value]="t.code">{{ t.name }}</option>
@@ -424,7 +423,7 @@
               </select>
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-driver-doc">Número</label>
+              <label class="ui-label" for="despatch-advice-driver-doc">{{ 'common.number' | tx }}</label>
               <input
                 id="despatch-advice-driver-doc"
                 class="ui-input"
@@ -439,7 +438,7 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-2" formGroupName="driver">
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-driver-names">Nombres del conductor</label>
+              <label class="ui-label" for="despatch-advice-driver-names">{{ 'sales.driverNames' | tx }}</label>
               <input
                 id="despatch-advice-driver-names"
                 class="ui-input"
@@ -451,7 +450,7 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="despatch-advice-driver-surnames">Apellidos del conductor</label>
+              <label class="ui-label" for="despatch-advice-driver-surnames">{{ 'sales.driverSurnames' | tx }}</label>
               <input
                 id="despatch-advice-driver-surnames"
                 class="ui-input"
@@ -468,20 +467,19 @@
 
       <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="m-0 text-sm font-semibold">Documentos relacionados</h2>
+          <h2 class="m-0 text-sm font-semibold">{{ 'sales.relatedDocuments' | tx }}</h2>
           <button
             type="button"
             class="ui-btn ui-btn-ghost ui-btn-sm"
             [disabled]="documents.length >= documentMax"
             (click)="addDocument()"
           >
-            <app-icon name="plus" [size]="15" />Agregar
+            <app-icon name="plus" [size]="15" />{{ 'sales.add' | tx }}
           </button>
         </div>
         @if (documents.length === 0) {
           <p class="m-0 text-xs text-dim">
-            Opcional: la factura o boleta de la venta, la guía del remitente u otro documento que
-            sustente el traslado.
+            {{ 'sales.optionalSaleInvoiceReceiptSender' | tx }}
           </p>
         }
         <div formArrayName="documents" class="flex flex-col gap-3">
@@ -491,7 +489,7 @@
               [formGroupName]="i"
             >
               <div class="ui-field sm:col-span-3">
-                <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-tipo'">Tipo</label>
+                <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-tipo'">{{ 'common.type' | tx }}</label>
                 <select
                   class="ui-select"
                   formControlName="documentType"
@@ -508,7 +506,7 @@
               </div>
               <div class="ui-field">
                 <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-numero'"
-                  >Serie y número</label
+                  >{{ 'sales.seriesNumber' | tx }}</label
                 >
                 <input
                   class="ui-input font-mono uppercase"
@@ -525,13 +523,13 @@
               <div class="ui-field">
                 @if (documentWithRuc(i)) {
                   <label class="ui-label sm:sr-only" [for]="'despatch-advice-doc-' + i + '-ruc'"
-                    >RUC del emisor</label
+                    >{{ 'sales.issuerRuc' | tx }}</label
                   >
                   <input
                     class="ui-input"
                     inputmode="numeric"
                     maxlength="11"
-                    placeholder="RUC del emisor"
+                    [placeholder]="'sales.issuerRuc' | tx"
                     formControlName="issuerRuc"
                     [id]="'despatch-advice-doc-' + i + '-ruc'"
                     [class.is-invalid]="error('documentos.' + i + '.rucEmisor')"
@@ -544,7 +542,7 @@
               <button
                 type="button"
                 class="ui-icon-btn self-start"
-                [attr.aria-label]="'Quitar el documento ' + (i + 1)"
+                [attr.aria-label]="('sales.removeDocument' | tx) + (i + 1)"
                 (click)="removeDocument(i)"
               >
                 <app-icon name="trash-2" [size]="17" />
@@ -556,9 +554,9 @@
 
       <section class="ui-card flex flex-col gap-3 p-[1.15rem]">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="m-0 text-sm font-semibold">Bienes que se trasladan</h2>
+          <h2 class="m-0 text-sm font-semibold">{{ 'sales.goodsBeingTransported' | tx }}</h2>
           <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="addItem()">
-            <app-icon name="plus" [size]="15" />Agregar
+            <app-icon name="plus" [size]="15" />{{ 'sales.add' | tx }}
           </button>
         </div>
         @if (error('items'); as e) {
@@ -572,25 +570,25 @@
             >
               <div class="ui-field">
                 <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-descripcion'"
-                  >Descripción</label
+                  >{{ 'common.description' | tx }}</label
                 >
                 <input
                   class="ui-input"
-                  placeholder="Descripción del bien"
+                  [placeholder]="'sales.goodDescription' | tx"
                   [id]="'despatch-advice-item-' + i + '-descripcion'"
                   formControlName="description"
                   [class.is-invalid]="error('description', i)"
                 />
                 <input
                   class="ui-input mt-1.5 text-xs"
-                  placeholder="Código (opcional)"
-                  [attr.aria-label]="'Código del bien ' + (i + 1)"
+                  [placeholder]="'sales.codeOptional' | tx"
+                  [attr.aria-label]="('sales.goodCode' | tx) + (i + 1)"
                   formControlName="code"
                 />
               </div>
               <div class="ui-field">
                 <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-unidad'"
-                  >Unidad</label
+                  >{{ 'sales.unit' | tx }}</label
                 >
                 <select
                   class="ui-select"
@@ -604,7 +602,7 @@
               </div>
               <div class="ui-field">
                 <label class="ui-label sm:sr-only" [for]="'despatch-advice-item-' + i + '-cantidad'"
-                  >Cantidad</label
+                  >{{ 'common.quantity' | tx }}</label
                 >
                 <input
                   class="ui-input text-right"
@@ -621,7 +619,7 @@
                 type="button"
                 class="ui-icon-btn self-start"
                 [disabled]="items.length === 1"
-                [attr.aria-label]="'Quitar el bien ' + (i + 1)"
+                [attr.aria-label]="('sales.removeGood' | tx) + (i + 1)"
                 (click)="removeItem(i)"
               >
                 <app-icon name="trash-2" [size]="17" />
@@ -632,7 +630,7 @@
 
         <div class="grid gap-3 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-weight">Peso bruto total</label>
+            <label class="ui-label" for="despatch-advice-weight">{{ 'sales.totalGrossWeight' | tx }}</label>
             <input
               id="despatch-advice-weight"
               class="ui-input text-right"
@@ -647,12 +645,12 @@
               <p class="ui-field-error">{{ e }}</p>
             } @else {
               <span class="text-[0.7rem] text-dim"
-                >El peso de toda la carga, con empaques. No se calcula de las cantidades.</span
+                >{{ 'sales.weightWholeLoadPackagingNot' | tx }}</span
               >
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="despatch-advice-weight-unit">Unidad</label>
+            <label class="ui-label" for="despatch-advice-weight-unit">{{ 'sales.unit' | tx }}</label>
             <select id="despatch-advice-weight-unit" class="ui-select" formControlName="weightUnit">
               @for (u of weightUnits; track u.code) {
                 <option [value]="u.code">{{ u.name }}</option>
@@ -663,7 +661,7 @@
       </section>
 
       <div class="ui-field">
-        <label class="ui-label" for="despatch-advice-observations">Observaciones (opcional)</label>
+        <label class="ui-label" for="despatch-advice-observations">{{ 'sales.observationsOptional' | tx }}</label>
         <input
           id="despatch-advice-observations"
           class="ui-input"
@@ -688,12 +686,12 @@
         [disabled]="issuing() || typeSeries().length === 0"
       >
         @if (issuing()) {
-          <app-icon name="loader-circle" [size]="18" class="ui-spin" />Emitiendo…
+          <app-icon name="loader-circle" [size]="18" class="ui-spin" />{{ 'sales.issuing' | tx }}
         } @else {
-          <app-icon name="truck" [size]="18" />Emitir guía
+          <app-icon name="truck" [size]="18" />{{ 'common.issueDespatchAdvice' | tx }}
         }
       </button>
-      <p class="m-0 -mt-2 text-center text-xs text-dim">Ctrl + Enter también emite.</p>
+      <p class="m-0 -mt-2 text-center text-xs text-dim">{{ 'sales.ctrlEnterAlsoIssues' | tx }}</p>
     </div>
   </form>
 }
@@ -704,7 +702,7 @@
     <h2 class="m-0 text-sm font-semibold">{{ partTitle(part) }}</h2>
     <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <div class="ui-field">
-        <label class="ui-label" [for]="'guia-' + part + '-tipo'">Documento</label>
+        <label class="ui-label" [for]="'guia-' + part + '-tipo'">{{ 'common.document2' | tx }}</label>
         <select class="ui-select" formControlName="documentType" [id]="'guia-' + part + '-tipo'">
           @for (t of documentTypes; track t.code) {
             <option [value]="t.code">{{ t.name }}</option>
@@ -712,7 +710,7 @@
         </select>
       </div>
       <div class="ui-field">
-        <label class="ui-label" [for]="'guia-' + part + '-numero'">Número</label>
+        <label class="ui-label" [for]="'guia-' + part + '-numero'">{{ 'common.number' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon
             [name]="searching() === part ? 'loader-circle' : 'search'"
@@ -742,7 +740,7 @@
     }
     <div class="ui-field">
       <label class="ui-label" [for]="'guia-' + part + '-nombre'">{{
-        group(part).controls['documentType'].value === '6' ? 'Razón social' : 'Nombre'
+        group(part).controls['documentType'].value === '6' ? ('common.legalName' | tx) : 'Nombre'
       }}</label>
       <input
         class="ui-input"

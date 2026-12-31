@@ -11,7 +11,7 @@
     <div class="app-content-header">
       <h1 class="app-page-title">{{ page.pageTitle() }}</h1>
       @if (page.breadcrumbs().length > 0) {
-        <ol class="app-breadcrumb" aria-label="Ruta de navegación">
+        <ol class="app-breadcrumb" [attr.aria-label]="'layout.breadcrumb' | tx">
           @for (crumb of page.breadcrumbs(); track crumb.label; let last = $last) {
             @if (last) {
               <li aria-current="page">{{ crumb.label }}</li>
@@ -31,15 +31,15 @@
       <div class="ui-alert is-warn mb-4" role="status">
         <app-icon name="key-round" [size]="18" />
         <span class="flex-1">
-          Hace tiempo que no cambias tu contraseña. Te recomendamos cambiarla por una nueva.
+          {{ 'layout.haveNotChangedPasswordWhile' | tx }}
         </span>
-        <a routerLink="/my-profile" class="ui-btn ui-btn-sm ui-btn-primary">Cambiar contraseña</a>
+        <a routerLink="/my-profile" class="ui-btn ui-btn-sm ui-btn-primary">{{ 'common.changePassword' | tx }}</a>
         <button
           type="button"
           class="ui-btn ui-btn-sm ui-btn-ghost"
           (click)="auth.hidePasswordReminder()"
         >
-          Recordar luego
+          {{ 'layout.remindMeLater' | tx }}
         </button>
       </div>
     }

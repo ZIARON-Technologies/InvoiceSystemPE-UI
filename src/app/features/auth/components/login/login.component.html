@@ -1,26 +1,25 @@
 <div>
-  <h1 class="auth-title">Inicia sesión</h1>
-  <p class="auth-subtitle">Ingresa con tu correo para emitir y revisar tus comprobantes.</p>
+  <h1 class="auth-title">{{ 'auth.sign' | tx }}</h1>
+  <p class="auth-subtitle">{{ 'auth.signEmailIssueReviewDocuments' | tx }}</p>
 </div>
 
 @if (reason() === 'expired') {
   <div class="ui-alert is-warn" role="status">
     <app-icon name="clock-3" [size]="17" />
-    <span><strong>Tu sesión venció.</strong> Vuelve a ingresar para continuar.</span>
+    <span><strong>{{ 'auth.sessionExpired' | tx }}</strong> {{ 'auth.signAgainContinue' | tx }}</span>
   </div>
 } @else if (reason() === 'replaced') {
   <div class="ui-alert is-warn" role="status">
     <app-icon name="circle-alert" [size]="17" />
     <span
-      ><strong>Tu sesión se cerró.</strong> Se inició sesión con tu cuenta en otro navegador o
-      dispositivo. Si no fuiste tú, cambia tu contraseña.</span
+      ><strong>{{ 'auth.sessionWasClosed' | tx }}</strong> {{ 'auth.someoneSignedAccountAnotherBrowser' | tx }}</span
     >
   </div>
 }
 
 <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="enter()">
   <div class="ui-field">
-    <label class="ui-label" for="email">Correo electrónico</label>
+    <label class="ui-label" for="email">{{ 'common.emailAddress' | tx }}</label>
     <div class="ui-input-wrap">
       <app-icon name="mail" [size]="18" />
       <input
@@ -41,8 +40,8 @@
       <p class="ui-field-error" id="email-error">
         {{
           form.controls.email.hasError('required')
-            ? 'Escribe tu correo.'
-            : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
+            ? ('auth.enterEmail' | tx)
+            : ('common.emailDoesNotLookValid' | tx)
         }}
       </p>
     }
@@ -50,8 +49,8 @@
 
   <div class="ui-field">
     <div class="flex items-baseline justify-between gap-3">
-      <label class="ui-label" for="password">Contraseña</label>
-      <a [routerLink]="paths.recover" class="ui-link text-[0.82rem]">¿La olvidaste?</a>
+      <label class="ui-label" for="password">{{ 'common.password' | tx }}</label>
+      <a [routerLink]="paths.recover" class="ui-link text-[0.82rem]">{{ 'auth.forgot' | tx }}</a>
     </div>
     <div class="ui-input-wrap">
       <app-icon name="lock" [size]="18" />
@@ -59,7 +58,7 @@
         id="password"
         class="ui-input pr-11"
         formControlName="password"
-        placeholder="Tu contraseña"
+        [placeholder]="'common.password2' | tx"
         autocomplete="current-password"
         [type]="passwordView() ? 'text' : 'password'"
         [class.is-invalid]="invalid('password')"
@@ -69,7 +68,7 @@
       <button
         type="button"
         class="ui-input-action"
-        [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+        [attr.aria-label]="passwordView() ? ('common.hidePassword' | tx) : ('common.showPassword' | tx)"
         [attr.aria-pressed]="passwordView()"
         (click)="passwordView.set(!passwordView())"
       >
@@ -77,13 +76,13 @@
       </button>
     </div>
     @if (invalid('password')) {
-      <p class="ui-field-error" id="password-error">Escribe tu contraseña.</p>
+      <p class="ui-field-error" id="password-error">{{ 'common.enterPassword' | tx }}</p>
     }
   </div>
 
   <label class="ui-check">
     <input type="checkbox" formControlName="remember" />
-    Recordar mi correo en este equipo
+    {{ 'auth.rememberMyEmailDevice' | tx }}
   </label>
 
   @if (error(); as message) {
@@ -96,15 +95,15 @@
   <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="sending()">
     @if (sending()) {
       <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-      Ingresando…
+      {{ 'auth.signing' | tx }}
     } @else {
-      Ingresar
+      {{ 'common.sign' | tx }}
       <app-icon name="arrow-right" [size]="18" />
     }
   </button>
 </form>
 
 <p class="m-0 text-center text-muted">
-  ¿Aún no tienes cuenta?
-  <a [routerLink]="paths.record" class="ui-link">Crea tu cuenta</a>
+  {{ 'auth.donTHaveAccountYet' | tx }}
+  <a [routerLink]="paths.record" class="ui-link">{{ 'auth.createAccount' | tx }}</a>
 </p>

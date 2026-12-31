@@ -1,14 +1,13 @@
 <section class="ui-card">
   <div class="ui-toolbar">
     <div>
-      <h2 class="m-0 text-lg font-semibold">Resúmenes y bajas</h2>
+      <h2 class="m-0 text-lg font-semibold">{{ 'common.summariesVoidings' | tx }}</h2>
       <p class="m-0 text-sm text-dim">
-        Anulaciones enviadas a SUNAT: las facturas y sus notas van en una comunicación de baja; las
-        boletas y sus notas, en un resumen diario.
+        {{ 'sales.voidingsSentSunatInvoicesTheir' | tx }}
       </p>
     </div>
     <button type="button" class="ui-btn ui-btn-ghost" [disabled]="loading()" (click)="reload()">
-      <app-icon name="rotate-ccw" [size]="16" />Actualizar
+      <app-icon name="rotate-ccw" [size]="16" />{{ 'common.refresh' | tx }}
     </button>
   </div>
   <div class="ui-toolbar flex-wrap">
@@ -16,8 +15,8 @@
       <app-icon name="search" [size]="17" />
       <input
         type="search"
-        placeholder="Buscar por comprobante (F001-3) o identificador (RC-…)"
-        aria-label="Buscar resúmenes y bajas"
+        [placeholder]="'sales.searchDocumentF0013Identifier' | tx"
+        [attr.aria-label]="'sales.searchSummariesVoidings' | tx"
         [value]="search()"
         (input)="filter('search', $event)"
       />
@@ -28,9 +27,9 @@
       [value]="type()"
       (change)="filter('type', $event)"
     >
-      <option value="">Todos los tipos</option>
-      <option value="RC">Resumen diario</option>
-      <option value="RA">Comunicación de baja</option>
+      <option value="">{{ 'sales.allTypes' | tx }}</option>
+      <option value="RC">{{ 'sales.dailySummary' | tx }}</option>
+      <option value="RA">{{ 'sales.voidingCommunication' | tx }}</option>
     </select>
     <select
       class="ui-select w-auto max-sm:w-full"
@@ -38,25 +37,23 @@
       [value]="status()"
       (change)="filter('status', $event)"
     >
-      <option value="">Todos los estados</option>
-      <option value="InProcess">En proceso</option>
-      <option value="Accepted">Aceptados</option>
-      <option value="Rejected">Rechazados</option>
+      <option value="">{{ 'sales.allStatuses' | tx }}</option>
+      <option value="InProcess">{{ 'sales.progress' | tx }}</option>
+      <option value="Accepted">{{ 'common.accepted' | tx }}</option>
+      <option value="Rejected">{{ 'common.rejected2' | tx }}</option>
     </select>
   </div>
   @if (error(); as message) {
     <div class="ui-empty"><app-icon name="circle-alert" [size]="24" />{{ message }}</div>
   } @else if (!loading() && batches().length === 0) {
     <div class="ui-empty">
-      <app-icon name="files" [size]="28" /><strong>Aún no tienes resúmenes ni bajas</strong>Cuando
-      anules un comprobante aceptado, aparecerá aquí.
+      <app-icon name="files" [size]="28" /><strong>{{ 'sales.haveNoSummariesVoidingsYet' | tx }}</strong>{{ 'sales.whenVoidAcceptedDocumentWill' | tx }}
     </div>
   } @else if (visibles().length === 0) {
     <div class="ui-empty">
-      <app-icon name="files" [size]="28" /><strong>Sin resultados</strong>No hay resúmenes ni bajas
-      con esos filtros.
+      <app-icon name="files" [size]="28" /><strong>{{ 'common.noResults' | tx }}</strong>{{ 'sales.thereAreNoSummariesVoidings' | tx }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="clear()">
-        Quitar filtros
+        {{ 'sales.clearFilters' | tx }}
       </button>
     </div>
   } @else {
@@ -64,12 +61,12 @@
       <table class="ui-table">
         <thead>
           <tr>
-            <th>Tipo</th>
-            <th>Identificador</th>
-            <th>Comprobantes</th>
-            <th>Solicitado</th>
-            <th>Ticket SUNAT</th>
-            <th>Estado</th>
+            <th>{{ 'common.type' | tx }}</th>
+            <th>{{ 'sales.identifier' | tx }}</th>
+            <th>{{ 'sales.documents' | tx }}</th>
+            <th>{{ 'sales.requested' | tx }}</th>
+            <th>{{ 'sales.sunatTicket' | tx }}</th>
+            <th>{{ 'common.status' | tx }}</th>
           </tr>
         </thead>
         <tbody>
@@ -89,7 +86,7 @@
                 {{ batch.requestDate ?? batch.generationDate | date: 'dd/MM/yyyy HH:mm' }}
                 @if (batch.responseDate) {
                   <div class="text-xs text-dim">
-                    Respuesta: {{ batch.responseDate | date: 'dd/MM/yyyy HH:mm' }}
+                    {{ 'sales.response' | tx: { responseDate: (batch.responseDate | date: 'dd/MM/yyyy HH:mm') } }}
                   </div>
                 }
               </td>

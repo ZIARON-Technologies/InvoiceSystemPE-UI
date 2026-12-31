@@ -24,11 +24,13 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { CheckoutComponent } from '../checkout/checkout.component';
 import { OrdersComponent } from '../orders/orders.component';
 import { CustomPlanComponent } from '../custom-plan/custom-plan.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Estado claro del plan vigente y del consumo de la cuenta. */
 @Component({
   selector: 'app-plan',
-  imports: [
+  imports: [TxPipe, 
     DecimalPipe,
     IconComponent,
     CheckoutComponent,
@@ -70,9 +72,9 @@ export class PlanComponent {
       return { label, used, max, percentage, tone };
     };
     return [
-      bar('Empresas', p.usedCompanies, p.maxCompanies),
-      bar('Usuarios', p.usedUsers, p.maxUsers),
-      bar('Comprobantes este mes', p.usedMonthDocuments, p.maxMonthlyDocuments),
+      bar(tx('common.companies'), p.usedCompanies, p.maxCompanies),
+      bar(tx('common.users'), p.usedUsers, p.maxUsers),
+      bar(tx('subscriptions.documentsMonth'), p.usedMonthDocuments, p.maxMonthlyDocuments),
     ];
   });
 
@@ -165,7 +167,7 @@ export class PlanComponent {
 
   /** Traduce los identificadores internos sin mostrar etiquetas de ensayo al cliente. */
   protected planName(plan: Pick<PlanStatus | AvailablePlan, 'code' | 'name'>): string {
-    return plan.code === 'PRUEBA' ? 'Plan inicial' : plan.name;
+    return plan.code === 'PRUEBA' ? tx('subscriptions.starterPlan') : plan.name;
   }
 
   /** Estado visible, independiente de los nombres técnicos que devuelve la API. */

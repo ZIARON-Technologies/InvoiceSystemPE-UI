@@ -45,6 +45,7 @@ describe('App', () => {
   afterEach(() => {
     // El menú consulta una vez los permisos de plataforma del usuario (aquí, ninguno).
     http.match(API.platform.myPermissions).forEach((request) => request.flush([]));
+    http.match(API.languages).forEach((request) => request.flush([]));
     http.verify();
   });
 

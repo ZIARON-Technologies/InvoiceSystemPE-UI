@@ -17,7 +17,9 @@ import { errorMessage } from '../../../../core/utils/api-errors';
 import { peruToday, addDays } from '../../../../core/utils/dates';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Registros por página. */
 const SIZE = 25;
 
@@ -28,15 +30,15 @@ const SIZE = 25;
  */
 @Component({
   selector: 'app-company-activity',
-  imports: [DatePipe, ReactiveFormsModule, DatePickerComponent, IconComponent],
+  imports: [TxPipe, DatePipe, ReactiveFormsModule, DatePickerComponent, IconComponent],
   template: `
     <section class="ui-card" aria-labelledby="activity-company-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="activity-company-title">Actividad de la empresa</h2>
+          <h2 class="ui-card-title" id="activity-company-title">{{ 'security.companyActivity' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Qué se hizo, quién lo hizo y cuándo. Puedes revisar hasta 93 días por consulta.
+            {{ 'security.whatWasDoneWhoDid' | tx }}
           </div>
         </div>
       </div>
@@ -47,34 +49,34 @@ const SIZE = 25;
         (ngSubmit)="search()"
       >
         <div class="ui-field">
-          <label class="ui-label" for="activity-type">Qué buscar</label>
+          <label class="ui-label" for="activity-type">{{ 'security.whatSearch' | tx }}</label>
           <select id="activity-type" class="ui-select" formControlName="action">
-            <option value="">Toda la actividad</option>
+            <option value="">{{ 'security.allActivity' | tx }}</option>
             @for (group of groups; track group.value) {
               <option [value]="group.value">{{ group.text }}</option>
             }
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="activity-user">Quién</label>
+          <label class="ui-label" for="activity-user">{{ 'security.who' | tx }}</label>
           <select id="activity-user" class="ui-select" formControlName="userId">
-            <option value="">Todas las personas</option>
+            <option value="">{{ 'security.everyone' | tx }}</option>
             @for (u of users(); track u.publicId) {
               <option [value]="u.publicId">{{ u.names }} {{ u.paternalSurname }}</option>
             }
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="activity-result">Resultado</label>
+          <label class="ui-label" for="activity-result">{{ 'common.result' | tx }}</label>
           <select id="activity-result" class="ui-select" formControlName="result">
-            <option value="">Todos</option>
-            <option value="success">Realizado</option>
-            <option value="denied">Sin permiso</option>
-            <option value="failed">No se completó</option>
+            <option value="">{{ 'common.all' | tx }}</option>
+            <option value="success">{{ 'common.successful' | tx }}</option>
+            <option value="denied">{{ 'security.noPermission' | tx }}</option>
+            <option value="failed">{{ 'security.notCompleted' | tx }}</option>
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="activity-from">Desde</label>
+          <label class="ui-label" for="activity-from">{{ 'common.from' | tx }}</label>
           <app-date-picker
             inputId="activity-from"
             formControlName="from"
@@ -83,7 +85,7 @@ const SIZE = 25;
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="activity-until">Hasta</label>
+          <label class="ui-label" for="activity-until">{{ 'common.to' | tx }}</label>
           <app-date-picker
             inputId="activity-until"
             formControlName="until"
@@ -93,13 +95,13 @@ const SIZE = 25;
         </div>
         <div class="flex items-end gap-2">
           <button type="submit" class="ui-btn ui-btn-primary flex-1" [disabled]="loading()">
-            <app-icon name="search" [size]="16" />Buscar
+            <app-icon name="search" [size]="16" />{{ 'common.search' | tx }}
           </button>
           <button
             type="button"
             class="ui-btn ui-btn-ghost"
-            title="Descargar en Excel (CSV) la actividad con estos filtros"
-            aria-label="Descargar en Excel"
+            [title]="'security.downloadActivityTheseFiltersExcel' | tx"
+            [attr.aria-label]="'security.downloadExcel' | tx"
             [disabled]="loading() || exporting()"
             (click)="exportFile()"
           >
@@ -114,20 +116,20 @@ const SIZE = 25;
 
       @if (loading()) {
         <div class="ui-empty">
-          <app-icon name="loader-circle" [size]="20" class="ui-spin" />Cargando la actividad…
+          <app-icon name="loader-circle" [size]="20" class="ui-spin" />{{ 'common.loadingActivity' | tx }}
         </div>
       } @else if (error(); as message) {
         <div class="p-[1.15rem]">
           <div class="ui-alert is-err" role="alert">
             <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
             <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-              Reintentar
+              {{ 'common.retry' | tx }}
             </button>
           </div>
         </div>
       } @else if (page(); as p) {
         @if (p.items.length === 0) {
-          <div class="ui-empty">No hay actividad con esos filtros.</div>
+          <div class="ui-empty">{{ 'security.thereNoActivityThoseFilters' | tx }}</div>
         } @else {
           <ul class="m-0 flex list-none flex-col p-0">
             @for (record of p.items; track $index) {
@@ -154,11 +156,11 @@ const SIZE = 25;
                   </span>
                   <span class="text-xs break-words text-dim">
                     {{ record.date | date: 'dd/MM/yyyy HH:mm' }}
-                    · {{ record.userEmail ?? 'Proceso automático' }}
+                    · {{ record.userEmail ?? ('security.automaticProcess' | tx) }}
                     @if (record.result === 'denied') {
-                      · Sin permiso
+                      {{ 'security.noPermission2' | tx }}
                     } @else if (record.result === 'failed') {
-                      · No se completó
+                      {{ 'security.notCompleted2' | tx }}
                     }
                   </span>
                 </div>
@@ -166,7 +168,7 @@ const SIZE = 25;
             }
           </ul>
           <div class="ui-pager">
-            <span>Página {{ p.pageNumber }}</span>
+            <span>{{ 'common.page' | tx: { pageNumber: (p.pageNumber) } }}</span>
             <div class="flex items-center gap-1">
               <button
                 type="button"
@@ -174,7 +176,7 @@ const SIZE = 25;
                 [disabled]="p.pageNumber <= 1"
                 (click)="irA(p.pageNumber - 1)"
               >
-                <app-icon name="chevron-left" [size]="16" />Anterior
+                <app-icon name="chevron-left" [size]="16" />{{ 'common.previous' | tx }}
               </button>
               <button
                 type="button"
@@ -182,7 +184,7 @@ const SIZE = 25;
                 [disabled]="!p.nextHas"
                 (click)="irA(p.pageNumber + 1)"
               >
-                Siguiente<app-icon name="chevron-right" [size]="16" />
+                {{ 'common.next' | tx }}<app-icon name="chevron-right" [size]="16" />
               </button>
             </div>
           </div>
@@ -242,26 +244,26 @@ export class CompanyActivityComponent {
           const lines = rows.map((r) =>
             [
               new Date(r.date).toLocaleString('es-PE'),
-              r.userEmail ?? 'Proceso automático',
+              r.userEmail ?? tx('security.automaticProcess'),
               this.description(r),
               this.reference(r),
               r.result === 'success'
-                ? 'Realizado'
+                ? tx('common.successful')
                 : r.result === 'denied'
-                  ? 'Sin permiso'
-                  : 'No se completó',
+                  ? tx('security.noPermission')
+                  : tx('security.notCompleted'),
             ]
               .map(cell)
               .join(';'),
           );
           downloadText(
-            `Actividad_${timeBrand()}.csv`,
-            `\uFEFFFecha;Quién;Acción;Detalle;Resultado\r\n${lines.join('\r\n')}`,
+            tx('security.activityCsv', { timeBrand: timeBrand() }),
+            '\uFEFF' + tx('extra.dateWhoActionDetailResult') + '\r\n' + lines.join('\r\n'),
           );
         },
         error: (error: unknown) => {
           this.exporting.set(false);
-          this.error.set(errorMessage(error, 'No pudimos descargar la actividad.'));
+          this.error.set(errorMessage(error, tx('security.weCouldNotDownloadActivity')));
         },
       });
     };
@@ -297,7 +299,7 @@ export class CompanyActivityComponent {
   protected load(): void {
     const { from, until } = this.filters.getRawValue();
     if (from && until && from > until) {
-      this.error.set('La fecha "Desde" debe ser anterior o igual a "Hasta".');
+      this.error.set(tx('common.fromDateMustBeforeDate'));
       this.loading.set(false);
       return;
     }
@@ -316,7 +318,7 @@ export class CompanyActivityComponent {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.error.set(errorMessage(error, 'No pudimos cargar la actividad de la empresa.'));
+          this.error.set(errorMessage(error, tx('security.weCouldNotLoadCompany')));
           this.loading.set(false);
         },
       });

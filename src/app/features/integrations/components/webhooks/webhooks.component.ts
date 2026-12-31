@@ -15,7 +15,9 @@ import { errorMessage } from '../../../../core/utils/api-errors';
 import { applyErrorsApi, fieldError } from '../../../../core/utils/forms';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Webhooks: la API avisa a la dirección HTTPS del cliente cuando cambia el estado de un comprobante o una guía en
  * SUNAT, con una firma HMAC hecha con el secreto. El secreto se muestra una sola vez (al crear o regenerar). Cada
@@ -23,7 +25,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
  */
 @Component({
   selector: 'app-webhooks',
-  imports: [DatePipe, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './webhooks.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -68,7 +70,7 @@ export class WebhooksComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos cargar los webhooks.'));
+        this.error.set(errorMessage(error, tx('integrations.weCouldNotLoadWebhooks')));
         this.loading.set(false);
       },
     });
@@ -102,8 +104,8 @@ export class WebhooksComponent {
 
   protected fieldError(field: 'url' | 'events'): string | null {
     return fieldError(this.form.controls[field], this.sent(), {
-      required: field === 'url' ? 'Escribe la dirección.' : 'Elige al menos un evento.',
-      pattern: 'Debe empezar con https:// (solo direcciones seguras).',
+      required: field === 'url' ? tx('integrations.enterAddress') : tx('integrations.chooseLeastOneEvent'),
+      pattern: tx('integrations.mustStartHttpsSecureAddresses'),
     });
   }
 
@@ -116,9 +118,9 @@ export class WebhooksComponent {
     const data = this.form.getRawValue();
     if (
       !(await this.confirm.ask({
-        title: existing ? '¿Guardar los cambios del webhook?' : '¿Registrar el webhook?',
-        message: `Avisaremos a ${data.url} cuando ocurra: ${data.events.map((e) => this.description(e).toLowerCase()).join('; ')}.`,
-        accept: existing ? 'Sí, guardar' : 'Sí, registrar',
+        title: existing ? tx('integrations.saveWebhookChanges') : tx('integrations.registerWebhook'),
+        message: tx('integrations.weWillNotifyWhenHappens', { url: data.url, join: data.events.map((e) => this.description(e).toLowerCase()).join('; ') }),
+        accept: existing ? tx('common.yesSave') : tx('common.yesRegister'),
       }))
     ) {
       return;
@@ -134,7 +136,7 @@ export class WebhooksComponent {
         if (webhook.secret) {
           this.secret.set({ url: webhook.url, secret: webhook.secret });
         } else {
-          this.toast.show('Webhook actualizado.', 'ok');
+          this.toast.show(tx('integrations.webhookUpdated'), 'ok');
         }
         this.load();
       },
@@ -150,9 +152,9 @@ export class WebhooksComponent {
   protected async regenerate(webhook: Webhook): Promise<void> {
     if (
       !(await this.confirm.ask({
-        title: '¿Generar un secreto nuevo?',
-        message: `El secreto actual de ${webhook.url} dejará de servir: tu sistema tendrá que usar el nuevo para verificar las firmas.`,
-        accept: 'Sí, generar',
+        title: tx('integrations.generateNewSecret3'),
+        message: tx('integrations.currentSecretWillStopWorking', { url: webhook.url }),
+        accept: tx('integrations.yesGenerate'),
         danger: true,
       }))
     ) {
@@ -171,9 +173,9 @@ export class WebhooksComponent {
   protected async remove(webhook: Webhook): Promise<void> {
     if (
       !(await this.confirm.ask({
-        title: '¿Eliminar el webhook?',
-        message: `Dejaremos de avisar a ${webhook.url}. Esta acción no se puede deshacer.`,
-        accept: 'Sí, eliminar',
+        title: tx('integrations.deleteWebhook'),
+        message: tx('integrations.weWillStopNotifyingAction', { url: webhook.url }),
+        accept: tx('integrations.yesDelete'),
         danger: true,
       }))
     ) {
@@ -181,7 +183,7 @@ export class WebhooksComponent {
     }
     this.api.remove(webhook.publicId).subscribe({
       next: () => {
-        this.toast.show('Webhook eliminado.', 'ok');
+        this.toast.show(tx('integrations.webhookDeleted'), 'ok');
         this.load();
       },
       error: (error: unknown) => this.toast.show(errorMessage(error), 'err'),
@@ -207,9 +209,9 @@ export class WebhooksComponent {
     }
     try {
       await navigator.clipboard.writeText(current.secret);
-      this.toast.show('Secreto copiado.', 'ok');
+      this.toast.show(tx('integrations.secretCopied'), 'ok');
     } catch {
-      this.toast.show('No pudimos copiarlo: selecciónalo y cópialo a mano.', 'err');
+      this.toast.show(tx('integrations.weCouldNotCopySelect'), 'err');
     }
   }
 }

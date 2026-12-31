@@ -29,6 +29,8 @@ export interface User {
   mustChangePassword: boolean;
   /** Su contraseña ya cumplió el plazo configurado: se le recomienda cambiarla, sin obligarlo. */
   recommendPasswordChange?: boolean;
+  /** Language chosen in the profile (BCP 47); the interface switches to it after signing in. */
+  language?: string;
 }
 
 export interface Credentials {

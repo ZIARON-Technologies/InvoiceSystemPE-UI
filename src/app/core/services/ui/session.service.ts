@@ -2,7 +2,8 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import { initial, fullName } from '../../utils/text';
 import { AuthService } from '../auth/auth.service';
-
+
+import { tx } from '../../i18n/tx';
 /**
  * Datos de la sesión listos para mostrar en el layout (nombre, iniciales, empresa activa).
  * La sesión en sí la maneja `AuthService`.
@@ -25,5 +26,5 @@ export class SessionService {
   readonly initial = computed(() => initial(this.fullName()));
   readonly companyInitial = computed(() => initial(this.activeCompany()?.legalName ?? ''));
   /** Perfil en la empresa activa, para mostrar bajo el nombre ("Solo lectura"). */
-  readonly textRole = computed(() => this.activeCompany()?.role ?? 'Sin empresa');
+  readonly textRole = computed(() => this.activeCompany()?.role ?? tx('core.noCompany'));
 }

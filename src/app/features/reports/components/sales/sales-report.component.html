@@ -2,7 +2,7 @@
   <section class="ui-card p-[1.15rem]">
     <form class="flex flex-wrap items-end gap-3" [formGroup]="form" (ngSubmit)="query()">
       <div class="min-w-0 flex-1 max-sm:basis-full">
-        <label class="ui-label" for="report-range">Período</label
+        <label class="ui-label" for="report-range">{{ 'reports.period' | tx }}</label
         ><app-date-range-picker
           inputId="report-range"
           formControlName="range"
@@ -13,18 +13,18 @@
         />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="report-type">Tipo</label>
+        <label class="ui-label" for="report-type">{{ 'common.type' | tx }}</label>
         <select id="report-type" class="ui-select" formControlName="documentType">
-          <option value="">Todos</option>
+          <option value="">{{ 'common.all' | tx }}</option>
           @for (t of types; track t.code) {
             <option [value]="t.code">{{ t.name }}</option>
           }
         </select>
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="report-status">Estado</label>
+        <label class="ui-label" for="report-status">{{ 'common.status' | tx }}</label>
         <select id="report-status" class="ui-select" formControlName="status">
-          <option value="">Todos</option>
+          <option value="">{{ 'common.all' | tx }}</option>
           @for (e of statuses; track e.code) {
             <option [value]="e.code">{{ e.name }}</option>
           }
@@ -36,7 +36,7 @@
             [name]="loading() ? 'loader-circle' : 'search'"
             [size]="17"
             [class.ui-spin]="loading()"
-          />Consultar
+          />{{ 'reports.search' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-ghost"
@@ -45,7 +45,7 @@
           (click)="exportFile()"
         >
           <app-icon name="download" [size]="17" />{{
-            exporting() ? 'Descargando…' : 'Descargar Excel (CSV)'
+            exporting() ? ('reports.downloading' | tx) : ('reports.downloadExcelCsv' | tx)
           }}
         </button>
         <button
@@ -55,7 +55,7 @@
           (click)="exportSire()"
         >
           <app-icon name="file-spreadsheet" [size]="17" />{{
-            downloading() === 'sire' ? 'Exportando…' : 'Exportar SIRE (mes)'
+            downloading() === 'sire' ? ('reports.exporting' | tx) : ('reports.exportSireMonth' | tx)
           }}
         </button>
         <button
@@ -68,7 +68,7 @@
             [name]="downloading() === 'zip' ? 'loader-circle' : 'archive'"
             [size]="17"
             [class.ui-spin]="downloading() === 'zip'"
-          />{{ downloading() === 'zip' ? 'Preparando ZIP…' : 'XML, CDR y PDF (ZIP)' }}
+          />{{ downloading() === 'zip' ? ('reports.preparingZip' | tx) : ('reports.xmlCdrPdfZip' | tx) }}
         </button>
       </div>
     </form>
@@ -79,29 +79,29 @@
   @if (report(); as data) {
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Ventas netas</span>
+        <span class="text-sm text-muted">{{ 'reports.netSales' | tx }}</span>
         <div class="ui-kpi-value">S/ {{ data.acceptedTotal | number: '1.2-2' }}</div>
         <span class="text-xs text-dim">
-          Aceptadas; las notas de crédito restan
+          {{ 'reports.acceptedCreditNotesAreSubtracted' | tx }}
           @if (data.dollarsTotal) {
             · US$ {{ data.dollarsTotal | number: '1.2-2' }}
           }
         </span>
       </article>
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Emitidos</span>
+        <span class="text-sm text-muted">{{ 'reports.issued' | tx }}</span>
         <div class="ui-kpi-value">{{ data.issued }}</div>
       </article>
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Pendientes</span>
+        <span class="text-sm text-muted">{{ 'reports.pending' | tx }}</span>
         <div class="ui-kpi-value">{{ data.pending }}</div>
       </article>
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Rechazados</span>
+        <span class="text-sm text-muted">{{ 'common.rejected2' | tx }}</span>
         <div class="ui-kpi-value">{{ data.rejected }}</div>
       </article>
       <article class="ui-card ui-kpi">
-        <span class="text-sm text-muted">Anulados</span>
+        <span class="text-sm text-muted">{{ 'common.voided' | tx }}</span>
         <div class="ui-kpi-value">{{ data.voided ?? 0 }}</div>
       </article>
     </div>
@@ -110,13 +110,13 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Tipo</th>
-              <th>Comprobante</th>
-              <th>Cliente</th>
-              <th>Estado</th>
-              <th class="is-num">Total</th>
-              <th class="is-num">Importe neto</th>
+              <th>{{ 'common.date' | tx }}</th>
+              <th>{{ 'common.type' | tx }}</th>
+              <th>{{ 'common.document' | tx }}</th>
+              <th>{{ 'common.customer' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
+              <th class="is-num">{{ 'common.total' | tx }}</th>
+              <th class="is-num">{{ 'reports.netAmount' | tx }}</th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +132,7 @@
                     >{{ row.seriesNumber }}</a
                   >
                   @if (row.modifiedDocument) {
-                    <div class="text-xs text-dim">Modifica {{ row.modifiedDocument }}</div>
+                    <div class="text-xs text-dim">{{ 'reports.modifies' | tx: { modifiedDocument: (row.modifiedDocument) } }}</div>
                   }
                 </td>
                 <td>
@@ -154,7 +154,7 @@
             } @empty {
               <tr>
                 <td colspan="7" class="text-center text-muted">
-                  No hay comprobantes en este período.
+                  {{ 'reports.thereAreNoDocumentsPeriod' | tx }}
                 </td>
               </tr>
             }

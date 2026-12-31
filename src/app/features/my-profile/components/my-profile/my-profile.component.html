@@ -1,17 +1,17 @@
 @if (loading()) {
   <div class="ui-card ui-empty">
-    <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando tus datos…
+    <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'my-profile.loadingDetails' | tx }}
   </div>
 } @else if (loadError(); as message) {
   <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="17" />{{ message }}</div>
-} @else if (role(); as p) {
+} @else if (profile(); as p) {
   <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
     <!-- Datos personales -->
     <section class="ui-card">
       <div class="ui-card-header">
         <span class="app-avatar size-11! text-sm!" aria-hidden="true">{{ initial() }}</span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title">Datos personales</h2>
+          <h2 class="ui-card-title">{{ 'my-profile.personalDetails' | tx }}</h2>
           <div class="ui-card-subtitle truncate">{{ p.email }}</div>
         </div>
       </div>
@@ -23,7 +23,7 @@
       >
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="ui-field sm:col-span-2">
-            <label class="ui-label" for="names">Nombres</label>
+            <label class="ui-label" for="names">{{ 'common.firstNames' | tx }}</label>
             <input
               id="names"
               class="ui-input"
@@ -36,7 +36,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="paternal-surname">Apellido paterno</label>
+            <label class="ui-label" for="paternal-surname">{{ 'common.paternalSurname' | tx }}</label>
             <input
               id="paternal-surname"
               class="ui-input"
@@ -49,7 +49,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="maternal-surname">Apellido materno</label>
+            <label class="ui-label" for="maternal-surname">{{ 'common.maternalSurname' | tx }}</label>
             <input
               id="maternal-surname"
               class="ui-input"
@@ -64,22 +64,22 @@
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="email">Correo electrónico</label>
+          <label class="ui-label" for="email">{{ 'common.emailAddress' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="mail" [size]="18" />
             <input id="email" class="ui-input" [value]="p.email" disabled />
           </div>
           <p class="ui-field-help">
-            Es tu usuario para iniciar sesión.
+            {{ 'my-profile.userNameSign' | tx }}
             @if (!p.emailConfirmed) {
-              Aún no está confirmado: revisa «Seguridad de tu cuenta».
+              {{ 'my-profile.notConfirmedYetCheckAccount' | tx }}
             }
           </p>
         </div>
 
         <div class="ui-field">
           <label class="ui-label" for="phone"
-            >Celular <span class="font-normal text-dim">(opcional)</span></label
+            >{{ 'my-profile.mobilePhone' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
           >
           <div class="ui-input-wrap">
             <app-icon name="phone" [size]="18" />
@@ -97,14 +97,26 @@
             <p class="ui-field-error">{{ e }}</p>
           } @else {
             <p class="ui-field-help">
-              Para que el equipo de soporte pueda ubicarte si lo necesitas.
+              {{ 'my-profile.soSupportTeamCanReach' | tx }}
             </p>
           }
         </div>
 
+        @if (languages().length > 1) {
+          <div class="ui-field">
+            <label class="ui-label" for="language">{{ 'shared.language' | tx }}</label>
+            <select id="language" class="ui-select" formControlName="language">
+              @for (l of languages(); track l.code) {
+                <option [value]="l.code">{{ l.name }}</option>
+              }
+            </select>
+            <p class="ui-field-help">{{ 'my-profile.languageHelp' | tx }}</p>
+          </div>
+        }
+
         <div class="flex flex-wrap items-center justify-between gap-3">
           <span class="text-xs text-dim">
-            Cuenta creada el {{ p.createdAt | date: 'dd/MM/yyyy' }}
+            {{ 'my-profile.accountCreated' | tx: { createdAt: (p.createdAt | date: 'dd/MM/yyyy') } }}
           </span>
           <button
             type="submit"
@@ -112,9 +124,9 @@
             [disabled]="saving() || data.pristine"
           >
             @if (saving()) {
-              <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+              <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'common.saving' | tx }}
             } @else {
-              <app-icon name="save" [size]="17" />Guardar cambios
+              <app-icon name="save" [size]="17" />{{ 'common.saveChanges' | tx }}
             }
           </button>
         </div>
@@ -126,8 +138,8 @@
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="key-round" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title">Contraseña</h2>
-          <div class="ui-card-subtitle">Al cambiarla se cierra tu sesión en los demás equipos.</div>
+          <h2 class="ui-card-title">{{ 'common.password' | tx }}</h2>
+          <div class="ui-card-subtitle">{{ 'my-profile.changingSignsOutOtherDevices' | tx }}</div>
         </div>
       </div>
       <form
@@ -137,7 +149,7 @@
         (ngSubmit)="changePassword()"
       >
         <div class="ui-field">
-          <label class="ui-label" for="current-password">Contraseña actual</label>
+          <label class="ui-label" for="current-password">{{ 'my-profile.currentPassword' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -155,7 +167,7 @@
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="new-password">Contraseña nueva</label>
+          <label class="ui-label" for="new-password">{{ 'common.newPassword' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -170,7 +182,7 @@
             <button
               type="button"
               class="ui-input-action"
-              [attr.aria-label]="passwordView() ? 'Ocultar las contraseñas' : 'Ver las contraseñas'"
+              [attr.aria-label]="passwordView() ? ('common.hidePasswords' | tx) : ('common.showPasswords' | tx)"
               [attr.aria-pressed]="passwordView()"
               (click)="passwordView.set(!passwordView())"
             >
@@ -192,7 +204,7 @@
         </div>
 
         <div class="ui-field">
-          <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
+          <label class="ui-label" for="confirmation">{{ 'common.repeatNewPassword' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -212,9 +224,9 @@
         <div class="flex justify-end">
           <button type="submit" class="ui-btn ui-btn-primary" [disabled]="changing()">
             @if (changing()) {
-              <app-icon name="loader-circle" [size]="17" class="ui-spin" />Cambiando…
+              <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'my-profile.changing' | tx }}
             } @else {
-              Cambiar contraseña
+              {{ 'common.changePassword' | tx }}
             }
           </button>
         </div>

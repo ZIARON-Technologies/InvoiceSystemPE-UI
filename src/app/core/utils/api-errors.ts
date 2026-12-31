@@ -1,23 +1,24 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ProblemApi } from '../models/session.model';
-
+
+import { tx } from '../i18n/tx';
 /** Mensaje claro para un error de la API: el título que envía, o uno según el tipo de falla. */
 export function errorMessage(
   error: unknown,
-  byDefault = 'Algo salió mal. Intenta de nuevo.',
+  byDefault = tx('core.somethingWentWrongTryAgain'),
 ): string {
   if (!(error instanceof HttpErrorResponse)) {
     return byDefault;
   }
   if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) {
-    return 'No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.';
+    return tx('common.weCouldNotReachServer');
   }
   const problem = error.error as ProblemApi | null;
   if (error.status >= 500) {
     const tracking = problem?.traceId;
     return typeof tracking === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(tracking)
-      ? `${byDefault} Código de seguimiento: ${tracking}`
+      ? tx('core.traceCode', { byDefault: byDefault, tracking: tracking })
       : byDefault;
   }
   return problem?.title || byDefault;

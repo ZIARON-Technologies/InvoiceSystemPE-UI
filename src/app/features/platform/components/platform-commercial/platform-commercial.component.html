@@ -35,11 +35,11 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Plan</th>
-              <th class="is-num">Mensual</th>
-              <th class="is-num">Anual</th>
-              <th>Límites</th>
-              <th>Estado</th>
+              <th>{{ 'common.plan' | tx }}</th>
+              <th class="is-num">{{ 'common.monthly' | tx }}</th>
+              <th class="is-num">{{ 'common.annual' | tx }}</th>
+              <th>{{ 'platform.limits' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
               <th></th>
             </tr>
           </thead>
@@ -53,14 +53,11 @@
                 <td class="is-num">S/ {{ p.monthlyPrice | number: '1.2-2' }}</td>
                 <td class="is-num">S/ {{ p.annualPrice | number: '1.2-2' }}</td>
                 <td class="text-sm">
-                  {{ p.maxCompanies ?? '∞' }} empresas · {{ p.maxUsers ?? '∞' }} usuarios ·
-                  {{ p.maxMonthlyDocuments ?? '∞' }} comprobantes/mes{{
-                    p.allowsApi ? ' · API' : ''
-                  }}
+                  {{ 'platform.companiesUsersDocumentsMonth' | tx: { maxCompanies: (p.maxCompanies ?? '∞'), maxUsers: (p.maxUsers ?? '∞'), maxMonthlyDocuments: (p.maxMonthlyDocuments ?? '∞'), allowsApi: (p.allowsApi ? ' · API' : '') } }}
                 </td>
                 <td>
                   <span class="ui-status" [class.is-ok]="p.active" [class.is-warn]="!p.active">{{
-                    p.active ? 'Activo' : 'Inactivo'
+                    p.active ? 'Activo' : ('platform.inactive2' | tx)
                   }}</span>
                 </td>
                 <td>
@@ -70,14 +67,14 @@
                       type="button"
                       (click)="editPlan(p)"
                     >
-                      <app-icon name="pencil" [size]="15" />Editar
+                      <app-icon name="pencil" [size]="15" />{{ 'integrations.edit' | tx }}
                     </button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="ui-empty">Sin planes.</td>
+                <td colspan="6" class="ui-empty">{{ 'platform.noPlans' | tx }}</td>
               </tr>
             }
           </tbody>
@@ -88,7 +85,7 @@
       @if (canConfigure()) {
         <div class="flex justify-end p-[1.15rem] pb-0">
           <button class="ui-btn ui-btn-primary" type="button" (click)="newCoupon()">
-            <app-icon name="plus" [size]="16" />Nuevo cupón
+            <app-icon name="plus" [size]="16" />{{ 'platform.newCoupon' | tx }}
           </button>
         </div>
       }
@@ -96,13 +93,13 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Código</th>
+              <th>{{ 'common.code' | tx }}</th>
               <th class="is-num">%</th>
-              <th>Vigencia</th>
-              <th>Duración</th>
-              <th>Plan</th>
-              <th class="is-num">Usos máx.</th>
-              <th>Estado</th>
+              <th>{{ 'platform.validity' | tx }}</th>
+              <th>{{ 'platform.duration' | tx }}</th>
+              <th>{{ 'common.plan' | tx }}</th>
+              <th class="is-num">{{ 'platform.maxUses' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
               <th></th>
             </tr>
           </thead>
@@ -113,14 +110,14 @@
                 <td class="is-num">{{ c.percentage | number: '1.0-2' }}</td>
                 <td class="whitespace-nowrap">
                   {{ c.validFrom | date: 'dd/MM/yyyy' }} –
-                  {{ c.validUntil ? (c.validUntil | date: 'dd/MM/yyyy') : 'sin fin' }}
+                  {{ c.validUntil ? (c.validUntil | date: 'dd/MM/yyyy') : ('platform.noEnd' | tx) }}
                 </td>
                 <td>{{ couponDuration(c) }}</td>
                 <td>{{ c.planCode ?? 'Todos' }}</td>
                 <td class="is-num">{{ c.maxUses ?? '∞' }}</td>
                 <td>
                   <span class="ui-status" [class.is-ok]="c.active" [class.is-warn]="!c.active">{{
-                    c.active ? 'Activo' : 'Inactivo'
+                    c.active ? 'Activo' : ('platform.inactive2' | tx)
                   }}</span>
                 </td>
                 <td>
@@ -130,14 +127,14 @@
                       type="button"
                       (click)="deactivateCoupon(c)"
                     >
-                      <app-icon name="ban" [size]="15" />Desactivar
+                      <app-icon name="ban" [size]="15" />{{ 'common.deactivate' | tx }}
                     </button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="ui-empty">Sin cupones.</td>
+                <td colspan="8" class="ui-empty">{{ 'platform.noCoupons' | tx }}</td>
               </tr>
             }
           </tbody>
@@ -148,7 +145,7 @@
       @if (canConfigure()) {
         <div class="flex justify-end p-[1.15rem] pb-0">
           <button class="ui-btn ui-btn-primary" type="button" (click)="newDestination()">
-            <app-icon name="plus" [size]="16" />Nueva cuenta de destino
+            <app-icon name="plus" [size]="16" />{{ 'platform.newDestinationAccount' | tx }}
           </button>
         </div>
       }
@@ -156,11 +153,11 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Banco</th>
-              <th>Titular</th>
-              <th>Cuenta</th>
+              <th>{{ 'platform.bank' | tx }}</th>
+              <th>{{ 'platform.holder' | tx }}</th>
+              <th>{{ 'platform.account' | tx }}</th>
               <th>CCI</th>
-              <th>Estado</th>
+              <th>{{ 'common.status' | tx }}</th>
               <th></th>
             </tr>
           </thead>
@@ -173,7 +170,7 @@
                 <td class="font-mono">{{ d.cci ?? '—' }}</td>
                 <td>
                   <span class="ui-status" [class.is-ok]="d.active" [class.is-warn]="!d.active">{{
-                    d.active ? 'Active' : 'Inactiva'
+                    d.active ? 'Active' : ('platform.inactive' | tx)
                   }}</span>
                 </td>
                 <td>
@@ -183,7 +180,7 @@
                       type="button"
                       (click)="deactivateDestination(d)"
                     >
-                      <app-icon name="ban" [size]="15" />Desactivar
+                      <app-icon name="ban" [size]="15" />{{ 'common.deactivate' | tx }}
                     </button>
                   }
                 </td>
@@ -191,7 +188,7 @@
             } @empty {
               <tr>
                 <td colspan="6" class="ui-empty">
-                  Sin cuentas de destino: los clientes no pueden pagar por transferencia.
+                  {{ 'platform.noDestinationAccountsCustomersCannot' | tx }}
                 </td>
               </tr>
             }
@@ -203,7 +200,7 @@
       @if (canConfigure()) {
         <div class="flex justify-end p-[1.15rem] pb-0">
           <button class="ui-btn ui-btn-primary" type="button" (click)="newEntity()">
-            <app-icon name="plus" [size]="16" />Nuevo banco
+            <app-icon name="plus" [size]="16" />{{ 'platform.newBank' | tx }}
           </button>
         </div>
       }
@@ -211,9 +208,9 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Nombre</th>
-              <th>Estado</th>
+              <th>{{ 'common.code' | tx }}</th>
+              <th>{{ 'common.name' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
               <th></th>
             </tr>
           </thead>
@@ -224,7 +221,7 @@
                 <td>{{ e.name }}</td>
                 <td>
                   <span class="ui-status" [class.is-ok]="e.active" [class.is-warn]="!e.active">{{
-                    e.active ? 'Active' : 'Inactiva'
+                    e.active ? 'Active' : ('platform.inactive' | tx)
                   }}</span>
                 </td>
                 <td>
@@ -234,14 +231,14 @@
                       type="button"
                       (click)="editEntity(e)"
                     >
-                      <app-icon name="pencil" [size]="15" />Editar
+                      <app-icon name="pencil" [size]="15" />{{ 'integrations.edit' | tx }}
                     </button>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="ui-empty">Sin bancos registrados.</td>
+                <td colspan="4" class="ui-empty">{{ 'platform.noBanksRegistered' | tx }}</td>
               </tr>
             }
           </tbody>
@@ -253,8 +250,8 @@
 
 <app-modal
   [(isOpen)]="modalPlan"
-  title="Editar plan"
-  subtitle="Deja vacío un límite para que sea ilimitado."
+  [title]="'extra.editPlan' | tx"
+  [subtitle]="'extra.leaveLimitEmptyMakeUnlimited' | tx"
   width="lg"
 >
   <form
@@ -264,7 +261,7 @@
     id="form-plan"
   >
     <div class="ui-field sm:col-span-2">
-      <label class="ui-label" for="pl-name">Nombre</label>
+      <label class="ui-label" for="pl-name">{{ 'common.name' | tx }}</label>
       <input
         id="pl-name"
         class="ui-input"
@@ -276,11 +273,11 @@
       }
     </div>
     <div class="ui-field sm:col-span-2">
-      <label class="ui-label" for="pl-desc">Descripción</label>
+      <label class="ui-label" for="pl-desc">{{ 'common.description' | tx }}</label>
       <input id="pl-desc" class="ui-input" formControlName="description" />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-month">Precio mensual (S/)</label>
+      <label class="ui-label" for="pl-month">{{ 'platform.monthlyPriceS' | tx }}</label>
       <input
         id="pl-month"
         class="ui-input text-right"
@@ -290,7 +287,7 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-year">Precio anual (S/)</label>
+      <label class="ui-label" for="pl-year">{{ 'platform.annualPriceS' | tx }}</label>
       <input
         id="pl-year"
         class="ui-input text-right"
@@ -300,45 +297,45 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-emp">Empresas</label>
+      <label class="ui-label" for="pl-emp">{{ 'common.companies' | tx }}</label>
       <input
         id="pl-emp"
         class="ui-input"
         inputmode="numeric"
         formControlName="maxCompanies"
-        placeholder="Ilimitado"
+        [placeholder]="'platform.unlimited' | tx"
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-usu">Usuarios</label>
+      <label class="ui-label" for="pl-usu">{{ 'common.users' | tx }}</label>
       <input
         id="pl-usu"
         class="ui-input"
         inputmode="numeric"
         formControlName="maxUsers"
-        placeholder="Ilimitado"
+        [placeholder]="'platform.unlimited' | tx"
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="pl-cpe">Comprobantes por mes</label>
+      <label class="ui-label" for="pl-cpe">{{ 'platform.documentsPerMonth' | tx }}</label>
       <input
         id="pl-cpe"
         class="ui-input"
         inputmode="numeric"
         formControlName="maxMonthlyDocuments"
-        placeholder="Ilimitado"
+        [placeholder]="'platform.unlimited' | tx"
       />
     </div>
     <div class="flex flex-col justify-end gap-2 pb-1">
       <label class="ui-check"
-        ><input type="checkbox" formControlName="allowsApi" />Incluye API pública</label
+        ><input type="checkbox" formControlName="allowsApi" />{{ 'platform.includesPublicApi' | tx }}</label
       >
       <label class="ui-check"
-        ><input type="checkbox" formControlName="active" />Se ofrece a los clientes</label
+        ><input type="checkbox" formControlName="active" />{{ 'platform.offeredCustomers' | tx }}</label
       >
     </div>
     <div class="ui-field sm:col-span-2">
-      <label class="ui-label" for="pl-ben">Beneficios (uno por línea)</label>
+      <label class="ui-label" for="pl-ben">{{ 'platform.benefitsOnePerLine' | tx }}</label>
       <textarea id="pl-ben" class="ui-input min-h-28" formControlName="benefits"></textarea>
     </div>
     @if (errorModal(); as e) {
@@ -347,18 +344,18 @@
   </form>
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="modalPlan.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button class="ui-btn ui-btn-primary" type="submit" form="form-plan" [disabled]="busy()">
-      <app-icon name="save" [size]="16" />Guardar
+      <app-icon name="save" [size]="16" />{{ 'common.save' | tx }}
     </button>
   </ng-container>
 </app-modal>
 
 <app-modal
   [(isOpen)]="couponModal"
-  title="Nuevo cupón"
-  subtitle="Descuento porcentual sobre el precio del plan."
+  [title]="'platform.newCoupon' | tx"
+  [subtitle]="'extra.percentageDiscountPlanPrice' | tx"
 >
   <form
     class="grid gap-3 sm:grid-cols-2"
@@ -367,7 +364,7 @@
     id="form-coupon"
   >
     <div class="ui-field">
-      <label class="ui-label" for="cu-cod">Código</label>
+      <label class="ui-label" for="cu-cod">{{ 'common.code' | tx }}</label>
       <input
         id="cu-cod"
         class="ui-input uppercase"
@@ -380,7 +377,7 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-by">Descuento (%)</label>
+      <label class="ui-label" for="cu-by">{{ 'platform.discount' | tx }}</label>
       <input
         id="cu-by"
         class="ui-input text-right"
@@ -390,7 +387,7 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-from">Válido desde</label>
+      <label class="ui-label" for="cu-from">{{ 'platform.validFrom' | tx }}</label>
       <app-date-picker
         inputId="cu-from"
         formControlName="validFrom"
@@ -399,37 +396,37 @@
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-until">Válido hasta (opcional)</label>
+      <label class="ui-label" for="cu-until">{{ 'platform.validUntilOptional' | tx }}</label>
       <app-date-picker inputId="cu-until" formControlName="validUntil" [minDate]="today" />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-type">El descuento dura</label>
+      <label class="ui-label" for="cu-type">{{ 'platform.discountLasts' | tx }}</label>
       <select id="cu-type" class="ui-select" formControlName="typeDuration">
-        <option value="months">Meses</option>
-        <option value="days">Días</option>
-        <option value="forever">Sin límite</option>
+        <option value="months">{{ 'platform.months' | tx }}</option>
+        <option value="days">{{ 'platform.days' | tx }}</option>
+        <option value="forever">{{ 'platform.noLimit' | tx }}</option>
       </select>
     </div>
     @if (couponForm.controls.typeDuration.value !== 'forever') {
       <div class="ui-field">
-        <label class="ui-label" for="cu-dur">Cantidad</label>
+        <label class="ui-label" for="cu-dur">{{ 'common.quantity' | tx }}</label>
         <input id="cu-dur" class="ui-input" inputmode="numeric" formControlName="duration" />
       </div>
     }
     <div class="ui-field">
-      <label class="ui-label" for="cu-uses">Usos máximos (opcional)</label>
+      <label class="ui-label" for="cu-uses">{{ 'platform.maximumUsesOptional' | tx }}</label>
       <input
         id="cu-uses"
         class="ui-input"
         inputmode="numeric"
         formControlName="maxUses"
-        placeholder="Ilimitado"
+        [placeholder]="'platform.unlimited' | tx"
       />
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="cu-plan">Solo para el plan</label>
+      <label class="ui-label" for="cu-plan">{{ 'platform.onlyPlan' | tx }}</label>
       <select id="cu-plan" class="ui-select" formControlName="planCode">
-        <option value="">Cualquier plan</option>
+        <option value="">{{ 'platform.anyPlan' | tx }}</option>
         @for (p of plans(); track p.code) {
           @if (p.monthlyPrice > 0) {
             <option [value]="p.code">{{ p.name }}</option>
@@ -443,18 +440,18 @@
   </form>
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="couponModal.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button class="ui-btn ui-btn-primary" type="submit" form="form-coupon" [disabled]="busy()">
-      <app-icon name="plus" [size]="16" />Crear cupón
+      <app-icon name="plus" [size]="16" />{{ 'platform.createCoupon' | tx }}
     </button>
   </ng-container>
 </app-modal>
 
 <app-modal
   [(isOpen)]="destinationModal"
-  title="Nueva cuenta de destino"
-  subtitle="Cuenta en soles donde los clientes transfieren."
+  [title]="'platform.newDestinationAccount' | tx"
+  [subtitle]="'extra.accountSolesWhereCustomersTransfer' | tx"
 >
   <form
     class="grid gap-3"
@@ -463,26 +460,26 @@
     id="form-destination"
   >
     <div class="ui-field">
-      <label class="ui-label" for="de-ent">Banco</label>
+      <label class="ui-label" for="dest-entity">{{ 'platform.bank' | tx }}</label>
       <select
-        id="de-ent"
+        id="dest-entity"
         class="ui-select"
         formControlName="entityCode"
         [class.is-invalid]="err('destination', 'entityCode')"
       >
-        <option value="">Elige el banco</option>
+        <option value="">{{ 'platform.chooseBank' | tx }}</option>
         @for (e of activeEntities(); track e.publicId) {
           <option [value]="e.code">{{ e.name }}</option>
         }
       </select>
       @if (activeEntities().length === 0) {
-        <p class="text-xs text-muted">Registra primero el banco en la pestaña "Bancos".</p>
+        <p class="text-xs text-muted">{{ 'platform.firstRegisterBankBanksTab' | tx }}</p>
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="de-tit">Titular</label>
+      <label class="ui-label" for="dest-holder">{{ 'platform.holder' | tx }}</label>
       <input
-        id="de-tit"
+        id="dest-holder"
         class="ui-input"
         formControlName="holder"
         [class.is-invalid]="err('destination', 'holder')"
@@ -492,9 +489,9 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="de-num">Número de cuenta</label>
+      <label class="ui-label" for="dest-number">{{ 'platform.accountNumber' | tx }}</label>
       <input
-        id="de-num"
+        id="dest-number"
         class="ui-input font-mono"
         inputmode="numeric"
         formControlName="accountNumber"
@@ -505,9 +502,9 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="de-cci">CCI (opcional, 20 dígitos)</label>
+      <label class="ui-label" for="dest-cci">{{ 'platform.cciOptional20Digits' | tx }}</label>
       <input
-        id="de-cci"
+        id="dest-cci"
         class="ui-input font-mono"
         inputmode="numeric"
         maxlength="20"
@@ -524,15 +521,15 @@
   </form>
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="destinationModal.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button class="ui-btn ui-btn-primary" type="submit" form="form-destination" [disabled]="busy()">
-      <app-icon name="plus" [size]="16" />Agregar
+      <app-icon name="plus" [size]="16" />{{ 'sales.add' | tx }}
     </button>
   </ng-container>
 </app-modal>
 
-<app-modal [(isOpen)]="entityModal" [title]="editedEntity() ? 'Editar banco' : 'Nuevo banco'">
+<app-modal [(isOpen)]="entityModal" [title]="editedEntity() ? ('platform.editBank' | tx) : ('platform.newBank' | tx)">
   <form
     class="grid gap-3"
     [formGroup]="entityForm"
@@ -540,7 +537,7 @@
     id="form-entity"
   >
     <div class="ui-field">
-      <label class="ui-label" for="en-cod">Código (no se puede cambiar)</label>
+      <label class="ui-label" for="en-cod">{{ 'platform.codeCannotChanged' | tx }}</label>
       <input
         id="en-cod"
         class="ui-input uppercase"
@@ -553,7 +550,7 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="en-nom">Nombre</label>
+      <label class="ui-label" for="en-nom">{{ 'common.name' | tx }}</label>
       <input
         id="en-nom"
         class="ui-input"
@@ -565,7 +562,7 @@
       }
     </div>
     @if (editedEntity()) {
-      <label class="ui-check"><input type="checkbox" formControlName="active" />Activa</label>
+      <label class="ui-check"><input type="checkbox" formControlName="active" />{{ 'common.active' | tx }}</label>
     }
     @if (errorModal(); as e) {
       <div class="ui-alert is-err" role="alert">{{ e }}</div>
@@ -573,10 +570,10 @@
   </form>
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="entityModal.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button class="ui-btn ui-btn-primary" type="submit" form="form-entity" [disabled]="busy()">
-      <app-icon name="save" [size]="16" />Guardar
+      <app-icon name="save" [size]="16" />{{ 'common.save' | tx }}
     </button>
   </ng-container>
 </app-modal>

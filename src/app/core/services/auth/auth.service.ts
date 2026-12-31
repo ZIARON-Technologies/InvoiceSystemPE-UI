@@ -15,7 +15,9 @@ import { ERROR_CODES, errorCode } from '../../utils/api-errors';
 import { ApiResponse } from '../../interceptors/api-response.interceptor';
 import { ToastService } from '../ui/toast.service';
 import { AuthApi } from './auth.api';
-
+
+import { tx } from '../../i18n/tx';
+import { syncLanguage } from '../../i18n/language';
 /**
  * Por qué se llegó al inicio de sesión (se muestra como aviso). `reemplazada`: se inició sesión con la
  * cuenta en otro navegador o dispositivo (la API permite una sola sesión por usuario).
@@ -193,7 +195,7 @@ export class AuthService {
   verifySecondFactor(code: string): Observable<Session> {
     const challenge = this.challenge();
     if (!challenge) {
-      throw new Error('No hay un inicio de sesión pendiente de verificación.');
+      throw new Error(tx('core.thereNoSignPendingVerification'));
     }
     return this.api.verifySecondFactor(challenge.challenge, code).pipe(
       tap((session) => {
@@ -207,7 +209,7 @@ export class AuthService {
   requestCodeOnMobile(channel: VerificationChannel): Observable<void> {
     const challenge = this.challenge();
     if (!challenge) {
-      throw new Error('No hay un inicio de sesión pendiente de verificación.');
+      throw new Error(tx('core.thereNoSignPendingVerification'));
     }
     return this.api.codeOnMobile(challenge.challenge, channel);
   }
@@ -276,7 +278,7 @@ export class AuthService {
   notifyCompanyChangeIf(companyBefore: string | null, session: Session): void {
     if (session.company && session.company.publicId !== companyBefore) {
       this.toast.show(
-        `Cambiaste de empresa en otra pestaña. Esta también trabaja ahora con ${session.company.legalName}`,
+        tx('core.switchedCompaniesAnotherTabOne', { legalName: session.company.legalName }),
         'info',
         7000,
       );
@@ -340,6 +342,7 @@ export class AuthService {
   }
 
   private open(session: Session): void {
+    syncLanguage(session.user?.language);
     this.session.set(session);
     this.notifyOtherTabs({ type: 'input' });
   }

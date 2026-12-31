@@ -5,7 +5,9 @@ import { SecurityEvent } from '../../../../core/models/account-security.model';
 import { AccountSecurityApi } from '../../../../core/services/api/account-security.api';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * "Actividad reciente" de la cuenta (Mi perfil): inicios de sesión, intentos fallidos, bloqueos y cambios de
  * seguridad. Lo que conviene revisar (intento fallido, equipo nuevo, bloqueo) va marcado, con la indicación de
@@ -13,33 +15,33 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
  */
 @Component({
   selector: 'app-account-activity',
-  imports: [DatePipe, IconComponent],
+  imports: [TxPipe, DatePipe, IconComponent],
   template: `
     <section class="ui-card" aria-labelledby="activity-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="activity-title">Actividad reciente</h2>
+          <h2 class="ui-card-title" id="activity-title">{{ 'my-profile.recentActivity' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Si ves algo que no hiciste, cambia tu contraseña y activa la verificación en dos pasos.
+            {{ 'my-profile.ifSeeSomethingDidNot' | tx }}
           </div>
         </div>
       </div>
       @if (loading()) {
         <div class="ui-empty">
-          <app-icon name="loader-circle" [size]="20" class="ui-spin" />Cargando la actividad…
+          <app-icon name="loader-circle" [size]="20" class="ui-spin" />{{ 'common.loadingActivity' | tx }}
         </div>
       } @else if (error(); as message) {
         <div class="p-[1.15rem]">
           <div class="ui-alert is-err">
             <app-icon name="circle-alert" [size]="17" /><span>{{ message }}</span>
             <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-              Reintentar
+              {{ 'common.retry' | tx }}
             </button>
           </div>
         </div>
       } @else if (events().length === 0) {
-        <div class="ui-empty">Todavía no hay actividad registrada.</div>
+        <div class="ui-empty">{{ 'my-profile.thereNoRecordedActivityYet' | tx }}</div>
       } @else {
         <ul class="m-0 flex list-none flex-col p-0">
           @for (event of events(); track $index) {
@@ -88,7 +90,7 @@ export class AccountActivityComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos cargar la actividad de tu cuenta.'));
+        this.error.set(errorMessage(error, tx('my-profile.weCouldNotLoadAccount')));
         this.loading.set(false);
       },
     });

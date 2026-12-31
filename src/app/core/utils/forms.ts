@@ -1,7 +1,8 @@
 import { AbstractControl, FormGroup } from '@angular/forms';
 
 import { errorsByField } from './api-errors';
-
+
+import { tx } from '../i18n/tx';
 /**
  * Mensaje de error de un campo, o null. Se muestra al salir del campo o al intentar enviar.
  * Primero el que devolvió la API (`api`), luego el primero de `mensajes` que aplique.
@@ -21,7 +22,7 @@ export function fieldError(
     return errors['api'];
   }
   const key = Object.keys(messages).find((k) => k in errors);
-  return key ? messages[key] : 'Revisa este campo.';
+  return key ? messages[key] : tx('core.checkField');
 }
 
 /**

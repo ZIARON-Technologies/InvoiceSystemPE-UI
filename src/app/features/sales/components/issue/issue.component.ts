@@ -71,7 +71,9 @@ import { validRuc } from '../../../../core/utils/ruc';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { DocumentDetailComponent } from '../document-detail/document-detail.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Afectaciones onerosas (se cobran): solo ellas admiten descuento; las gratuitas no. */
 const AFFECTATIONS_WITH_DISCOUNT = ['10', '20', '30', '40'];
 
@@ -94,17 +96,17 @@ function itemDiscount(group: AbstractControl): ValidationErrors | null {
   };
   const discount = readNumber(v.discount);
   if (discount === null) {
-    return { discount: 'Escribe un número.' };
+    return { discount: tx('sales.enterNumber') };
   }
   if (discount === 0) {
     return null;
   }
   if (!AFFECTATIONS_WITH_DISCOUNT.includes(v.affectation ?? '')) {
-    return { discount: 'Las operaciones gratuitas no llevan descuento.' };
+    return { discount: tx('sales.freeOperationsDoNotHave') };
   }
   const amount =
     Math.round((readNumber(v.quantity) ?? 0) * (readNumber(v.price) ?? 0) * 100) / 100;
-  return discount < amount ? null : { discount: 'Debe ser menor que el importe del ítem.' };
+  return discount < amount ? null : { discount: tx('sales.mustLessThanItemAmount') };
 }
 
 /** Tasa del IGV para la vista previa del total. El total definitivo lo calcula la API. */
@@ -114,19 +116,19 @@ const IGV_RATE = 0.18;
 const RECEIPT_DOCUMENTS = [
   { code: '1', name: 'DNI' },
   { code: '6', name: 'RUC' },
-  { code: '4', name: 'Carné de extranjería' },
+  { code: '4', get name() { return tx('common.foreignerIdCard'); } },
   { code: '7', name: 'Pasaporte' },
 ];
 
 /** Documentos del cliente del exterior en una factura de exportación (no RUC ni DNI). */
 const EXPORT_DOCUMENTS = [
   { code: '7', name: 'Pasaporte' },
-  { code: '4', name: 'Carné de extranjería' },
-  { code: '0', name: 'Doc. del exterior' },
+  { code: '4', get name() { return tx('common.foreignerIdCard'); } },
+  { code: '0', get name() { return tx('sales.foreignDoc'); } },
 ];
 
 /** Afectación de los ítems en una exportación. */
-const EXPORT_AFFECTATION = [{ code: '40', name: 'Exportación' }] as const;
+const EXPORT_AFFECTATION = [{ code: '40', get name() { return tx('sales.export'); } }] as const;
 
 /** Cuenta de detracciones: números y guiones (la misma regla que la API). */
 const DETRACTION_ACCOUNT = /^\d[\d-]{4,29}$/;
@@ -135,23 +137,23 @@ const DETRACTION_ACCOUNT = /^\d[\d-]{4,29}$/;
 export function documentError(type: string, number: string): string | null {
   const n = number.replace(/\s/g, '').toUpperCase();
   if (!n) {
-    return type === '6' ? 'Escribe el RUC del cliente.' : 'Escribe el número de documento.';
+    return type === '6' ? tx('sales.enterCustomerRuc') : tx('common.enterDocumentNumber');
   }
   switch (type) {
     case '6':
-      return validRuc(n) ? null : 'El RUC debe tener 11 dígitos válidos.';
+      return validRuc(n) ? null : tx('common.rucMustHave11Valid');
     case '1':
-      return /^\d{8}$/.test(n) ? null : 'El DNI debe tener 8 dígitos.';
+      return /^\d{8}$/.test(n) ? null : tx('common.dniMustHave8Digits');
     default:
-      return /^[A-Z0-9]{1,12}$/.test(n) ? null : 'Escribe hasta 12 letras o números.';
+      return /^[A-Z0-9]{1,12}$/.test(n) ? null : tx('common.enterUp12LettersNumbers');
   }
 }
 
 /** Texto que explica de dónde salieron los datos del cliente. */
 const SOURCE: Record<DocumentQuery['source'], string> = {
-  Customer: 'Cliente registrado',
-  Sunat: 'Datos de SUNAT',
-  Reniec: 'Datos de RENIEC',
+  get Customer() { return tx('sales.registeredCustomer'); },
+  get Sunat() { return tx('sales.sunatData'); },
+  get Reniec() { return tx('sales.reniecData'); },
 };
 
 /** Estado de la búsqueda del documento del cliente. */
@@ -178,7 +180,7 @@ type StatusQuery =
  */
 @Component({
   selector: 'app-issue',
-  imports: [
+  imports: [TxPipe, 
     ReactiveFormsModule,
     RouterLink,
     CurrencyPipe,
@@ -243,7 +245,7 @@ export class IssueComponent {
       (s) => s.documentType === this.type() && s.code === this.seriesChosen(),
     );
     // Solo el correlativo (00000122): la serie ya se ve en su propio campo.
-    return series ? completeNumber(series.code, series.numberNext).split('-')[1] : 'Automático';
+    return series ? completeNumber(series.code, series.numberNext).split('-')[1] : tx('sales.automatic');
   });
   /**
    * Series activas del tipo que se emite. En una nota, solo las que empiezan con la letra del comprobante que
@@ -263,13 +265,13 @@ export class IssueComponent {
   protected readonly missingSeriesName = computed(() => {
     const type = this.type();
     if (type === '07' || type === '08') {
-      const note = type === '07' ? 'notas de crédito' : 'notas de débito';
+      const note = type === '07' ? tx('sales.creditNotes2') : tx('sales.debitNotes2');
       const receiptOf = this.noteSource()?.seriesNumber.toUpperCase().startsWith('B');
       return receiptOf
-        ? `${note} de boletas (una serie que empiece con B, por ejemplo ${type === '07' ? 'BC01' : 'BD01'})`
-        : `${note} de facturas (una serie que empiece con F, por ejemplo ${type === '07' ? 'FC01' : 'FD01'})`;
+        ? tx('sales.receiptsSeriesStartingBExample', { note: note, type: type === '07' ? 'BC01' : 'BD01' })
+        : tx('sales.invoicesSeriesStartingFExample', { note: note, type: type === '07' ? 'FC01' : 'FD01' });
     }
-    return type === '01' ? 'facturas electrónicas' : 'boletas electrónicas';
+    return type === '01' ? tx('sales.electronicInvoices') : tx('sales.electronicReceipts');
   });
 
   /** Rango permitido para la fecha de emisión (hoy y hasta {@link DIAS_ATRASO_MAXIMO} días atrás). */
@@ -277,8 +279,8 @@ export class IssueComponent {
   protected readonly minDate = addDays(this.today, -MAX_DELAY_DAYS);
   /** Mensajes del selector de la fecha de emisión (fecha escrita fuera del rango permitido). */
   protected readonly dateMessages = {
-    dateMin: `Hasta ${MAX_DELAY_DAYS} días atrás (desde el {limit}).`,
-    dateMax: 'No puede ser posterior a hoy.',
+    dateMin: tx('sales.upDaysBackFrom', { MAX_DELAY_DAYS: MAX_DELAY_DAYS }),
+    dateMax: tx('sales.cannotAfterToday'),
   };
   protected readonly delayDays = MAX_DELAY_DAYS;
 
@@ -492,8 +494,8 @@ export class IssueComponent {
     if (!this.auth.hasPermission(isNote ? PERMISSIONS.notesIssue : PERMISSIONS.documentsIssue)) {
       this.toast.show(
         isNote
-          ? 'Tu perfil no puede emitir notas de crédito ni de débito.'
-          : 'Tu perfil solo emite notas: ábrelas desde el detalle de una factura o boleta.',
+          ? tx('sales.roleCannotIssueCreditDebit')
+          : tx('sales.roleOnlyIssuesNotesOpen'),
         'err',
       );
       void this.router.navigate(['/sales/documents/invoices']);
@@ -502,7 +504,7 @@ export class IssueComponent {
     if (isNote) {
       this.api.get(source).subscribe({
         next: (c) => this.loadNote(c, noteType as DocumentType),
-        error: () => this.toast.show('No pudimos cargar el comprobante origen.', 'err'),
+        error: () => this.toast.show(tx('sales.weCouldNotLoadOriginal'), 'err'),
       });
     }
     // Al cambiar de serie se vuelve a consultar su siguiente número (pudo emitirse otro mientras tanto).
@@ -554,7 +556,7 @@ export class IssueComponent {
       },
       error: (error: unknown) => {
         this.seriesLoading.set(false);
-        this.errors.set([errorMessage(error, 'No pudimos cargar tus series.')]);
+        this.errors.set([errorMessage(error, tx('sales.weCouldNotLoadSeries'))]);
       },
     });
   }
@@ -690,7 +692,7 @@ export class IssueComponent {
     const ruc = this.form.controls.numberCustomer.value.replace(/\s/g, '');
     if (!validRuc(ruc)) {
       this.form.controls.numberCustomer.markAsDirty();
-      this.toast.show('Primero escribe el RUC del cliente.', 'info');
+      this.toast.show(tx('sales.firstEnterCustomerRuc'), 'info');
       return;
     }
     this.prepaymentSearching.set(true);
@@ -702,7 +704,7 @@ export class IssueComponent {
       },
       error: (error: unknown) => {
         this.prepaymentSearching.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos buscar los anticipos.'), 'err');
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotFindPrepayments')), 'err');
       },
     });
   }
@@ -745,33 +747,33 @@ export class IssueComponent {
         }
         const change = readNumber(value);
         if (value && (change === null || change <= 0 || change > 99.999)) {
-          return 'Escribe un tipo de cambio mayor a cero (hasta 3 decimales).';
+          return tx('sales.enterExchangeRateGreaterThan');
         }
         const required = this.withDetraction() || this.withPerception() || this.withWithholding();
         return required && !value
-          ? 'Indica el tipo de cambio: la detracción, la percepción y la retención se calculan en soles.'
+          ? tx('sales.enterExchangeRateDetractionPerception')
           : null;
       }
       case 'detractionCode':
         return this.withDetraction() && !value
-          ? 'Elige el bien o servicio sujeto a detracción.'
+          ? tx('sales.chooseGoodServiceSubjectDetraction')
           : null;
       case 'detractionPercentage': {
         const percentage = readNumber(value);
         return this.withDetraction() && (percentage === null || percentage <= 0 || percentage > 100)
-          ? 'Indica el porcentaje de la detracción (por ejemplo, 12).'
+          ? tx('sales.enterDetractionPercentageExample12')
           : null;
       }
       case 'accountDetraction':
         return this.withDetraction() && !DETRACTION_ACCOUNT.test(value)
-          ? 'Indica tu cuenta de detracciones del Banco de la Nación (solo números y guiones).'
+          ? tx('sales.enterBancoDeLaNaci')
           : null;
       case 'igvWithholding': {
         const change = this.exchangeRate();
         return this.withWithholding() &&
           change !== null &&
           this.totalAPay() * change <= SOLE_WITHHOLDING_MIN
-          ? `La retención solo se aplica a operaciones de más de S/ ${SOLE_WITHHOLDING_MIN}.`
+          ? tx('sales.withholdingOnlyAppliesOperationsOver', { SOLE_WITHHOLDING_MIN: SOLE_WITHHOLDING_MIN })
           : null;
       }
     }
@@ -982,14 +984,14 @@ export class IssueComponent {
       return null;
     }
     if (field === 'amount') {
-      return fieldError(control, true, { number: 'Escribe un número.', min: 'Escribe el monto.' });
+      return fieldError(control, true, { number: tx('sales.enterNumber'), min: tx('sales.enterAmount') });
     }
     const date = control.value;
     if (!date) {
-      return 'Elige la fecha.';
+      return tx('sales.chooseDate');
     }
     return date <= this.form.controls.issueDate.value
-      ? 'Debe ser posterior a la fecha de emisión.'
+      ? tx('sales.mustAfterIssueDate')
       : null;
   }
 
@@ -999,13 +1001,13 @@ export class IssueComponent {
       return null;
     }
     if (this.installments.length === 0) {
-      return 'Agrega al menos una cuota.';
+      return tx('sales.addLeastOneInstallment');
     }
     const total = Math.round(this.pendingNet() * 100);
     return Math.round(this.installmentSum() * 100) > total
       ? this.pendingNet() < this.totals().total
-        ? 'Las cuotas suman más que el monto neto pendiente de pago.'
-        : 'Las cuotas suman más que el total de la factura.'
+        ? tx('sales.installmentsAddUpMoreThan')
+        : tx('sales.installmentsAddUpMoreThan2')
       : null;
   }
 
@@ -1019,13 +1021,13 @@ export class IssueComponent {
     }
     const date = control.value;
     if (!date) {
-      return 'Elige la fecha de emisión.';
+      return tx('sales.chooseIssueDate');
     }
     if (date > this.today) {
-      return 'No puede ser posterior a hoy.';
+      return tx('sales.cannotAfterToday');
     }
     return date < this.minDate
-      ? `Hasta ${this.delayDays} días atrás (desde el ${shortDate(this.minDate)}).`
+      ? tx('sales.upDaysBackFrom2', { delayDays: this.delayDays, minDate: shortDate(this.minDate) })
       : null;
   }
 
@@ -1082,12 +1084,12 @@ export class IssueComponent {
           return;
         }
         const notFound = error instanceof HttpErrorResponse && error.status === 404;
-        const datum = type === '6' ? 'la razón social' : 'el nombre';
+        const datum = type === '6' ? tx('sales.legalName') : tx('sales.name');
         this.query.set({
           type: 'not-found',
           message: notFound
-            ? `No lo encontramos: escribe ${datum}. Quedará guardado para la próxima.`
-            : `No pudimos buscarlo ahora: escribe ${datum}.`,
+            ? tx('sales.weCouldNotFindEnter', { datum: datum })
+            : tx('sales.weCouldNotLookUp', { datum: datum }),
         });
       },
     });
@@ -1143,9 +1145,9 @@ export class IssueComponent {
     const itemHas = this.items.controls.some((_, i) => this.itemWithData(i));
     if (itemHas) {
       const ok = await this.confirm.ask({
-        title: '¿Repetir la última venta?',
-        message: `Los ítems que escribiste se reemplazarán por los ${sale.items.length} de ${sale.seriesNumber}. Podrás cambiarlos antes de emitir.`,
-        accept: 'Sí, repetir',
+        title: tx('sales.repeatLastSale'),
+        message: tx('sales.itemsEnteredWillReplacedCan', { items: sale.items.length, seriesNumber: sale.seriesNumber }),
+        accept: tx('sales.yesRepeat'),
       });
       if (!ok) return;
     }
@@ -1164,7 +1166,7 @@ export class IssueComponent {
       this.items.push(row);
     }
     this.toast.show(
-      `Ítems de ${sale.seriesNumber} copiados. Revisa cantidades y precios.`,
+      tx('sales.itemsCopiedCheckQuantitiesPrices', { seriesNumber: sale.seriesNumber }),
       'ok',
     );
     this.focus('item-cant-0');
@@ -1213,10 +1215,10 @@ export class IssueComponent {
     }
     if (!control.value.trim()) {
       return this.isRuc()
-        ? 'Escribe la razón social del cliente.'
-        : 'Escribe el nombre del cliente.';
+        ? tx('sales.enterCustomerLegalName')
+        : tx('sales.enterCustomerName');
     }
-    return control.hasError('maxlength') ? 'Es demasiado largo.' : null;
+    return control.hasError('maxlength') ? tx('common.tooLong') : null;
   }
 
   /**
@@ -1229,15 +1231,15 @@ export class IssueComponent {
       return null;
     }
     return fieldError(control, true, {
-      required: field === 'description' ? 'Escribe qué vendes.' : 'Escribe un número.',
-      number: 'Escribe un número.',
-      min: field === 'quantity' ? 'Escribe la cantidad.' : 'Escribe el precio.',
-      maxlength: 'Máximo 500 caracteres.',
+      required: field === 'description' ? tx('sales.enterWhatSell') : tx('sales.enterNumber'),
+      number: tx('sales.enterNumber'),
+      min: field === 'quantity' ? tx('sales.enterQuantity') : tx('sales.enterPrice'),
+      maxlength: tx('sales.maximum500Characters'),
     });
   }
 
   protected errorSeries(): string | null {
-    return fieldError(this.form.controls.series, this.sent(), { required: 'Elige la serie.' });
+    return fieldError(this.form.controls.series, this.sent(), { required: tx('sales.chooseSeries') });
   }
 
   // ---- Emitir ---------------------------------------------------------------------------------
@@ -1269,7 +1271,7 @@ export class IssueComponent {
       this.operationErrorHas() ||
       badInstallments
     ) {
-      this.errors.set(['Revisa los datos marcados en rojo.']);
+      this.errors.set([tx('sales.checkFieldsMarkedRed')]);
       return;
     }
 
@@ -1302,11 +1304,11 @@ export class IssueComponent {
   private confirmationQuestion() {
     const type = this.isNote()
       ? this.type() === '07'
-        ? 'nota de crédito electrónica'
-        : 'nota de débito electrónica'
+        ? tx('sales.electronicCreditNote')
+        : tx('sales.electronicDebitNote')
       : this.isInvoice()
-        ? 'factura electrónica'
-        : 'boleta electrónica';
+        ? tx('sales.electronicInvoice')
+        : tx('sales.electronicReceipt');
     const date = this.form.controls.issueDate.value;
     const amount = (amount: number, symbol = this.symbol()) =>
       `${symbol}${amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1318,35 +1320,35 @@ export class IssueComponent {
         details.push(operation.name.toLowerCase());
       }
       if (this.detractionAmount() !== null) {
-        details.push(`detracción de ${amount(this.detractionAmount()!, 'S/ ')}`);
+        details.push(tx('sales.detraction2', { detractionAmount: amount(this.detractionAmount()!, 'S/ ') }));
       }
       if (this.perceptionAmount() !== null) {
-        details.push(`percepción de ${amount(this.perceptionAmount()!, 'S/ ')}`);
+        details.push(tx('sales.perception', { perceptionAmount: amount(this.perceptionAmount()!, 'S/ ') }));
       }
       if (this.withWithholding()) {
-        details.push(`retención del IGV de ${amount(this.withholdingAmount())}`);
+        details.push(tx('sales.igvWithholding2', { withholdingAmount: amount(this.withholdingAmount()) }));
       }
       if (this.isPrepayment()) {
-        details.push('como factura de anticipo');
+        details.push(tx('sales.asPrepaymentInvoice'));
       }
       if (this.chosenPrepayments().length > 0) {
         const n = this.chosenPrepayments().length;
-        details.push(`descontando ${n} ${n === 1 ? 'anticipo' : 'anticipos'}`);
+        details.push(tx('sales.deducting', { n: n, n2: n === 1 ? 'anticipo' : 'prepayments' }));
       }
     }
     return {
-      title: `¿Emitir la ${type}?`,
+      title: tx('sales.issue2', { type: type }),
       message:
-        `Se emitirá la ${type}${this.isInvoice() && this.atCredit() ? ' al crédito' : ''} por ${total}` +
+        tx('sales.willIssued', { type: type, atCredit: this.isInvoice() && this.atCredit() ? tx('sales.credit') : '', total: total }) +
         (details.length > 0 ? ` (${details.join(', ')})` : '') +
-        (date !== this.today ? ` con fecha ${shortDate(date)}` : '') +
-        ' y se enviará a SUNAT. ¿Deseas continuar?',
+        (date !== this.today ? tx('sales.dated', { date: shortDate(date) }) : '') +
+        tx('sales.willSentSunatDoWant'),
       accept: this.isNote()
-        ? 'Sí, emitir nota'
+        ? tx('sales.yesIssueNote')
         : this.isInvoice()
-          ? 'Sí, emitir factura'
-          : 'Sí, emitir boleta',
-      cancel: 'Revisar',
+          ? tx('sales.yesIssueInvoice')
+          : tx('sales.yesIssueReceipt'),
+      cancel: tx('sales.review'),
     };
   }
 
@@ -1492,7 +1494,7 @@ export class IssueComponent {
             ? catalog.items.filter((m) => !VOIDING_NC_REASONS.includes(m.code))
             : catalog.items,
         ),
-      error: () => this.errors.set(['No pudimos cargar los motivos SUNAT de la nota.']),
+      error: () => this.errors.set([tx('sales.weCouldNotLoadSunat')]),
     });
     this.form.patchValue({
       currency: source.currency,
@@ -1540,11 +1542,11 @@ export class IssueComponent {
       const withoutConnection = error instanceof HttpErrorResponse && error.status === 0;
       general.push(
         withoutConnection
-          ? 'No pudimos conectar con el servidor. Revisa tu internet y vuelve a pulsar Emitir: no se emitirá dos veces.'
+          ? tx('sales.weCouldNotReachServer')
           : errorMessage(error),
       );
     } else if (general.length === 0) {
-      general.push('Revisa los datos marcados en rojo.');
+      general.push(tx('sales.checkFieldsMarkedRed'));
     }
     this.errors.set(general);
   }

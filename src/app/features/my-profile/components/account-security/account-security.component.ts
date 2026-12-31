@@ -19,7 +19,9 @@ import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { VerifyContactComponent } from '../verify-contact/verify-contact.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Código de 6 dígitos de la aplicación (se aceptan espacios). */
 const APP_CODE = /^\s*\d{3}\s*\d{3}\s*$/;
 /** Código de la aplicación o de recuperación (para desactivar). */
@@ -39,7 +41,7 @@ type Step = 'qr' | 'regenerate' | 'deactivate' | 'codes';
  */
 @Component({
   selector: 'app-account-security',
-  imports: [
+  imports: [TxPipe, 
     ReactiveFormsModule,
     DatePipe,
     IconComponent,
@@ -59,7 +61,7 @@ export class AccountSecurityComponent {
 
   /** Texto de la cabecera; en la configuración guiada se presenta como paso recomendado. */
   readonly subtitle = input(
-    'Recomendado: protege tu cuenta aunque alguien llegue a conocer tu contraseña. Es opcional.',
+    tx('my-profile.recommendedProtectsAccountEvenIf'),
   );
 
   protected readonly appName = APP_NAME;
@@ -96,10 +98,10 @@ export class AccountSecurityComponent {
       Number(e.mfaEnabled) +
       Number(e.mfaEnabled && e.availableRecoveryCodes > FEW_CODES);
     return points === 3
-      ? { points, text: 'Protección alta', class: 'is-ok' }
+      ? { points, text: tx('my-profile.highProtection'), class: 'is-ok' }
       : points >= 1 && e.mfaEnabled
-        ? { points, text: 'Protección buena', class: 'is-info' }
-        : { points, text: 'Protección básica', class: 'is-warn' };
+        ? { points, text: tx('my-profile.goodProtection'), class: 'is-info' }
+        : { points, text: tx('my-profile.basicProtection'), class: 'is-warn' };
   });
   protected readonly fewCodes = computed(() => {
     const e = this.status();
@@ -109,13 +111,13 @@ export class AccountSecurityComponent {
   protected readonly windowTitle = computed(() => {
     switch (this.step()) {
       case 'qr':
-        return 'Activa la verificación en dos pasos';
+        return tx('my-profile.turnTwoStepVerification');
       case 'regenerate':
-        return 'Genera códigos de recuperación nuevos';
+        return tx('my-profile.generateNewRecoveryCodes');
       case 'deactivate':
-        return 'Desactiva la verificación en dos pasos';
+        return tx('my-profile.turnOffTwoStepVerification');
       default:
-        return 'Guarda tus códigos de recuperación';
+        return tx('my-profile.saveRecoveryCodes');
     }
   });
 
@@ -134,7 +136,7 @@ export class AccountSecurityComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.loadError.set(errorMessage(error, 'No pudimos revisar la seguridad de tu cuenta.'));
+        this.loadError.set(errorMessage(error, tx('my-profile.weCouldNotCheckAccount')));
         this.loading.set(false);
       },
     });
@@ -147,9 +149,9 @@ export class AccountSecurityComponent {
       return;
     }
     const confirmed = await this.confirm.ask({
-      title: '¿Enviar el enlace de confirmación?',
-      message: `Te enviaremos un enlace a ${email}. El anterior dejará de funcionar.`,
-      accept: 'Sí, enviar enlace',
+      title: tx('my-profile.sendConfirmationLink'),
+      message: tx('my-profile.weWillSendLinkPrevious', { email: email }),
+      accept: tx('my-profile.yesSendLink'),
     });
     if (!confirmed) {
       return;
@@ -158,7 +160,7 @@ export class AccountSecurityComponent {
     this.authApi.resendConfirmation(email).subscribe({
       next: () => {
         this.resending.set(false);
-        this.toast.show(`Enviamos el enlace a ${email}. Revisa tu bandeja de entrada.`, 'ok');
+        this.toast.show(tx('my-profile.weSentLinkCheckInbox', { email: email }), 'ok');
       },
       error: (error: unknown) => {
         this.resending.set(false);
@@ -204,15 +206,15 @@ export class AccountSecurityComponent {
     }
     const value = this.form.controls[field].value;
     if (field === 'currentPassword') {
-      return value === '' ? 'Escribe tu contraseña.' : null;
+      return value === '' ? tx('common.enterPassword') : null;
     }
     if (value.trim() === '') {
       return this.step() === 'deactivate'
-        ? 'Escribe el código de tu aplicación o un código de recuperación.'
-        : 'Escribe el código de 6 dígitos de tu aplicación.';
+        ? tx('common.enterCodeFromAppRecovery')
+        : tx('my-profile.enter6DigitCodeFrom');
     }
     const pattern = this.step() === 'deactivate' ? RECOVERY_O_APP_CODE : APP_CODE;
-    return pattern.test(value) ? null : 'Revisa el código: el de la aplicación tiene 6 dígitos.';
+    return pattern.test(value) ? null : tx('common.checkCodeAppCodeHas');
   }
 
   /** Botón principal de la ventana: activar, generar códigos o desactivar (cada uno se confirma). */
@@ -232,30 +234,30 @@ export class AccountSecurityComponent {
     if (step === 'qr') {
       await this.run(
         {
-          title: '¿Activar la verificación en dos pasos?',
+          title: tx('my-profile.turnTwoStepVerification2'),
           message:
-            'Desde ahora, al iniciar sesión te pediremos tu contraseña y el código de tu aplicación.',
-          accept: 'Sí, activar',
+            tx('my-profile.fromNowWhenSignWe'),
+          accept: tx('common.yesActivate'),
         },
         this.api.confirmMfa(code),
-        'Activaste la verificación en dos pasos.',
+        tx('my-profile.turnedTwoStepVerification'),
       );
     } else if (step === 'regenerate') {
       await this.run(
         {
-          title: '¿Generar códigos nuevos?',
-          message: 'Los códigos de recuperación que tenías dejarán de funcionar.',
-          accept: 'Sí, generar códigos',
+          title: tx('my-profile.generateNewCodes'),
+          message: tx('my-profile.recoveryCodesHadWillStop'),
+          accept: tx('my-profile.yesGenerateCodes'),
         },
         this.api.regenerateCodes(code),
-        'Generaste códigos de recuperación nuevos.',
+        tx('my-profile.generatedNewRecoveryCodes'),
       );
     } else if (step === 'deactivate') {
       const confirmed = await this.confirm.ask({
-        title: '¿Desactivar la verificación en dos pasos?',
+        title: tx('my-profile.turnOffTwoStepVerification2'),
         message:
-          'Tu cuenta quedará protegida solo con la contraseña y tus códigos de recuperación dejarán de servir.',
-        accept: 'Sí, desactivar',
+          tx('my-profile.accountWillProtectedOnlyPassword'),
+        accept: tx('common.yesDeactivate'),
         danger: true,
       });
       if (!confirmed) {
@@ -266,7 +268,7 @@ export class AccountSecurityComponent {
         next: () => {
           this.processing.set(false);
           this.onChangeWindow(false);
-          this.toast.show('Desactivaste la verificación en dos pasos.', 'info');
+          this.toast.show(tx('my-profile.turnedOffTwoStepVerification'), 'info');
         },
         error: (error: unknown) => this.onFail(error),
       });
@@ -279,35 +281,35 @@ export class AccountSecurityComponent {
       await navigator.clipboard.writeText(text);
       this.toast.show(notice, 'ok');
     } catch {
-      this.toast.show('No pudimos copiar. Selecciona el texto y cópialo a mano.', 'err');
+      this.toast.show(tx('my-profile.weCouldNotCopySelect'), 'err');
     }
   }
 
   /** Copia todos los códigos de recuperación que se muestran una sola vez. */
   protected copyCodes(): Promise<void> {
-    return this.copy(this.codes().join('\n'), 'Copiamos tus códigos de recuperación.');
+    return this.copy(this.codes().join('\n'), tx('my-profile.weCopiedRecoveryCodes'));
   }
 
   /** Descarga los códigos de recuperación en un archivo de texto local. */
   protected downloadCodes(): void {
     const email = this.auth.user()?.email ?? '';
     const content = [
-      `${this.appName} · Códigos de recuperación`,
+      tx('my-profile.recoveryCodes2', { appName: this.appName }),
       email,
       '',
-      'Cada código sirve una sola vez para entrar si no tienes tu aplicación de autenticación.',
-      'Guárdalos en un lugar seguro y no los compartas.',
+      tx('my-profile.eachCodeWorksOnlyOnce'),
+      tx('my-profile.keepThemSafePlaceDo'),
       '',
       ...this.codes(),
       '',
     ].join('\r\n');
-    downloadText(`${this.appName}-codigos-recuperacion.txt`, content);
+    downloadText(tx('my-profile.recoveryCodesTxt', { appName: this.appName }), content);
   }
 
   /** Cierra la ventana de códigos solo si la persona confirmó que los guardó. */
   protected finish(): void {
     if (!this.saved()) {
-      this.windowError.set('Marca la casilla cuando hayas guardado tus códigos.');
+      this.windowError.set(tx('my-profile.checkBoxWhenHaveSaved'));
       return;
     }
     this.onChangeWindow(false);

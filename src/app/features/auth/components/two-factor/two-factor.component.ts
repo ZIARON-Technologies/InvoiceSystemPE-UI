@@ -9,7 +9,9 @@ import { VerificationChannel, CHANNEL_NAME } from '../../../../core/models/accou
 import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.service';
 import { ERROR_CODES, errorCode, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Código de la aplicación: 6 dígitos (se ignoran espacios). */
 const APP_CODE = /^\d{6}$/;
 /** Código de recuperación: 10 letras y números, con o sin guion. */
@@ -24,18 +26,16 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
  */
 @Component({
   selector: 'app-two-factor',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, DatePipe],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent, DatePipe],
   template: `
     <div>
       <span class="ui-kpi-icon mb-3"><app-icon name="shield-check" [size]="20" /></span>
-      <h1 class="auth-title">Verificación en dos pasos</h1>
+      <h1 class="auth-title">{{ 'common.twoStepVerification' | tx }}</h1>
       <p class="auth-subtitle">
         @if (withRecovery()) {
-          Escribe uno de los códigos de recuperación que guardaste al activar la verificación. Cada
-          código sirve una sola vez.
+          {{ 'auth.enterOneRecoveryCodesSaved' | tx }}
         } @else {
-          Abre tu aplicación de autenticación (Microsoft Authenticator, Google Authenticator u otra)
-          y escribe el código de 6 dígitos de {{ appName }}.
+          {{ 'auth.openAuthenticatorAppMicrosoftAuthenticator' | tx: { appName: (appName) } }}
         }
       </p>
     </div>
@@ -46,13 +46,13 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
         <span>{{ message }}</span>
       </div>
       <button type="button" class="ui-btn ui-btn-primary ui-btn-lg w-full" (click)="goBack()">
-        <app-icon name="arrow-left" [size]="18" />Volver a iniciar sesión
+        <app-icon name="arrow-left" [size]="18" />{{ 'auth.signAgain' | tx }}
       </button>
     } @else {
       <form class="flex flex-col gap-4" novalidate (submit)="verify($event)">
         <div class="ui-field">
           <label class="ui-label" for="code">
-            {{ withRecovery() ? 'Código de recuperación' : 'Código de 6 dígitos' }}
+            {{ withRecovery() ? ('auth.recoveryCode' | tx) : ('common.n6DigitCode' | tx) }}
           </label>
           <div class="ui-input-wrap">
             <app-icon [name]="withRecovery() ? 'key-round' : 'lock'" [size]="18" />
@@ -90,7 +90,7 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
             <p class="ui-field-error" id="code-error">{{ e }}</p>
           } @else if (expires(); as hour) {
             <p class="ui-field-help" id="code-help">
-              Por seguridad, este paso vence a las {{ hour | date: 'HH:mm' }}.
+              {{ 'auth.securityStepExpires' | tx: { hour: (hour | date: 'HH:mm') } }}
             </p>
           }
         </div>
@@ -109,9 +109,9 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
         >
           @if (sending()) {
             <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-            Verificando…
+            {{ 'auth.verifying' | tx }}
           } @else {
-            Verificar e ingresar
+            {{ 'auth.verifySign' | tx }}
             <app-icon name="arrow-right" [size]="18" />
           }
         </button>
@@ -120,8 +120,8 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
       <button type="button" class="ui-link self-start text-left" (click)="changeMode()">
         {{
           withRecovery()
-            ? 'Usar el código de mi aplicación'
-            : '¿No tienes tu teléfono? Usa un código de recuperación'
+            ? ('auth.useCodeFromMyApp' | tx)
+            : ('auth.donTHavePhoneUse' | tx)
         }}
       </button>
 
@@ -130,14 +130,13 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
           <div class="ui-alert is-info" role="status">
             <app-icon name="phone" [size]="17" />
             <span
-              >Enviamos un código a tu celular {{ celular.phone }}. Escríbelo arriba como el de
-              la aplicación.</span
+              >{{ 'auth.weSentCodePhoneEnter' | tx: { phone: (celular.phone) } }}</span
             >
           </div>
         } @else {
           <div class="flex flex-col gap-2">
             <span class="text-sm text-muted"
-              >¿Sin tu aplicación? Recibe un código en tu celular {{ celular.phone }}:</span
+              >{{ 'auth.withoutAppGetCodePhone' | tx: { phone: (celular.phone) } }}</span
             >
             <div class="flex flex-wrap gap-2">
               @for (channel of celular.channels; track channel) {
@@ -163,7 +162,7 @@ const RECOVERY_CODE = /^[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}$/;
         (click)="auth.discardSecondFactor()"
       >
         <app-icon name="arrow-left" [size]="16" />
-        Volver a iniciar sesión
+        {{ 'auth.signAgain' | tx }}
       </a>
     }
   `,
@@ -225,15 +224,15 @@ export class TwoFactorComponent {
     const value = this.normalized();
     if (value === '') {
       return this.withRecovery()
-        ? 'Escribe uno de tus códigos de recuperación.'
-        : 'Escribe el código de 6 dígitos.';
+        ? tx('auth.enterOneRecoveryCodes')
+        : tx('auth.enter6DigitCode');
     }
     if (this.withRecovery()) {
       return RECOVERY_CODE.test(value)
         ? null
-        : 'El código de recuperación tiene 10 letras y números. Ejemplo: ABCDE-12345';
+        : tx('auth.recoveryCodeHas10Letters');
     }
-    return APP_CODE.test(value) ? null : 'El código tiene 6 dígitos.';
+    return APP_CODE.test(value) ? null : tx('common.codeHas6Digits');
   }
 
   /** Al completar los 6 dígitos se verifica sin pulsar el botón. */

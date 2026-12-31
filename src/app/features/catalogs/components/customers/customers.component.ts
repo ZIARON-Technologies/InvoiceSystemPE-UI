@@ -20,21 +20,23 @@ import { validRuc } from '../../../../core/utils/ruc';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 const SIZE = 15;
 
 /** Formato del número según el tipo de documento (las mismas reglas que la API). */
 function documentError(type: string, number: string): string | null {
   const n = number.replace(/\s/g, '').toUpperCase();
   if (!n) {
-    return 'Escribe el número de documento.';
+    return tx('common.enterDocumentNumber');
   }
   switch (type) {
     case '6':
-      return validRuc(n) ? null : 'El RUC debe tener 11 dígitos válidos.';
+      return validRuc(n) ? null : tx('common.rucMustHave11Valid');
     case '1':
-      return /^\d{8}$/.test(n) ? null : 'El DNI debe tener 8 dígitos.';
+      return /^\d{8}$/.test(n) ? null : tx('common.dniMustHave8Digits');
     default:
-      return /^[A-Z0-9]{1,12}$/.test(n) ? null : 'Escribe hasta 12 letras o números.';
+      return /^[A-Z0-9]{1,12}$/.test(n) ? null : tx('common.enterUp12LettersNumbers');
   }
 }
 
@@ -44,7 +46,7 @@ function documentError(type: string, number: string): string | null {
  */
 @Component({
   selector: 'app-customers',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './customers.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,7 +77,7 @@ export class CustomersComponent {
       return '';
     }
     const from = (p.pageNumber - 1) * p.size + 1;
-    return `${from}–${from + p.items.length - 1} de ${p.total}`;
+    return tx('common.of', { from: from, items: from + p.items.length - 1, total: p.total });
   });
 
   // Formulario (nuevo o editar)
@@ -112,7 +114,7 @@ export class CustomersComponent {
                 })
                 .pipe(
                   catchError((error: unknown) => {
-                    this.loadError.set(errorMessage(error, 'No pudimos cargar los clientes.'));
+                    this.loadError.set(errorMessage(error, tx('catalogs.weCouldNotLoadCustomers')));
                     return of(null);
                   }),
                 ),
@@ -189,10 +191,10 @@ export class CustomersComponent {
 
   protected error(field: 'name' | 'address' | 'email' | 'phone'): string | null {
     return fieldError(this.form.controls[field], this.sent(), {
-      required: this.isRuc() ? 'Escribe la razón social.' : 'Escribe el nombre completo.',
-      maxlength: 'Es demasiado largo.',
-      email: 'Escribe un correo válido. Ejemplo: compras@cliente.pe',
-      pattern: 'Escribe solo números (puede empezar con +).',
+      required: this.isRuc() ? tx('catalogs.enterLegalName') : tx('catalogs.enterFullName'),
+      maxlength: tx('common.tooLong'),
+      email: tx('catalogs.enterValidEmailExamplePurchasing'),
+      pattern: tx('common.enterNumbersOnlyMayStart'),
     });
   }
 
@@ -217,11 +219,11 @@ export class CustomersComponent {
     };
     const current = this.editing();
     const confirmed = await this.confirm.ask({
-      title: current ? '¿Guardar los cambios del cliente?' : '¿Registrar el cliente?',
+      title: current ? tx('catalogs.saveCustomerChanges') : tx('catalogs.registerCustomer2'),
       message: current
-        ? `Se actualizarán los datos de ${data.name}.`
-        : `Se registrará a ${data.name} (${data.documentNumber}) en tus clientes.`,
-      accept: current ? 'Sí, guardar' : 'Sí, registrar',
+        ? tx('catalogs.detailsWillUpdated', { name: data.name })
+        : tx('catalogs.willRegisteredCustomers', { name: data.name, documentNumber: data.documentNumber }),
+      accept: current ? tx('common.yesSave') : tx('common.yesRegister'),
     });
     if (!confirmed) {
       return;
@@ -232,7 +234,7 @@ export class CustomersComponent {
         this.saving.set(false);
         this.isOpen.set(false);
         this.toast.show(
-          current ? `Cambios guardados: ${customer.name}` : `Cliente registrado: ${customer.name}`,
+          current ? tx('catalogs.changesSaved', { name: customer.name }) : tx('catalogs.customerRegistered', { name: customer.name }),
           'ok',
         );
         this.reload();
@@ -251,8 +253,8 @@ export class CustomersComponent {
       next: (updated) => {
         this.toast.show(
           updated.active
-            ? `Cliente activado: ${updated.name}`
-            : `Cliente desactivado (ya no aparecerá al emitir): ${updated.name}`,
+            ? tx('catalogs.customerActivated', { name: updated.name })
+            : tx('catalogs.customerDeactivatedWillNoLonger', { name: updated.name }),
           'ok',
         );
         this.reload();

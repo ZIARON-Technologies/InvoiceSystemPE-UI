@@ -2,16 +2,16 @@
   <header class="ui-card-header">
     <span class="ui-kpi-icon"><app-icon name="shield-check" [size]="18" /></span>
     <div class="min-w-0 flex-1">
-      <h2 class="ui-card-title">Certificado digital</h2>
-      <p class="ui-card-subtitle">Autoriza la firma y el envío de comprobantes electrónicos.</p>
+      <h2 class="ui-card-title">{{ 'common.digitalCertificate' | tx }}</h2>
+      <p class="ui-card-subtitle">{{ 'companies.authorizesSigningSendingElectronicDocuments' | tx }}</p>
     </div>
     @if (current()?.configured) {
       @if (expirationStatus() === 'expired') {
-        <span class="ui-status is-err">Vencido</span>
+        <span class="ui-status is-err">{{ 'companies.expired' | tx }}</span>
       } @else if (expirationStatus() === 'expiring') {
-        <span class="ui-status is-warn">Próximo a vencer</span>
+        <span class="ui-status is-warn">{{ 'companies.expiringSoon' | tx }}</span>
       } @else {
-        <span class="ui-status is-ok">Configurado</span>
+        <span class="ui-status is-ok">{{ 'companies.configured' | tx }}</span>
       }
     }
   </header>
@@ -32,14 +32,13 @@
           <span
             ><strong class="block">{{
               expirationStatus() === 'expired'
-                ? 'Certificado vencido'
+                ? ('companies.certificateExpired' | tx)
                 : expirationStatus() === 'expiring'
-                  ? 'Renovación recomendada'
-                  : 'Certificado configurado'
+                  ? ('companies.renewalRecommended' | tx)
+                  : ('companies.certificateConfigured' | tx)
             }}</strong>
             @if (expirationStatus() === 'valid') {
-              Titular: {{ credential.holderCertificate ?? 'No disponible' }} · Usuario SOL:
-              {{ credential.solUser ?? 'No disponible' }}
+              {{ 'companies.holderSolUser' | tx: { holderCertificate: (credential.holderCertificate ?? ('companies.notAvailable' | tx)), solUser: (credential.solUser ?? ('companies.notAvailable' | tx)) } }}
             } @else {
               {{ expirationNotice() }}
             }
@@ -48,7 +47,7 @@
       } @else {
         <div class="ui-alert is-info">
           <app-icon name="info" [size]="18" /><span
-            >Configura estos datos antes de emitir comprobantes electrónicos.</span
+            >{{ 'companies.setUpTheseDetailsBefore' | tx }}</span
           >
         </div>
       }
@@ -62,7 +61,7 @@
 
     <form class="grid gap-4 xl:grid-cols-2" novalidate [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-field">
-        <label class="ui-label" for="certificate-sol-user">Usuario SOL</label>
+        <label class="ui-label" for="certificate-sol-user">{{ 'companies.solUser' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" /><input
             id="certificate-sol-user"
@@ -78,7 +77,7 @@
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificate-sol-password">Clave SOL</label>
+        <label class="ui-label" for="certificate-sol-password">{{ 'companies.solPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" /><input
             id="certificate-sol-password"
@@ -95,7 +94,7 @@
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificate-file">Certificado digital (.pfx)</label>
+        <label class="ui-label" for="certificate-file">{{ 'companies.digitalCertificatePfx' | tx }}</label>
         <input
           #inputFile
           id="certificate-file"
@@ -107,20 +106,20 @@
         <div class="app-certificate-file" [class.is-selected]="selectedFile()">
           <app-icon [name]="selectedFile() ? 'file-check-2' : 'shield'" [size]="20" />
           <span class="min-w-0 flex-1 truncate">{{
-            selectedFile() ?? 'Ningún archivo seleccionado'
+            selectedFile() ?? ('companies.noFileSelected' | tx)
           }}</span>
           <label for="certificate-file" class="ui-btn ui-btn-ghost ui-btn-sm"
-            ><app-icon name="files" [size]="16" />Seleccionar</label
+            ><app-icon name="files" [size]="16" />{{ 'companies.select' | tx }}</label
           >
         </div>
         @if (fieldError('certificate'); as message) {
           <p class="ui-field-error">{{ message }}</p>
         }
-        <p class="ui-field-help">Solo archivos .pfx. El archivo no se conserva en el navegador.</p>
+        <p class="ui-field-help">{{ 'companies.onlyPfxFilesFileNot' | tx }}</p>
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="certificate-password">Contraseña del certificado</label>
+        <label class="ui-label" for="certificate-password">{{ 'companies.certificatePassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" /><input
             id="certificate-password"
@@ -140,14 +139,14 @@
         class="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4 xl:col-span-2"
       >
         <span class="mr-auto text-sm text-muted"
-          >Las credenciales se cifran y no vuelven a mostrarse.</span
+          >{{ 'companies.credentialsAreEncryptedNeverShown' | tx }}</span
         >
         <button class="ui-btn ui-btn-primary" type="submit" [disabled]="saving()">
           <app-icon
             [name]="saving() ? 'loader-circle' : 'shield-check'"
             [size]="17"
             [class.ui-spin]="saving()"
-          />{{ saving() ? 'Guardando…' : 'Guardar certificado' }}
+          />{{ saving() ? ('common.saving' | tx) : ('companies.saveCertificate' | tx) }}
         </button>
       </div>
     </form>

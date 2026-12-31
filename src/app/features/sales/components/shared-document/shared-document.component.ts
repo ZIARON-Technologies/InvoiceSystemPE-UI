@@ -6,11 +6,12 @@ import { PublicSharedDocument } from '../../../../core/models/document.model';
 import { DocumentsApi } from '../../../../core/services/api/documents.api';
 import { saveFile } from '../../../../core/utils/files';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
 /** Pantalla sin sesión que muestra la información mínima de un comprobante compartido mediante token temporal. */
 @Component({
   selector: 'app-shared-document',
-  imports: [CurrencyPipe, DatePipe, IconComponent],
+  imports: [TxPipe, CurrencyPipe, DatePipe, IconComponent],
   templateUrl: './shared-document.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

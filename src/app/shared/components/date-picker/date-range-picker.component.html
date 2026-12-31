@@ -3,8 +3,8 @@
   <button
     type="button"
     class="ui-picker-btn ui-picker-menu-toggle"
-    title="Rangos rápidos"
-    aria-label="Rangos rápidos"
+    [title]="'shared.quickRanges' | tx"
+    [attr.aria-label]="'shared.quickRanges' | tx"
     aria-haspopup="menu"
     [attr.aria-expanded]="openMenu()"
     [class.is-active]="openMenu()"
@@ -55,12 +55,12 @@
   <div class="app-range-split" [class.app-range-split-with-labels]="mobileLabels()">
     <div class="app-range-field">
       @if (mobileLabels()) {
-        <span class="app-range-label">Desde</span>
+        <span class="app-range-label">{{ 'common.from' | tx }}</span>
       }
       <app-date-picker
         #startPicker
         [inputId]="inputId() + '-start'"
-        ariaLabel="Fecha inicial"
+        [ariaLabel]="'shared.startDate' | tx"
         [value]="start()"
         (valueChange)="onStartChange($event)"
         (blurred)="markTouched()"
@@ -83,12 +83,12 @@
     <span class="app-range-separator">{{ separatorText() }}</span>
     <div class="app-range-field">
       @if (mobileLabels()) {
-        <span class="app-range-label">Hasta</span>
+        <span class="app-range-label">{{ 'common.to' | tx }}</span>
       }
       <app-date-picker
         #endPicker
         [inputId]="inputId() + '-end'"
-        ariaLabel="Fecha final"
+        [ariaLabel]="'shared.endDate' | tx"
         [value]="end()"
         (valueChange)="onEndChange($event)"
         (blurred)="markTouched()"

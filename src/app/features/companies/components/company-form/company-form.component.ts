@@ -25,7 +25,9 @@ import { validRuc } from '../../../../core/utils/ruc';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { UbigeoSelectComponent } from '../../../../shared/components/ubigeo-select/ubigeo-select.component';
 import { CompanyActionsComponent } from '../company-actions/company-actions.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 type Field = keyof CompanyData;
 
 /**
@@ -40,16 +42,16 @@ function rucStatusNotice(
   const cond = (condition ?? '').trim().toUpperCase();
   const problems: string[] = [];
   if (est && est !== 'ACTIVO') {
-    problems.push(`estado ${est}`);
+    problems.push(tx('companies.status', { est: est }));
   }
   if (cond && cond !== 'HABIDO') {
-    problems.push(`condición ${cond}`);
+    problems.push(tx('companies.condition', { cond: cond }));
   }
   return problems.length === 0
     ? null
     : {
         type: 'warn',
-        text: `SUNAT reporta este RUC con ${problems.join(' y ')}. Así no podrá emitir comprobantes electrónicos: revisa su ficha RUC antes de continuar.`,
+        text: tx('companies.sunatReportsRucLikeCannot', { join: problems.join(' y ') }),
       };
 }
 
@@ -61,7 +63,7 @@ function rucStatusNotice(
  */
 @Component({
   selector: 'app-company-form',
-  imports: [
+  imports: [TxPipe, 
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -140,7 +142,7 @@ export class CompanyFormComponent implements OnInit {
         error: (error: unknown) => {
           this.loading.set(false);
           this.errorGeneral.set(
-            errorMessage(error, 'No pudimos cargar los datos de la empresa.'),
+            errorMessage(error, tx('companies.weCouldNotLoadCompany')),
           );
         },
       });
@@ -202,8 +204,8 @@ export class CompanyFormComponent implements OnInit {
           type: 'err',
           text:
             error instanceof HttpErrorResponse && error.status === 404
-              ? 'No encontramos ese RUC en SUNAT. Revisa el número o completa los datos a mano.'
-              : `${errorMessage(error, 'No pudimos consultar el RUC en SUNAT.')} Puedes completar los datos a mano.`,
+              ? tx('companies.weCouldNotFindRuc')
+              : tx('companies.canFillDetailsHand', { error: errorMessage(error, tx('companies.weCouldNotLookUp')) }),
         });
       },
     });
@@ -244,14 +246,14 @@ export class CompanyFormComponent implements OnInit {
     const confirmed = await this.confirm.ask(
       register
         ? {
-            title: '¿Registrar la empresa?',
-            message: `Se registrará ${data.legalName} (RUC ${data.ruc}) y empezarás a trabajar con ella.`,
-            accept: 'Sí, registrar',
+            title: tx('companies.registerCompany2'),
+            message: tx('companies.rucWillRegisteredWillStart', { legalName: data.legalName, ruc: data.ruc }),
+            accept: tx('common.yesRegister'),
           }
         : {
-            title: '¿Guardar los cambios?',
-            message: `Se actualizarán los datos de ${data.legalName}.`,
-            accept: 'Sí, guardar',
+            title: tx('companies.saveChanges'),
+            message: tx('companies.detailsWillUpdated', { legalName: data.legalName }),
+            accept: tx('common.yesSave'),
           },
     );
     if (!confirmed) {
@@ -266,7 +268,7 @@ export class CompanyFormComponent implements OnInit {
         await firstValueFrom(this.auth.changeCompany(company.publicId));
         await this.saveLogo();
         this.toast.show(
-          `Listo: ${company.legalName} quedó registrada y ya trabajas con ella`,
+          tx('companies.doneWasRegisteredNowWork', { legalName: company.legalName }),
           'ok',
         );
         if (this.wizard()) {
@@ -280,7 +282,7 @@ export class CompanyFormComponent implements OnInit {
         // Renueva la sesión para que el header muestre el nombre actualizado.
         await firstValueFrom(this.auth.renew());
         this.load(company);
-        this.toast.show('Guardamos los datos de la empresa.', 'ok');
+        this.toast.show(tx('companies.weSavedCompanyDetails'), 'ok');
       }
     } catch (error) {
       if (!applyErrorsApi(this.form, error)) {
@@ -301,7 +303,7 @@ export class CompanyFormComponent implements OnInit {
       return;
     }
     if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 500 * 1024) {
-      this.errorLogo.set('Elige una imagen PNG o JPG de hasta 500 KB.');
+      this.errorLogo.set(tx('companies.choosePngJpgImageUp'));
       return;
     }
     const reader = new FileReader();
@@ -359,26 +361,26 @@ export class CompanyFormComponent implements OnInit {
 
 const MESSAGES: Record<Field, Record<string, string>> = {
   ruc: {
-    required: 'Escribe el RUC.',
-    ruc: 'El RUC debe tener 11 dígitos válidos (empieza con 10, 15, 16, 17 o 20).',
+    get required() { return tx('companies.enterRuc'); },
+    get ruc() { return tx('companies.rucMustHave11Valid'); },
   },
   legalName: {
-    required: 'Escribe la razón social, como figura en SUNAT.',
-    maxlength: 'Máximo 200 caracteres.',
+    get required() { return tx('companies.enterLegalNameAsRegistered'); },
+    get maxlength() { return tx('common.maximum200Characters'); },
   },
-  tradeName: { maxlength: 'Máximo 200 caracteres.' },
+  tradeName: { get maxlength() { return tx('common.maximum200Characters'); } },
   address: {
-    required: 'Escribe la dirección del domicilio fiscal.',
-    maxlength: 'Máximo 250 caracteres.',
+    get required() { return tx('companies.enterTaxAddress'); },
+    get maxlength() { return tx('companies.maximum250Characters'); },
   },
-  neighborhood: { maxlength: 'Máximo 100 caracteres.' },
-  ubigeo: { required: 'Elige el distrito del domicilio fiscal.' },
+  neighborhood: { get maxlength() { return tx('companies.maximum100Characters'); } },
+  ubigeo: { get required() { return tx('companies.chooseDistrictTaxAddress'); } },
   email: {
-    email: 'Escribe un correo válido. Ejemplo: ventas@empresa.pe',
-    maxlength: 'Máximo 254 caracteres.',
+    get email() { return tx('companies.enterValidEmailExampleSales'); },
+    get maxlength() { return tx('companies.maximum254Characters'); },
   },
-  phone: { pattern: 'Escribe solo números (puede empezar con +).' },
+  phone: { get pattern() { return tx('common.enterNumbersOnlyMayStart'); } },
   detractionAccount: {
-    pattern: 'Escribe la cuenta del Banco de la Nación: solo números y guiones.',
+    get pattern() { return tx('companies.enterBancoDeLaNaci'); },
   },
 };

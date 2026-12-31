@@ -1,3 +1,4 @@
+import { tx } from '../i18n/tx';
 /**
  * Centro de seguridad de la cuenta (API `perfil/seguridad`). Todo es opcional: se recomienda, nunca se exige.
  */
@@ -24,7 +25,7 @@ export type VerificationChannel = 'Sms' | 'Call' | 'WhatsApp';
 
 /** Nombre en lenguaje claro de cada medio. */
 export const CHANNEL_NAME: Record<VerificationChannel, string> = {
-  Sms: 'Mensaje de texto',
+  get Sms() { return tx('core.textMessage'); },
   Call: 'Call',
   WhatsApp: 'WhatsApp',
 };

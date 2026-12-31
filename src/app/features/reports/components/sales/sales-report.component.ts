@@ -14,7 +14,10 @@ import { errorMessage } from '../../../../core/utils/api-errors';
 import { shortDate } from '../../../../core/utils/dates';
 import { DateRangePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
+import { dateLocale } from '../../../../core/i18n/language';
 interface Range {
   start: string | null;
   end: string | null;
@@ -26,7 +29,7 @@ interface Range {
  */
 @Component({
   selector: 'app-sales-report',
-  imports: [DecimalPipe, ReactiveFormsModule, RouterLink, DateRangePickerComponent, IconComponent],
+  imports: [TxPipe, DecimalPipe, ReactiveFormsModule, RouterLink, DateRangePickerComponent, IconComponent],
   templateUrl: './sales-report.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,16 +50,16 @@ export class SalesReportComponent {
     status: new FormControl('', { nonNullable: true }),
   });
   protected readonly types = [
-    { code: '01', name: 'Facturas' },
-    { code: '03', name: 'Boletas' },
-    { code: '07', name: 'Notas de crédito' },
-    { code: '08', name: 'Notas de débito' },
+    { code: '01', name: tx('reports.invoices') },
+    { code: '03', name: tx('reports.receipts') },
+    { code: '07', name: tx('common.creditNotes') },
+    { code: '08', name: tx('common.debitNotes') },
   ];
   protected readonly statuses = [
-    { code: 'Accepted', name: 'Aceptados' },
-    { code: 'SubmissionPending', name: 'Pendientes de SUNAT' },
-    { code: 'Rejected', name: 'Rechazados' },
-    { code: 'Voided', name: 'Anulados' },
+    { code: 'Accepted', name: tx('common.accepted') },
+    { code: 'SubmissionPending', name: tx('common.pendingSunat') },
+    { code: 'Rejected', name: tx('common.rejected2') },
+    { code: 'Voided', name: tx('common.voided') },
   ];
   protected readonly statusView = statusView;
   /** Ruta del listado de cada tipo, para abrir el comprobante desde el reporte. */
@@ -79,7 +82,7 @@ export class SalesReportComponent {
   protected query(): void {
     const range = this.form.controls.range.value;
     if (!range?.start || !range.end) {
-      this.error.set('Elige la fecha inicial y final del reporte.');
+      this.error.set(tx('reports.chooseStartEndDatesReport'));
       return;
     }
     this.loading.set(true);
@@ -106,14 +109,14 @@ export class SalesReportComponent {
       next: (response) => {
         saveAsFile(
           response,
-          `Ventas_${range.start}_al_${range.end}_${timeBrand()}.csv`,
+          tx('reports.salesCsv', { start: range.start, end: range.end, timeBrand: timeBrand() }),
         );
         this.exporting.set(false);
-        this.alerts.success(undefined, 'Puedes abrir el archivo con Excel.', 'Reporte descargado');
+        this.alerts.success(undefined, tx('reports.canOpenFileExcel'), tx('reports.reportDownloaded'));
       },
       error: (error) => {
         this.exporting.set(false);
-        this.alerts.error(undefined, errorMessage(error), 'No pudimos descargar el reporte');
+        this.alerts.error(undefined, errorMessage(error), tx('reports.weCouldNotDownloadReport'));
       },
     });
   }
@@ -127,9 +130,9 @@ export class SalesReportComponent {
     const month = ofMonth(range.start, this.today);
     if (
       !(await this.confirm.ask({
-        title: '¿Exportar para SIRE?',
-        message: `Se descargará el archivo de reemplazo de la propuesta del Registro de Ventas (RVIE) de ${month.name}, con los comprobantes aceptados y anulados, listo para cargar en SIRE.`,
-        accept: 'Sí, exportar',
+        title: tx('reports.exportSire'),
+        message: tx('reports.replacementFileSalesRegisterProposal', { name: month.name }),
+        accept: tx('reports.yesExport'),
       }))
     ) {
       return;
@@ -142,7 +145,7 @@ export class SalesReportComponent {
       },
       error: (error) => {
         this.downloading.set(null);
-        this.alerts.error(undefined, errorMessage(error), 'No pudimos exportar para SIRE');
+        this.alerts.error(undefined, errorMessage(error), tx('reports.weCouldNotExportSire'));
       },
     });
   }
@@ -155,9 +158,9 @@ export class SalesReportComponent {
     }
     if (
       !(await this.confirm.ask({
-        title: '¿Descargar los documentos del período?',
-        message: `Se preparará un ZIP con los XML, constancias (CDR) y PDF de los comprobantes del ${shortDate(range.start)} al ${shortDate(range.end)}. Puede tardar si son muchos.`,
-        accept: 'Sí, descargar',
+        title: tx('reports.downloadDocumentsPeriod'),
+        message: tx('reports.zipWillPreparedXmlReceipts', { start: shortDate(range.start), end: shortDate(range.end) }),
+        accept: tx('reports.yesDownload'),
       }))
     ) {
       return;
@@ -166,11 +169,11 @@ export class SalesReportComponent {
     this.documents.bulkDownload(range.start, range.end).subscribe({
       next: (response) => {
         this.downloading.set(null);
-        saveFile(response, `documentos-${range.start}-${range.end}.zip`);
+        saveFile(response, tx('reports.documentsZip', { start: range.start, end: range.end }));
       },
       error: (error) => {
         this.downloading.set(null);
-        this.alerts.error(undefined, errorMessage(error), 'No pudimos preparar el ZIP');
+        this.alerts.error(undefined, errorMessage(error), tx('reports.weCouldNotPrepareZip'));
       },
     });
   }
@@ -183,7 +186,7 @@ export function ofMonth(
 ): { from: string; until: string; name: string } {
   const [year, month] = date.split('-').map(Number);
   const last = isoDate(new Date(Date.UTC(year, month, 0)));
-  const name = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('es-PE', {
+  const name = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(dateLocale(), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

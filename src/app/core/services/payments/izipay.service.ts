@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 
 import { environment } from '../../../../environments/environment';
 import { IzipaySession } from '../api/checkout.api';
-
+
+import { tx } from '../../i18n/tx';
 /** Datos del pagador que pide el formulario de Izipay (los de la empresa y del usuario). */
 export interface IzipayPayer {
   names: string;
@@ -48,7 +49,7 @@ export class IzipayService {
   async pay(session: IzipaySession, payer: IzipayPayer): Promise<IzipayResponse> {
     const Izipay = await this.loadSdk();
     if (!session.rsaKey) {
-      throw new Error('Falta la clave pública de Izipay en la configuración.');
+      throw new Error(tx('core.izipayPublicKeyMissingFrom'));
     }
     const checkout = new Izipay({
       config: {
@@ -107,11 +108,11 @@ export class IzipayService {
       script.onload = () =>
         window?.Izipay
           ? resolve(window.Izipay)
-          : reject(new Error('El formulario de pago no se pudo iniciar.'));
+          : reject(new Error(tx('core.paymentFormCouldNotStarted')));
       script.onerror = () => {
         this.load = null;
         script.remove();
-        reject(new Error('No pudimos abrir el formulario de pago. Revisa tu conexión.'));
+        reject(new Error(tx('core.weCouldNotOpenPayment')));
       };
       this.document.head.appendChild(script);
     });

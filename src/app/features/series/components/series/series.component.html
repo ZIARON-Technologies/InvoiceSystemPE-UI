@@ -1,40 +1,39 @@
 <section class="ui-card">
   <div class="ui-toolbar">
     <div>
-      <h2 class="text-lg font-semibold">Series y numeración</h2>
-      <p class="text-sm text-dim">Cada serie conserva su correlativo y no se elimina.</p>
+      <h2 class="text-lg font-semibold">{{ 'common.seriesNumbering' | tx }}</h2>
+      <p class="text-sm text-dim">{{ 'series.eachSeriesKeepsItsSequence' | tx }}</p>
     </div>
     <span class="flex-1"></span>
     <button type="button" class="ui-btn ui-btn-primary" (click)="open()">
-      <app-icon name="plus" [size]="17" />Nueva serie
+      <app-icon name="plus" [size]="17" />{{ 'series.newSeries' | tx }}
     </button>
   </div>
   @if (error(); as message) {
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="22" />{{ message
       }}<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else if (loading()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando series…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'series.loadingSeries' | tx }}
     </div>
   } @else if (series().length === 0) {
     <div class="ui-empty">
-      <app-icon name="list-ordered" [size]="28" /><strong>Aún no tienes series</strong>Crea F001
-      para facturas o B001 para boletas antes de emitir.
+      <app-icon name="list-ordered" [size]="28" /><strong>{{ 'series.haveNoSeriesYet' | tx }}</strong>{{ 'series.createF001InvoicesB001Receipts' | tx }}
     </div>
   } @else {
     <div class="ui-table-wrap">
       <table class="ui-table">
         <thead>
           <tr>
-            <th>Comprobante</th>
-            <th>Serie</th>
-            <th>Último emitido</th>
-            <th>Siguiente</th>
-            <th>Estado</th>
+            <th>{{ 'common.document' | tx }}</th>
+            <th>{{ 'common.series' | tx }}</th>
+            <th>{{ 'series.lastIssued' | tx }}</th>
+            <th>{{ 'common.next' | tx }}</th>
+            <th>{{ 'common.status' | tx }}</th>
             <th></th>
           </tr>
         </thead>
@@ -47,7 +46,7 @@
                 @if (series.lastNumber > 0) {
                   {{ completeNumber(series.code, series.lastNumber) }}
                 } @else {
-                  <span class="text-muted font-sans">Ninguno todavía</span>
+                  <span class="text-muted font-sans">{{ 'series.noneYet' | tx }}</span>
                 }
               </td>
               <td class="font-mono">{{ completeNumber(series.code, series.numberNext) }}</td>
@@ -56,7 +55,7 @@
                   class="ui-status"
                   [class.is-ok]="series.active"
                   [class.is-err]="!series.active"
-                  >{{ series.active ? 'Active' : 'Desactivada' }}</span
+                  >{{ series.active ? 'Active' : ('series.inactive' | tx) }}</span
                 >
               </td>
               <td class="text-right">
@@ -65,7 +64,7 @@
                   class="ui-btn ui-btn-ghost ui-btn-sm"
                   (click)="toggle(series)"
                 >
-                  {{ series.active ? 'Desactivar' : 'Activar' }}
+                  {{ series.active ? 'Desactivar' : ('common.activate' | tx) }}
                 </button>
               </td>
             </tr>
@@ -77,8 +76,8 @@
 </section>
 <app-modal
   [(isOpen)]="isOpen"
-  title="Nueva serie"
-  subtitle="Con una serie nueva, tu primer comprobante sale con el número 1."
+  [title]="'series.newSeries' | tx"
+  [subtitle]="'extra.newSeriesFirstDocumentGets' | tx"
   ><form
     id="form-series"
     class="flex flex-col gap-4"
@@ -87,14 +86,14 @@
     (ngSubmit)="save()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="series-type">Tipo de comprobante</label
+      <label class="ui-label" for="series-type">{{ 'common.documentType' | tx }}</label
       ><select
         id="series-type"
         class="ui-select"
         formControlName="documentType"
         [class.is-invalid]="fieldError('documentType')"
       >
-        <option value="">Elige una opción</option>
+        <option value="">{{ 'series.chooseOption' | tx }}</option>
         @for (type of types(); track type.code) {
           <option [value]="type.code">{{ type.name }}</option>
         }
@@ -104,7 +103,7 @@
       }
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="series-code">Código de serie</label
+      <label class="ui-label" for="series-code">{{ 'series.seriesCode' | tx }}</label
       ><input
         id="series-code"
         class="ui-input font-mono uppercase"
@@ -119,11 +118,10 @@
     </div>
     <div class="ui-field">
       <label class="ui-label" for="series-last"
-        >¿Ya emitiste con esta serie en otro sistema? (opcional)</label
+        >{{ 'series.didAlreadyIssueSeriesAnother' | tx }}</label
       >
       <p class="text-sm text-muted">
-        Escribe el último número que usaste allí y seguiremos desde el siguiente. Si es una serie
-        nueva, déjalo en 0.
+        {{ 'series.enterLastNumberUsedThere' | tx }}
       </p>
       <input
         id="series-last"
@@ -140,13 +138,13 @@
   </form>
   <ng-container pie
     ><button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
-      <app-icon name="x" [size]="17" />Cancelar</button
+      <app-icon name="x" [size]="17" />{{ 'common.cancel' | tx }}</button
     ><button type="submit" form="form-series" class="ui-btn ui-btn-primary" [disabled]="saving()">
       <app-icon
         [name]="saving() ? 'loader-circle' : 'save'"
         [size]="17"
         [class.ui-spin]="saving()"
-      />{{ saving() ? 'Guardando…' : 'Crear serie' }}
+      />{{ saving() ? ('common.saving' | tx) : ('series.createSeries' | tx) }}
     </button></ng-container
   ></app-modal
 >

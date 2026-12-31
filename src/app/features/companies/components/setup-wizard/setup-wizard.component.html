@@ -4,28 +4,28 @@
 
     <div>
       <p class="auth-aside-kicker">
-        {{ canCancel() ? 'Nueva empresa' : 'Empieza en minutos' }}
+        {{ canCancel() ? ('companies.newCompany' | tx) : ('common.getStartedMinutes' | tx) }}
       </p>
       <h2 class="auth-aside-title">
         @switch (step()) {
           @case ('company') {
-            Tu empresa,<br /><em>con los datos de SUNAT.</em>
+            {{ 'companies.company' | tx }}<br /><em>{{ 'companies.detailsFromSunat' | tx }}</em>
           }
           @case ('series') {
-            Tus series,<br /><em>listas para numerar.</em>
+            {{ 'companies.series' | tx }}<br /><em>{{ 'companies.readyNumber' | tx }}</em>
           }
           @case ('certificate') {
-            Tu certificado,<br /><em>para enviar a SUNAT.</em>
+            {{ 'companies.certificate' | tx }}<br /><em>{{ 'companies.sendSunat' | tx }}</em>
           }
           @default {
-            Todo listo,<br /><em>ya puedes empezar.</em>
+            {{ 'companies.allSet' | tx }}<br /><em>{{ 'companies.canStartNow' | tx }}</em>
           }
         }
       </h2>
       <app-start-steps [steps]="steps()" />
     </div>
 
-    <p class="auth-aside-foot m-0">Un producto de <strong>ZIARON Technologies</strong></p>
+    <p class="auth-aside-foot m-0">{{ 'common.product' | tx }} <strong>ZIARON Technologies</strong></p>
   </aside>
 
   <main class="auth-main">
@@ -35,14 +35,14 @@
         <button
           type="button"
           class="app-header-btn"
-          [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          [attr.aria-label]="theme.isDark() ? ('common.switchLightMode' | tx) : ('common.switchDarkMode' | tx)"
           (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
         >
           <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
         </button>
         @if (canCancel() && step() === 'company') {
           <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="returnCompaniesA()">
-            <app-icon name="arrow-left" [size]="16" />Mis empresas
+            <app-icon name="arrow-left" [size]="16" />{{ 'companies.myCompanies' | tx }}
           </button>
         } @else if (!canCancel()) {
           <span class="app-avatar max-sm:hidden" aria-hidden="true">{{ session.initial() }}</span>
@@ -50,10 +50,10 @@
           <button
             type="button"
             class="ui-btn ui-btn-ghost ui-btn-sm"
-            aria-label="Cerrar sesión"
+            [attr.aria-label]="'common.signOut' | tx"
             (click)="signOut()"
           >
-            <app-icon name="log-out" [size]="16" /><span class="max-sm:sr-only">Cerrar sesión</span>
+            <app-icon name="log-out" [size]="16" /><span class="max-sm:sr-only">{{ 'common.signOut' | tx }}</span>
           </button>
         }
       </div>
@@ -61,7 +61,7 @@
 
     <!-- Avance en celular y tablet (el panel con los pasos solo se ve desde 1024 px) -->
     <div class="wizard-progress" aria-hidden="true">
-      <span>Paso {{ progress().current }} de {{ progress().total }} · {{ progress().title }}</span>
+      <span>{{ 'companies.step' | tx: { current: (progress().current), total: (progress().total), title: (progress().title) } }}</span>
       <span class="wizard-progress-bar"
         ><span [style.width.%]="(progress().current / progress().total) * 100"></span
       ></span>
@@ -72,10 +72,9 @@
         @switch (step()) {
           @case ('company') {
             <div>
-              <h1 class="auth-title">Registra tu empresa</h1>
+              <h1 class="auth-title">{{ 'companies.registerCompany' | tx }}</h1>
               <p class="auth-subtitle">
-                Es lo único obligatorio. Escribe su RUC y traemos la razón social y el domicilio
-                desde SUNAT.
+                {{ 'companies.onlyRequiredStepEnterIts' | tx }}
               </p>
             </div>
             <app-company-form [wizard]="true" (registered)="onRegister($event)" />
@@ -83,17 +82,15 @@
 
           @case ('series') {
             <div>
-              <h1 class="auth-title">Crea tus series</h1>
+              <h1 class="auth-title">{{ 'companies.createSeries' | tx }}</h1>
               <p class="auth-subtitle">
-                Cada comprobante lleva una serie y un número. Te proponemos las más usadas; puedes
-                cambiarlas antes de crearlas.
+                {{ 'companies.eachDocumentHasSeriesNumber' | tx }}
               </p>
             </div>
             @if (company(); as e) {
               <p class="ui-alert is-ok m-0" role="status">
                 <app-icon name="circle-check" [size]="18" /><span
-                  ><strong>{{ e.legalName }}</strong> quedó registrada. Ya trabajas con
-                  ella.</span
+                  ><strong>{{ e.legalName }}</strong> {{ 'companies.wasRegisteredNowWork' | tx }}</span
                 >
               </p>
             }
@@ -113,15 +110,14 @@
                 ) {
                   <fieldset class="ui-card m-0 flex flex-col gap-3 p-4">
                     <legend class="sr-only">{{ s.name }}</legend>
-                    <strong class="text-sm">{{ s.name }} electrónicas</strong>
+                    <strong class="text-sm">{{ 'companies.electronic' | tx: { name: (s.name) } }}</strong>
                     @if (existingSeries().includes(s.type)) {
                       <p class="m-0 flex items-center gap-2 text-sm text-muted">
-                        <app-icon name="circle-check" [size]="16" class="text-ok" />Ya tienes una
-                        serie activa.
+                        <app-icon name="circle-check" [size]="16" class="text-ok" />{{ 'companies.alreadyHaveActiveSeries' | tx }}
                       </p>
                     } @else {
                       <div class="ui-field">
-                        <label class="ui-label" [for]="'serie-' + s.field">Serie</label>
+                        <label class="ui-label" [for]="'serie-' + s.field">{{ 'common.series' | tx }}</label>
                         <input
                           class="ui-input font-mono uppercase"
                           maxlength="4"
@@ -137,8 +133,8 @@
                       </div>
                       <div class="ui-field">
                         <label class="ui-label" [for]="'ultimo-' + s.field"
-                          >Último número usado
-                          <span class="font-normal text-dim">(si ya emitías)</span></label
+                          >{{ 'companies.lastNumberUsed' | tx }}
+                          <span class="font-normal text-dim">{{ 'companies.ifAlreadyIssued' | tx }}</span></label
                         >
                         <input
                           class="ui-input font-mono"
@@ -152,7 +148,7 @@
                         @if (errorSeries($any(s.last)); as e) {
                           <p class="ui-field-error">{{ e }}</p>
                         } @else {
-                          <p class="ui-field-help">Déjalo en 0 si es tu primera vez.</p>
+                          <p class="ui-field-help">{{ 'companies.leave0IfFirstTime' | tx }}</p>
                         }
                       </div>
                     }
@@ -166,7 +162,7 @@
               }
               <div class="wizard-actions">
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="skip()">
-                  <app-icon name="clock-3" [size]="17" />Configurar después
+                  <app-icon name="clock-3" [size]="17" />{{ 'companies.setUpLater' | tx }}
                 </button>
                 <button type="submit" class="ui-btn ui-btn-primary" [disabled]="creatingSeries()">
                   <app-icon
@@ -175,10 +171,10 @@
                     [class.ui-spin]="creatingSeries()"
                   />{{
                     existingSeries().length === 2
-                      ? 'Siguiente'
+                      ? ('common.next' | tx)
                       : creatingSeries()
-                        ? 'Creando…'
-                        : 'Crear y continuar'
+                        ? ('companies.creating' | tx)
+                        : ('companies.createContinue' | tx)
                   }}
                 </button>
               </div>
@@ -187,45 +183,43 @@
 
           @case ('certificate') {
             <div>
-              <h1 class="auth-title">Configura tu certificado digital</h1>
+              <h1 class="auth-title">{{ 'companies.setUpDigitalCertificate' | tx }}</h1>
               <p class="auth-subtitle">
-                Con él y tu clave SOL firmamos y enviamos tus comprobantes a SUNAT. Si no lo tienes
-                a la mano, puedes hacerlo después desde Configuración.
+                {{ 'companies.solPasswordWeSignSend' | tx }}
               </p>
             </div>
             <app-certificate (saved)="onSaveCertificate()" />
             <div class="wizard-actions">
               <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('series')">
-                <app-icon name="arrow-left" [size]="17" />Anterior
+                <app-icon name="arrow-left" [size]="17" />{{ 'common.previous' | tx }}
               </button>
               <button type="button" class="ui-btn ui-btn-ghost" (click)="skip()">
-                <app-icon name="clock-3" [size]="17" />Configurar después
+                <app-icon name="clock-3" [size]="17" />{{ 'companies.setUpLater' | tx }}
               </button>
             </div>
           }
 
           @default {
             <div>
-              <h1 class="auth-title">¡Listo para empezar!</h1>
+              <h1 class="auth-title">{{ 'companies.readyStart' | tx }}</h1>
               <p class="auth-subtitle">
                 @if (canIssue()) {
-                  Tu empresa ya puede emitir comprobantes electrónicos.
+                  {{ 'companies.companyCanNowIssueElectronic' | tx }}
                 } @else {
-                  Ya puedes conocer el sistema. Para emitir, completa lo que dejaste para después:
-                  te lo recordaremos en el inicio.
+                  {{ 'companies.canNowExploreSystemIssue' | tx }}
                 }
               </p>
             </div>
             <ul class="wizard-summary">
               <li class="is-ok">
                 <app-icon name="circle-check" [size]="18" /><span
-                  ><strong>Empresa</strong>{{ company()?.legalName ?? 'Registrada' }}</span
+                  ><strong>{{ 'common.company' | tx }}</strong>{{ company()?.legalName ?? ('companies.registered' | tx) }}</span
                 >
               </li>
               <li [class.is-ok]="listSeries()">
                 <app-icon [name]="listSeries() ? 'circle-check' : 'clock-3'" [size]="18" /><span
-                  ><strong>Series</strong
-                  >{{ listSeries() ? 'Creadas' : 'Para después: Configuración › Series' }}</span
+                  ><strong>{{ 'common.series2' | tx }}</strong
+                  >{{ listSeries() ? ('companies.created' | tx) : ('companies.laterSettingsSeries' | tx) }}</span
                 >
               </li>
               <li [class.is-ok]="readyCertificate()">
@@ -233,37 +227,36 @@
                   [name]="readyCertificate() ? 'circle-check' : 'clock-3'"
                   [size]="18"
                 /><span
-                  ><strong>Certificado digital</strong
+                  ><strong>{{ 'common.digitalCertificate' | tx }}</strong
                   >{{
-                    readyCertificate() ? 'Configurado' : 'Para después: Configuración › Certificado'
+                    readyCertificate() ? ('companies.configured' | tx) : ('companies.laterSettingsCertificate' | tx)
                   }}</span
                 >
               </li>
             </ul>
             <p class="m-0 text-sm text-muted">
-              Te recomendamos activar la verificación en dos pasos desde Mi perfil: así nadie más
-              puede entrar con tu contraseña.
+              {{ 'companies.weRecommendTurningTwoStep' | tx }}
             </p>
             <div class="wizard-actions">
               @if (!readyCertificate()) {
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="irA('certificate')">
-                  <app-icon name="arrow-left" [size]="17" />Anterior
+                  <app-icon name="arrow-left" [size]="17" />{{ 'common.previous' | tx }}
                 </button>
               }
               @if (canIssue()) {
                 <button type="button" class="ui-btn ui-btn-ghost" (click)="finish('/start')">
-                  Ir al inicio
+                  {{ 'common.goStart' | tx }}
                 </button>
                 <button
                   type="button"
                   class="ui-btn ui-btn-primary"
                   (click)="finish('/sales/issue')"
                 >
-                  <app-icon name="file-plus-2" [size]="17" />Emitir mi primer comprobante
+                  <app-icon name="file-plus-2" [size]="17" />{{ 'companies.issueMyFirstDocument' | tx }}
                 </button>
               } @else {
                 <button type="button" class="ui-btn ui-btn-primary" (click)="finish('/start')">
-                  Ir al inicio<app-icon name="arrow-right" [size]="17" />
+                  {{ 'common.goStart' | tx }}<app-icon name="arrow-right" [size]="17" />
                 </button>
               }
             </div>
@@ -273,7 +266,7 @@
     </div>
 
     <div class="auth-foot">
-      <span>© {{ year }} InvoiceSystem · v{{ version }}</span>
+      <span>{{ 'common.invoicesystemV' | tx: { year: (year), version: (version) } }}</span>
     </div>
   </main>
 </div>

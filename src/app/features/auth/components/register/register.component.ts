@@ -18,7 +18,9 @@ import {
 } from '../../../../core/utils/api-errors';
 import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 type Field =
   | 'names'
   | 'paternalSurname'
@@ -41,7 +43,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
  */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './register.component.html',
   host: { class: 'auth-card auth-card-ancha' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,23 +106,23 @@ export class RegisterComponent {
     const control = this.form.controls[field];
     switch (field) {
       case 'names':
-        return control.hasError('required') ? 'Escribe tus nombres.' : 'Máximo 80 caracteres.';
+        return control.hasError('required') ? tx('common.enterFirstNames') : tx('common.maximum80Characters');
       case 'paternalSurname':
-        return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
+        return control.hasError('required') ? tx('auth.enterSurname') : tx('common.maximum80Characters');
       case 'maternalSurname':
-        return control.hasError('required') ? 'Escribe tu apellido.' : 'Máximo 80 caracteres.';
+        return control.hasError('required') ? tx('auth.enterSurname') : tx('common.maximum80Characters');
       case 'email':
         return control.hasError('required')
-          ? 'Escribe tu correo.'
-          : 'Revisa el correo. Ejemplo: nombre@empresa.pe';
+          ? tx('auth.enterEmail')
+          : tx('auth.checkEmailExampleNameCompany');
       case 'password':
-        return control.hasError('required') ? 'Crea una contraseña.' : 'Aún no cumple las reglas.';
+        return control.hasError('required') ? tx('auth.createPassword2') : tx('auth.doesNotMeetRulesYet');
       case 'confirmation':
         return control.hasError('required')
-          ? 'Repite la contraseña.'
-          : 'Las contraseñas no coinciden.';
+          ? tx('auth.repeatPassword2')
+          : tx('common.passwordsDoNotMatch');
       case 'accepts':
-        return 'Acepta los términos para continuar.';
+        return tx('auth.acceptTermsContinue');
     }
   }
 
@@ -159,7 +161,7 @@ export class RegisterComponent {
         next: (response) => {
           const showConfirmation = () => {
             this.sending.set(false);
-            this.recordMessage.set(response?.message || 'Tu cuenta se creó correctamente.');
+            this.recordMessage.set(response?.message || tx('auth.accountWasCreatedSuccessfully'));
             this.createdAccountEmail.set(email.trim());
             this.createdAccount.set(true);
           };

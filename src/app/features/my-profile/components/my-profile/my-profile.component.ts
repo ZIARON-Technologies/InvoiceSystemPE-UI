@@ -9,8 +9,8 @@ import {
   Validators,
 } from '@angular/forms';
 
-import { UserRole } from '../../../../core/models/my-profile.model';
-import { RoleApi } from '../../../../core/services/api/my-profile.api';
+import { UserProfile } from '../../../../core/models/my-profile.model';
+import { MyProfileApi } from '../../../../core/services/api/my-profile.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
@@ -21,7 +21,11 @@ import { initial, fullName } from '../../../../core/utils/text';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { AccountActivityComponent } from '../account-activity/account-activity.component';
 import { AccountSecurityComponent } from '../account-security/account-security.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
+import { currentLanguage, switchLanguage } from '../../../../core/i18n/language';
+import { LanguageOption, UiTextService } from '../../../../core/i18n/ui-text.service';
 const PHONE = /^\+?[0-9 ()-]{6,20}$/;
 
 function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
@@ -36,7 +40,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
  */
 @Component({
   selector: 'app-my-profile',
-  imports: [
+  imports: [TxPipe, 
     ReactiveFormsModule,
     DatePipe,
     IconComponent,
@@ -47,13 +51,14 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyProfileComponent {
-  private readonly api = inject(RoleApi);
+  private readonly api = inject(MyProfileApi);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder);
+  private readonly texts = inject(UiTextService);
 
-  protected readonly role = signal<UserRole | null>(null);
+  protected readonly profile = signal<UserProfile | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
 
@@ -64,7 +69,10 @@ export class MyProfileComponent {
     paternalSurname: ['', [Validators.required, Validators.maxLength(80)]],
     maternalSurname: ['', [Validators.required, Validators.maxLength(80)]],
     phone: ['', Validators.pattern(PHONE)],
+    language: [currentLanguage()],
   });
+  /** Languages offered by the API. */
+  protected readonly languages = signal<LanguageOption[]>([]);
 
   protected readonly changing = signal(false);
   protected readonly passwordSent = signal(false);
@@ -83,24 +91,29 @@ export class MyProfileComponent {
   );
 
   protected readonly initial = computed(() => {
-    const p = this.role();
+    const p = this.profile();
     return p ? initial(fullName(p)) : '';
   });
 
   constructor() {
+    this.texts.languages().then(
+      (languages) => this.languages.set(languages),
+      () => this.languages.set([]),
+    );
     this.api.get().subscribe({
-      next: (role) => {
-        this.role.set(role);
+      next: (profile) => {
+        this.profile.set(profile);
         this.data.reset({
-          names: role.names,
-          paternalSurname: role.paternalSurname,
-          maternalSurname: role.maternalSurname,
-          phone: role.phone ?? '',
+          names: profile.names,
+          paternalSurname: profile.paternalSurname,
+          maternalSurname: profile.maternalSurname,
+          phone: profile.phone ?? '',
+          language: profile.language || currentLanguage(),
         });
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.loadError.set(errorMessage(error, 'No pudimos cargar tus datos.'));
+        this.loadError.set(errorMessage(error, tx('my-profile.weCouldNotLoadDetails')));
         this.loading.set(false);
       },
     });
@@ -112,27 +125,27 @@ export class MyProfileComponent {
     return fieldError(this.data.controls[field], this.sentData(), {
       required:
         field === 'names'
-          ? 'Escribe tus nombres.'
+          ? tx('common.enterFirstNames')
           : field === 'paternalSurname'
-            ? 'Escribe tu apellido paterno.'
-            : 'Escribe tu apellido materno.',
-      maxlength: 'Máximo 80 caracteres.',
-      pattern: 'Escribe solo números (puede empezar con +). Ejemplo: 987 654 321',
+            ? tx('my-profile.enterPaternalSurname')
+            : tx('my-profile.enterMaternalSurname'),
+      maxlength: tx('common.maximum80Characters'),
+      pattern: tx('my-profile.enterNumbersOnlyMayStart'),
     });
   }
 
   protected passwordError(field: 'currentPassword' | 'newPassword' | 'confirmation'): string | null {
     if (field === 'confirmation' && this.mismatch()) {
-      return 'Las contraseñas no coinciden.';
+      return tx('common.passwordsDoNotMatch');
     }
     return fieldError(this.password.controls[field], this.passwordSent(), {
       required:
         field === 'currentPassword'
-          ? 'Escribe tu contraseña actual.'
+          ? tx('my-profile.enterCurrentPassword')
           : field === 'newPassword'
-            ? 'Escribe la contraseña nueva.'
-            : 'Vuelve a escribir la contraseña nueva.',
-      rules: 'La contraseña aún no cumple las reglas.',
+            ? tx('common.enterNewPassword')
+            : tx('my-profile.enterNewPasswordAgain'),
+      rules: tx('common.passwordDoesNotMeetRules'),
     });
   }
 
@@ -150,11 +163,11 @@ export class MyProfileComponent {
     if (this.data.invalid || this.saving()) {
       return;
     }
-    const { names, paternalSurname, maternalSurname, phone } = this.data.getRawValue();
+    const { names, paternalSurname, maternalSurname, phone, language } = this.data.getRawValue();
     const confirmed = await this.confirm.ask({
-      title: '¿Guardar tus datos?',
-      message: 'Se actualizarán tu nombre y tu teléfono.',
-      accept: 'Sí, guardar',
+      title: tx('my-profile.saveDetails'),
+      message: tx('my-profile.namePhoneWillUpdated'),
+      accept: tx('common.yesSave'),
     });
     if (!confirmed) {
       return;
@@ -166,18 +179,21 @@ export class MyProfileComponent {
         paternalSurname: paternalSurname.trim(),
         maternalSurname: maternalSurname.trim(),
         phone: nullOText(phone),
+        language,
       })
       .subscribe({
-        next: (role) => {
-          this.role.set(role);
+        next: (profile) => {
+          this.profile.set(profile);
           this.auth.updateUser({
-            names: role.names,
-            paternalSurname: role.paternalSurname,
-            maternalSurname: role.maternalSurname,
+            names: profile.names,
+            paternalSurname: profile.paternalSurname,
+            maternalSurname: profile.maternalSurname,
           });
           this.data.markAsPristine();
           this.saving.set(false);
-          this.toast.show('Guardamos tus datos.', 'ok');
+          // A new language reloads the page so every text changes.
+          switchLanguage(profile.language);
+          this.toast.show(tx('my-profile.weSavedDetails'), 'ok');
         },
         error: (error: unknown) => {
           this.saving.set(false);
@@ -195,9 +211,9 @@ export class MyProfileComponent {
     }
     const { currentPassword, newPassword } = this.password.getRawValue();
     const confirmed = await this.confirm.ask({
-      title: '¿Cambiar tu contraseña?',
-      message: 'Se cerrará tu sesión en los demás equipos.',
-      accept: 'Sí, cambiar',
+      title: tx('my-profile.changePassword'),
+      message: tx('my-profile.willSignedOutOtherDevices'),
+      accept: tx('my-profile.yesChange'),
     });
     if (!confirmed) {
       return;
@@ -210,7 +226,7 @@ export class MyProfileComponent {
         this.password.reset();
         this.auth.hidePasswordReminder();
         this.toast.show(
-          'Cambiaste tu contraseña. Cerramos tu sesión en los demás equipos.',
+          tx('my-profile.changedPasswordWeSignedOut'),
           'ok',
         );
       },

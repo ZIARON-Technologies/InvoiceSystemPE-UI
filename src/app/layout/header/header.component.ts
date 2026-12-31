@@ -18,6 +18,8 @@ import { ThemeMode, ThemeService } from '../../core/services/ui/theme.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { IconName } from '../../shared/components/icon/icons';
 
+import { TxPipe } from '../../core/i18n/tx.pipe';
+import { tx } from '../../core/i18n/tx';
 type Dropdown = 'tema' | 'user';
 
 /**
@@ -27,7 +29,7 @@ type Dropdown = 'tema' | 'user';
  */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, IconComponent],
+  imports: [TxPipe, RouterLink, IconComponent],
   templateUrl: './header.component.html',
   host: {
     class: 'app-header',
@@ -54,9 +56,9 @@ export class HeaderComponent {
   protected readonly completeScreen = signal(false);
 
   protected readonly modes: { value: ThemeMode; text: string; icon: IconName }[] = [
-    { value: 'light', text: 'Claro', icon: 'sun' },
-    { value: 'dark', text: 'Oscuro', icon: 'moon' },
-    { value: 'auto', text: 'Automático (sistema)', icon: 'monitor' },
+    { value: 'light', text: tx('layout.light'), icon: 'sun' },
+    { value: 'dark', text: tx('layout.dark'), icon: 'moon' },
+    { value: 'auto', text: tx('layout.automaticSystem'), icon: 'monitor' },
   ];
 
   protected toggle(which: Dropdown, event: MouseEvent): void {

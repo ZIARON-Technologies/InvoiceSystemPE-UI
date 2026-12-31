@@ -11,11 +11,13 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Catálogo reutilizable de productos y servicios de la empresa activa. */
 @Component({
   selector: 'app-products',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './products.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -73,7 +75,7 @@ export class ProductsComponent {
           this.products.set(p.items);
           this.error.set(null);
         },
-        error: (e) => this.error.set(errorMessage(e, 'No pudimos cargar los productos.')),
+        error: (e) => this.error.set(errorMessage(e, tx('catalogs.weCouldNotLoadProducts'))),
       });
   }
   protected filter(event: Event): void {
@@ -114,9 +116,9 @@ export class ProductsComponent {
     const current = this.editing();
     if (
       !(await this.confirm.ask({
-        title: current ? '¿Guardar los cambios del producto?' : '¿Registrar el producto?',
-        message: `Se guardará ${data.description}.`,
-        accept: current ? 'Sí, guardar' : 'Sí, registrar',
+        title: current ? tx('catalogs.saveProductChanges') : tx('catalogs.registerProduct2'),
+        message: tx('catalogs.willSaved', { description: data.description }),
+        accept: current ? tx('common.yesSave') : tx('common.yesRegister'),
       }))
     )
       return;
@@ -125,7 +127,7 @@ export class ProductsComponent {
       next: () => {
         this.saving.set(false);
         this.isOpen.set(false);
-        this.toast.show('Producto guardado.', 'ok');
+        this.toast.show(tx('catalogs.productSaved'), 'ok');
         this.reload();
       },
       error: (e) => {
@@ -138,17 +140,17 @@ export class ProductsComponent {
     const active = !product.active;
     if (
       !(await this.confirm.ask({
-        title: active ? '¿Activar el producto?' : '¿Desactivar el producto?',
+        title: active ? tx('catalogs.activateProduct') : tx('catalogs.deactivateProduct'),
         message: active
-          ? `El producto ${product.description} volverá a aparecer al emitir.`
-          : `El producto ${product.description} dejará de aparecer al emitir.`,
-        accept: active ? 'Sí, activar' : 'Sí, desactivar',
+          ? tx('catalogs.productWillAppearAgainWhen', { description: product.description })
+          : tx('catalogs.productWillNoLongerAppear', { description: product.description }),
+        accept: active ? tx('common.yesActivate') : tx('common.yesDeactivate'),
       }))
     )
       return;
     this.api.changeStatus(product.publicId, active).subscribe({
       next: () => {
-        this.toast.show('Estado del producto actualizado.', 'ok');
+        this.toast.show(tx('catalogs.productStatusUpdated'), 'ok');
         this.reload();
       },
       error: (e) => this.toast.show(errorMessage(e), 'err'),

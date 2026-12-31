@@ -4,6 +4,8 @@ const base = environment.apiUrl;
 
 /** Rutas de la API. Todas cuelgan de `environment.apiUrl`. */
 export const API = {
+  texts: `${base}texts`,
+  languages: `${base}languages`,
   auth: {
     record: `${base}auth/sign-up`,
     signIn: `${base}auth/sign-in`,
@@ -23,8 +25,8 @@ export const API = {
     confirmCodeEmail: `${base}auth/confirm-email/code`,
     phoneSecondFactor: `${base}auth/second-factor/phone`,
   },
-  role: `${base}my-profile`,
-  securityRole: {
+  myProfile: `${base}my-profile`,
+  myProfileSecurity: {
     status: `${base}my-profile/security`,
     startMfa: `${base}my-profile/security/mfa/start`,
     confirmMfa: `${base}my-profile/security/mfa/confirm`,

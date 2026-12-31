@@ -12,7 +12,7 @@
 
   @if (c.state?.modifiedDocument; as modified) {
     <div class="text-[0.88rem]">
-      <span class="text-dim">Modifica:</span>
+      <span class="text-dim">{{ 'sales.modifies' | tx }}</span>
       <span class="font-mono font-medium">{{ modified }}</span>
     </div>
   }
@@ -21,23 +21,21 @@
   @if (c.status === 'Voided') {
     <div class="ui-alert is-err" role="status">
       <app-icon name="ban" [size]="18" />
-      <div>SUNAT aceptó la anulación: este comprobante ya no tiene validez.</div>
+      <div>{{ 'sales.sunatAcceptedVoidingDocumentNo' | tx }}</div>
     </div>
   } @else if (c.state?.voiding === 'InProcess') {
     <div class="ui-alert is-info" role="status">
       <app-icon name="loader-circle" [size]="18" />
       <div>
-        <strong>Anulación en proceso</strong> ({{ c.state?.voidingBatch }}). SUNAT la está
-        procesando; el estado cambiará solo en unos minutos. Puedes seguirla en
-        <a class="ui-link" routerLink="/sales/summaries">Resúmenes y bajas</a>.
+        <strong>{{ 'common.voidingProgress' | tx }}</strong> {{ 'sales.sunatProcessingStatusWillChange' | tx: { voidingBatch: (c.state?.voidingBatch) } }}
+        <a class="ui-link" routerLink="/sales/summaries">{{ 'common.summariesVoidings' | tx }}</a>.
       </div>
     </div>
   } @else if (c.state?.voiding === 'Rejected') {
     <div class="ui-alert is-err" role="status">
       <app-icon name="circle-alert" [size]="18" />
       <div>
-        <strong>SUNAT rechazó la anulación</strong> ({{ c.state?.voidingBatch }}).
-        {{ c.state?.voidingMessage }} Puedes volver a solicitarla.
+        <strong>{{ 'sales.sunatRejectedVoiding' | tx }}</strong> {{ 'sales.canRequestAgain' | tx: { voidingBatch: (c.state?.voidingBatch), voidingMessage: (c.state?.voidingMessage) } }}
       </div>
     </div>
   }
@@ -46,12 +44,12 @@
       <div class="flex flex-wrap gap-1.5">
         @if (s.creditNotes > 0) {
           <span class="ui-status is-warn">{{
-            s.creditNotes === 1 ? 'Con nota de crédito' : s.creditNotes + ' notas de crédito'
+            s.creditNotes === 1 ? ('common.creditNote' | tx) : s.creditNotes + ('sales.creditNotes2' | tx)
           }}</span>
         }
         @if (s.debitNotes > 0) {
           <span class="ui-status is-warn">{{
-            s.debitNotes === 1 ? 'Con nota de débito' : s.debitNotes + ' notas de débito'
+            s.debitNotes === 1 ? ('common.debitNote' | tx) : s.debitNotes + ('sales.debitNotes2' | tx)
           }}</span>
         }
       </div>
@@ -66,7 +64,7 @@
         <div>{{ c.sunatMessage }}</div>
         @if (c.nextAttemptAt && c.status === 'SubmissionError') {
           <div class="mt-1 text-xs">
-            Próximo intento automático: {{ c.nextAttemptAt | date: 'HH:mm' }}.
+            {{ 'sales.nextAutomaticAttempt' | tx: { nextAttemptAt: (c.nextAttemptAt | date: 'HH:mm') } }}
           </div>
         }
         @if (c.sunatObservations.length > 0) {
@@ -84,11 +82,11 @@
 
   <!-- Cliente -->
   <div class="text-[0.88rem]">
-    <div class="text-xs text-dim">Cliente</div>
+    <div class="text-xs text-dim">{{ 'common.customer' | tx }}</div>
     <div class="font-medium">{{ c.customerName }}</div>
     @if (c.customerDocumentType !== '0') {
       <div class="text-xs text-dim">
-        {{ shortType[c.customerDocumentType] ?? 'Doc.' }}
+        {{ shortType[c.customerDocumentType] ?? ('sales.doc' | tx) }}
         <span class="font-mono">{{ c.customerDocumentNumber }}</span>
       </div>
     }
@@ -97,15 +95,14 @@
   <!-- Forma de pago: al crédito se listan las cuotas -->
   @if (c.paymentTerms === 'Credit') {
     <div class="text-[0.88rem]">
-      <div class="text-xs text-dim">Forma de pago</div>
+      <div class="text-xs text-dim">{{ 'common.paymentTerms' | tx }}</div>
       <div class="font-medium">
-        Crédito · {{ c.installments.length }} {{ c.installments.length === 1 ? 'installment' : 'installments' }}
+        {{ 'sales.credit3' | tx: { installments: (c.installments.length), installments2: (c.installments.length === 1 ? 'installment' : 'installments') } }}
       </div>
       <ul class="m-0 mt-1 list-none p-0 text-[0.82rem] text-muted">
         @for (q of c.installments; track q.number) {
           <li>
-            Cuota {{ q.number }}: {{ q.amount | currency: 'PEN' : symbol() }} · vence el
-            {{ q.dueDate | date: 'dd/MM/yyyy' }}
+            {{ 'sales.installmentDue' | tx: { number: (q.number), amount: (q.amount | currency: 'PEN' : symbol()), dueDate: (q.dueDate | date: 'dd/MM/yyyy') } }}
           </li>
         }
       </ul>
@@ -117,10 +114,10 @@
     <table class="ui-table">
       <thead>
         <tr>
-          <th>Descripción</th>
-          <th class="text-right">Cant.</th>
-          <th class="text-right max-sm:hidden">P. unit.</th>
-          <th class="text-right">Total</th>
+          <th>{{ 'common.description' | tx }}</th>
+          <th class="text-right">{{ 'sales.qty' | tx }}</th>
+          <th class="text-right max-sm:hidden">{{ 'sales.unitPrice' | tx }}</th>
+          <th class="text-right">{{ 'common.total' | tx }}</th>
         </tr>
       </thead>
       <tbody>
@@ -140,7 +137,7 @@
               {{ i.total | number: '1.2-2' }}
               @if (i.discountWithIgv) {
                 <span class="block text-xs font-normal text-dim"
-                  >Desc. −{{ i.discountWithIgv | number: '1.2-2' }}</span
+                  >{{ 'sales.disc2' | tx: { discountWithIgv: (i.discountWithIgv | number: '1.2-2') } }}</span
                 >
               }
             </td>
@@ -153,39 +150,39 @@
   <!-- Totales -->
   <dl class="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[0.88rem]">
     @if (c.taxableTotal > 0) {
-      <dt class="text-dim">Op. gravadas</dt>
+      <dt class="text-dim">{{ 'sales.taxedOp' | tx }}</dt>
       <dd class="text-right">{{ c.taxableTotal | currency: c.currency : symbol() }}</dd>
     }
     @if (c.exemptTotal > 0) {
-      <dt class="text-dim">Op. exoneradas</dt>
+      <dt class="text-dim">{{ 'sales.exemptOp' | tx }}</dt>
       <dd class="text-right">{{ c.exemptTotal | currency: c.currency : symbol() }}</dd>
     }
     @if (c.nontaxableTotal > 0) {
-      <dt class="text-dim">Op. inafectas</dt>
+      <dt class="text-dim">{{ 'sales.nonSubjectOp' | tx }}</dt>
       <dd class="text-right">{{ c.nontaxableTotal | currency: c.currency : symbol() }}</dd>
     }
     @if (c.exportTotal) {
-      <dt class="text-dim">Exportación</dt>
+      <dt class="text-dim">{{ 'sales.export' | tx }}</dt>
       <dd class="text-right">{{ c.exportTotal | currency: c.currency : symbol() }}</dd>
     }
     <dt class="text-dim">IGV ({{ c.igvPercentage | number: '1.0-2' }}%)</dt>
     <dd class="text-right">{{ c.totalIgv | currency: c.currency : symbol() }}</dd>
     @if (c.prepaymentsTotal) {
-      <dt class="text-dim">Precio de venta</dt>
+      <dt class="text-dim">{{ 'sales.salePrice' | tx }}</dt>
       <dd class="text-right">{{ c.salePriceTotal | currency: c.currency : symbol() }}</dd>
-      <dt class="text-dim">Anticipos</dt>
+      <dt class="text-dim">{{ 'sales.prepayments' | tx }}</dt>
       <dd class="text-right">−{{ c.prepaymentsTotal | currency: c.currency : symbol() }}</dd>
     }
-    <dt class="font-semibold">Total</dt>
+    <dt class="font-semibold">{{ 'common.total' | tx }}</dt>
     <dd class="text-right text-base font-semibold">
       {{ c.total | currency: c.currency : symbol() }}
     </dd>
     @if (c.paymentTerms === 'Credit' && c.pendingNet && c.pendingNet < c.total) {
-      <dt class="text-dim">Neto pendiente</dt>
+      <dt class="text-dim">{{ 'sales.netPending' | tx }}</dt>
       <dd class="text-right">{{ c.pendingNet | currency: c.currency : symbol() }}</dd>
     }
   </dl>
-  <p class="m-0 text-right text-xs text-dim">Son: {{ c.amountInWords }}</p>
+  <p class="m-0 text-right text-xs text-dim">{{ 'sales.amount2' | tx: { amountInWords: (c.amountInWords) } }}</p>
 
   <!-- Operaciones de la factura: anticipo, exportación, detracción, percepción y retención -->
   @if (operations().length > 0) {
@@ -200,7 +197,7 @@
 
   @if (c.hash) {
     <p class="m-0 text-xs break-all text-dim">
-      Código hash: <span class="font-mono">{{ c.hash }}</span>
+      {{ 'sales.hashCode' | tx }} <span class="font-mono">{{ c.hash }}</span>
     </p>
   }
 
@@ -215,15 +212,14 @@
       @if (partialBalance(); as balance) {
         <li class="flex items-start gap-1.5">
           <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
-            >Saldo para notas de crédito: {{ balance | currency: c.currency : symbol() }}</span
+            >{{ 'sales.balanceCreditNotes' | tx: { balance: (balance | currency: c.currency : symbol()) } }}</span
           >
         </li>
       }
       @if (voidingDeadline(); as deadline) {
         <li class="flex items-start gap-1.5">
           <app-icon name="info" [size]="15" class="mt-0.5 shrink-0" /><span
-            >Puedes darlo de baja hasta el {{ deadline }}; después, se anula con una nota de
-            crédito.</span
+            >{{ 'sales.canVoidUntilAfterCancelled' | tx: { deadline: (deadline) } }}</span
           >
         </li>
       }
@@ -244,12 +240,12 @@
           [size]="16"
           [class.ui-spin]="resending()"
         />
-        {{ resending() ? 'Enviando a SUNAT…' : 'Reenviar a SUNAT' }}
+        {{ resending() ? ('sales.sendingSunat' | tx) : ('sales.resendSunat' | tx) }}
       </button>
     }
     @if (canVoid()) {
       <button type="button" class="ui-btn ui-btn-danger max-sm:w-full" (click)="openVoiding()">
-        <app-icon name="ban" [size]="16" />Solicitar anulación
+        <app-icon name="ban" [size]="16" />{{ 'sales.requestVoiding' | tx }}
       </button>
     }
     @if (canIssueCreditNote()) {
@@ -257,7 +253,7 @@
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/sales/issue"
         [queryParams]="{ source: c.publicId, type: '07' }"
-        ><app-icon name="file-minus-2" [size]="16" />Nota de crédito</a
+        ><app-icon name="file-minus-2" [size]="16" />{{ 'sales.creditNote' | tx }}</a
       >
     }
     @if (canIssueDebitNote()) {
@@ -265,12 +261,12 @@
         class="ui-btn ui-btn-ghost max-sm:flex-1"
         routerLink="/sales/issue"
         [queryParams]="{ source: c.publicId, type: '08' }"
-        ><app-icon name="file-plus-2" [size]="16" />Nota de débito</a
+        ><app-icon name="file-plus-2" [size]="16" />{{ 'sales.debitNote' | tx }}</a
       >
     }
     @if (canSendEmail()) {
       <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="openEmail()">
-        <app-icon name="mail" [size]="16" />Enviar por correo
+        <app-icon name="mail" [size]="16" />{{ 'sales.sendEmail' | tx }}
       </button>
     }
     @if (c.status === 'Accepted' || c.status === 'AcceptedWithObservations') {
@@ -285,7 +281,7 @@
           [size]="16"
           [class.ui-spin]="creatingLink()"
         />
-        {{ creatingLink() ? 'Creando enlace…' : 'Compartir' }}
+        {{ creatingLink() ? ('sales.creatingLink' | tx) : ('sales.share' | tx) }}
       </button>
     }
     @if (c.hasXml) {
@@ -295,7 +291,7 @@
     }
     @if (c.hasCdr) {
       <button type="button" class="ui-btn ui-btn-ghost max-sm:flex-1" (click)="download('cdr')">
-        <app-icon name="download" [size]="16" />Constancia SUNAT
+        <app-icon name="download" [size]="16" />{{ 'sales.sunatReceipt' | tx }}
       </button>
     }
     <button
@@ -312,16 +308,16 @@
       [disabled]="downloadingPdf()"
       (click)="downloadPdf('Ticket')"
     >
-      <app-icon name="download" [size]="16" />Ticket 80 mm
+      <app-icon name="download" [size]="16" />{{ 'sales.n80MmTicket' | tx }}
     </button>
   </div>
 </div>
 
-<app-modal [(isOpen)]="modalVoidOpen" title="Solicitar anulación" width="sm">
+<app-modal [(isOpen)]="modalVoidOpen" [title]="'sales.requestVoiding' | tx" width="sm">
   <p class="m-0 text-sm text-muted">
-    Indica el motivo que se enviará a SUNAT. Esta solicitud no se puede deshacer.
+    {{ 'sales.enterReasonWillSentSunat' | tx }}
   </p>
-  <label class="mt-4 block text-sm font-medium" for="voiding-reason">Motivo</label>
+  <label class="mt-4 block text-sm font-medium" for="voiding-reason">{{ 'common.reason' | tx }}</label>
   <textarea
     id="voiding-reason"
     class="ui-input mt-1 min-h-24 w-full"
@@ -332,7 +328,7 @@
   ></textarea>
   <div pie class="flex flex-wrap justify-end gap-2">
     <button type="button" class="ui-btn ui-btn-ghost" (click)="modalVoidOpen.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button
       type="button"
@@ -340,18 +336,17 @@
       [disabled]="voiding()"
       (click)="requestVoiding()"
     >
-      <app-icon name="ban" [size]="16" />{{ voiding() ? 'Solicitando…' : 'Solicitar anulación' }}
+      <app-icon name="ban" [size]="16" />{{ voiding() ? ('sales.requesting' | tx) : ('sales.requestVoiding' | tx) }}
     </button>
   </div>
 </app-modal>
 
-<app-modal [(isOpen)]="openLinkModal" title="Compartir comprobante" width="sm">
+<app-modal [(isOpen)]="openLinkModal" [title]="'extra.shareDocument' | tx" width="sm">
   @if (sharedLink(); as link) {
     <p class="m-0 text-sm text-muted">
-      Este enlace permite descargar el PDF hasta el
-      {{ link.expiresAt | date: 'dd/MM/yyyy HH:mm' }}. Puedes revocarlo cuando quieras.
+      {{ 'sales.linkAllowsDownloadingPdfUntil' | tx: { expiresAt: (link.expiresAt | date: 'dd/MM/yyyy HH:mm') } }}
     </p>
-    <label class="ui-label mt-4" for="shared-link">Enlace temporal</label>
+    <label class="ui-label mt-4" for="shared-link">{{ 'sales.temporaryLink' | tx }}</label>
     <input
       id="shared-link"
       class="ui-input mt-1 w-full font-mono text-xs"
@@ -361,10 +356,10 @@
   }
   <div pie class="flex flex-wrap justify-end gap-2">
     <button type="button" class="ui-btn ui-btn-danger" (click)="revokeLink()">
-      <app-icon name="ban" [size]="16" />Revocar
+      <app-icon name="ban" [size]="16" />{{ 'common.revoke' | tx }}
     </button>
     <button type="button" class="ui-btn ui-btn-ghost" (click)="copyLink()">
-      <app-icon name="copy" [size]="16" />Copiar
+      <app-icon name="copy" [size]="16" />{{ 'common.copy' | tx }}
     </button>
     @if (sharedLink(); as link) {
       <a class="ui-btn ui-btn-primary" [href]="link.urlWhatsApp" target="_blank" rel="noopener"
@@ -374,7 +369,7 @@
   </div>
 </app-modal>
 
-<app-modal [(isOpen)]="openEmailModal" title="Enviar por correo" width="sm">
+<app-modal [(isOpen)]="openEmailModal" [title]="'sales.sendEmail' | tx" width="sm">
   <form
     id="form-document-email"
     class="flex flex-col gap-3"
@@ -382,11 +377,10 @@
     (submit)="sendEmail($event)"
   >
     <p class="m-0 text-sm text-muted">
-      Tu cliente recibirá {{ typeName().toLowerCase() }} {{ document().seriesNumber }} con el
-      PDF y el XML.
+      {{ 'sales.customerWillReceivePdfXml' | tx: { typeName: (typeName().toLowerCase()), seriesNumber: (document().seriesNumber) } }}
     </p>
     <div class="ui-field">
-      <label class="ui-label" for="destination-email">Correo del cliente</label>
+      <label class="ui-label" for="destination-email">{{ 'sales.customerEmail' | tx }}</label>
       <input
         id="destination-email"
         type="email"
@@ -403,14 +397,14 @@
         <p class="ui-field-error">{{ e }}</p>
       } @else {
         <p class="ui-field-help">
-          Si lo dejas vacío, lo enviamos al correo registrado del cliente.
+          {{ 'sales.ifLeaveEmptyWeSend' | tx }}
         </p>
       }
     </div>
   </form>
   <div pie class="flex flex-wrap justify-end gap-2">
     <button type="button" class="ui-btn ui-btn-ghost" (click)="openEmailModal.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button
       type="submit"
@@ -422,7 +416,7 @@
         [name]="emailSending() ? 'loader-circle' : 'send'"
         [size]="16"
         [class.ui-spin]="emailSending()"
-      />Enviar
+      />{{ 'sales.send' | tx }}
     </button>
   </div>
 </app-modal>

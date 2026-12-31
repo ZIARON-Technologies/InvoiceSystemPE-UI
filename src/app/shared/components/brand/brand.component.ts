@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { APP_BAJADA } from '../../../core/config/app.constants';
 import { IconComponent } from '../icon/icon.component';
-
+
+import { tx } from '../../../core/i18n/tx';
 /**
  * Marca del producto: recuadro con icono + "InvoiceSystem" + "Facturación electrónica".
  * Solo tipografía (Space Grotesk y JetBrains Mono); no lleva el logo de ZIARON.
@@ -27,5 +27,5 @@ import { IconComponent } from '../icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandComponent {
-  protected readonly bajada = APP_BAJADA;
+  protected readonly bajada = tx('common.electronicInvoicing');
 }

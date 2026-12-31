@@ -10,6 +10,8 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { languageInterceptor } from './core/i18n/language.interceptor';
+import { UiTextService } from './core/i18n/ui-text.service';
 import { apiResponseInterceptor } from './core/interceptors/api-response.interceptor';
 import { AuthService } from './core/services/auth/auth.service';
 import { GlobalErrorHandler } from './core/services/ui/error-report.service';
@@ -25,8 +27,10 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, apiResponseInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([languageInterceptor, authInterceptor, apiResponseInterceptor])),
     // Antes de mostrar nada: recuperar la sesión con la cookie, si la hay (evita ver el login un instante).
+    // Interface texts of the current language, before anything is shown.
+    provideAppInitializer(() => inject(UiTextService).load()),
     provideAppInitializer(() => inject(AuthService).restore()),
   ],
 };

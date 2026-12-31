@@ -16,15 +16,17 @@ import { saveFile } from '../../../../core/utils/files';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Texto claro de cada estado de intento. */
 const STATUSES: Record<PaymentAttemptStatus, string> = {
   Preparing: 'Preparing',
-  Prepared: 'Esperando pago',
-  UnknownResult: 'Resultado desconocido',
-  Reserved: 'Renovación reservada',
-  ClosedWithoutPayment: 'Cerrado sin pago',
-  RequiresAuthentication: 'Requiere 3DS',
+  get Prepared() { return tx('platform.waitingPayment'); },
+  get UnknownResult() { return tx('platform.unknownResult'); },
+  get Reserved() { return tx('platform.renewalReserved'); },
+  get ClosedWithoutPayment() { return tx('platform.closedWithoutPayment'); },
+  get RequiresAuthentication() { return tx('platform.requires3ds'); },
 };
 
 /**
@@ -34,7 +36,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
  */
 @Component({
   selector: 'app-platform-payments',
-  imports: [DatePipe, DecimalPipe, FormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, FormsModule, IconComponent, ModalComponent],
   template: `
     <div class="flex flex-col gap-4">
       <section class="ui-card" aria-labelledby="attempts-title">
@@ -42,15 +44,14 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           <span class="ui-kpi-icon"><app-icon name="clock-3" [size]="17" /></span>
           <div class="min-w-0 flex-1">
             <h2 class="ui-card-title" id="attempts-title">
-              Intentos de pago sin período aplicado
+              {{ 'platform.paymentAttemptsWithoutAppliedPeriod' | tx }}
             </h2>
             <div class="ui-card-subtitle">
-              Un resultado desconocido no se reintenta: se concilia con la referencia del proveedor
-              o se cierra.
+              {{ 'platform.unknownResultNotRetriedReconciled' | tx }}
             </div>
           </div>
           <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="loadAttempts()">
-            <app-icon name="rotate-ccw" [size]="15" />Actualizar
+            <app-icon name="rotate-ccw" [size]="15" />{{ 'common.refresh' | tx }}
           </button>
         </div>
         @if (attemptsError(); as e) {
@@ -58,17 +59,17 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
             <div class="ui-alert is-err" role="alert">{{ e }}</div>
           </div>
         } @else if (attempts().length === 0) {
-          <div class="ui-empty">No hay intentos pendientes.</div>
+          <div class="ui-empty">{{ 'platform.thereAreNoPendingAttempts' | tx }}</div>
         } @else {
           <div class="ui-table-wrap">
             <table class="ui-table">
               <thead>
                 <tr>
-                  <th>Cuenta</th>
-                  <th>Medio</th>
-                  <th>Estado</th>
-                  <th class="is-num">Importe</th>
-                  <th>Vence</th>
+                  <th>{{ 'platform.account' | tx }}</th>
+                  <th>{{ 'platform.method' | tx }}</th>
+                  <th>{{ 'common.status' | tx }}</th>
+                  <th class="is-num">{{ 'common.amount' | tx }}</th>
+                  <th>{{ 'common.expires' | tx }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -86,14 +87,14 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
                         type="button"
                         (click)="open(i, 'reconcile')"
                       >
-                        Conciliar
+                        {{ 'platform.reconcile' | tx }}
                       </button>
                       <button
                         class="ui-btn ui-btn-ghost ui-btn-sm"
                         type="button"
                         (click)="open(i, 'close')"
                       >
-                        Cerrar sin cobro
+                        {{ 'platform.closeWithoutCharge' | tx }}
                       </button>
                     </td>
                   </tr>
@@ -109,14 +110,14 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           <span class="ui-kpi-icon"><app-icon name="banknote" [size]="17" /></span>
           <div class="min-w-0 flex-1">
             <h2 class="ui-card-title" id="vouchers-title">
-              Constancias de transferencia por revisar
+              {{ 'platform.transferVouchersReview' | tx }}
             </h2>
             <div class="ui-card-subtitle">
-              Aprueba solo después de verificar la operación en el banco.
+              {{ 'platform.approveOnlyAfterVerifyingTransaction' | tx }}
             </div>
           </div>
           <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="loadVouchers()">
-            <app-icon name="rotate-ccw" [size]="15" />Actualizar
+            <app-icon name="rotate-ccw" [size]="15" />{{ 'common.refresh' | tx }}
           </button>
         </div>
         @if (errorVouchers(); as e) {
@@ -124,17 +125,17 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
             <div class="ui-alert is-err" role="alert">{{ e }}</div>
           </div>
         } @else if (vouchers().length === 0) {
-          <div class="ui-empty">No hay constancias pendientes.</div>
+          <div class="ui-empty">{{ 'platform.thereAreNoPendingVouchers' | tx }}</div>
         } @else {
           <div class="ui-table-wrap">
             <table class="ui-table">
               <thead>
                 <tr>
-                  <th>Cuenta</th>
-                  <th>Plan</th>
-                  <th class="is-num">Importe</th>
-                  <th>Destino</th>
-                  <th>Recibido</th>
+                  <th>{{ 'platform.account' | tx }}</th>
+                  <th>{{ 'common.plan' | tx }}</th>
+                  <th class="is-num">{{ 'common.amount' | tx }}</th>
+                  <th>{{ 'platform.destination' | tx }}</th>
+                  <th>{{ 'platform.received' | tx }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -152,14 +153,14 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
                         type="button"
                         (click)="download(v)"
                       >
-                        <app-icon name="download" [size]="15" />Constancia
+                        <app-icon name="download" [size]="15" />{{ 'platform.voucher' | tx }}
                       </button>
                       <button
                         class="ui-btn ui-btn-ghost ui-btn-sm"
                         type="button"
                         (click)="openVoucher(v)"
                       >
-                        Resolver
+                        {{ 'platform.resolve' | tx }}
                       </button>
                     </td>
                   </tr>
@@ -176,10 +177,9 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
             ><app-icon name="shield-alert" [size]="17"
           /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="incidents-title">Devoluciones y disputas</h2>
+            <h2 class="ui-card-title" id="incidents-title">{{ 'platform.refundsDisputes' | tx }}</h2>
             <div class="ui-card-subtitle">
-              El período afectado queda bloqueado. Registrar la revisión no lo desbloquea ni
-              devuelve dinero.
+              {{ 'platform.affectedPeriodStaysBlockedRecording' | tx }}
             </div>
           </div>
         </div>
@@ -188,16 +188,16 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
             <div class="ui-alert is-err" role="alert">{{ e }}</div>
           </div>
         } @else if (incidents().length === 0) {
-          <div class="ui-empty">No hay incidencias pendientes.</div>
+          <div class="ui-empty">{{ 'platform.thereAreNoPendingIssues' | tx }}</div>
         } @else {
           <div class="ui-table-wrap">
             <table class="ui-table">
               <thead>
                 <tr>
-                  <th>Cuenta</th>
-                  <th class="is-num">Importe</th>
-                  <th>Incidencia</th>
-                  <th>Pagado</th>
+                  <th>{{ 'platform.account' | tx }}</th>
+                  <th class="is-num">{{ 'common.amount' | tx }}</th>
+                  <th>{{ 'platform.issue' | tx }}</th>
+                  <th>{{ 'platform.paid' | tx }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -214,7 +214,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
                         type="button"
                         (click)="openIncident(i)"
                       >
-                        Registrar revisión
+                        {{ 'platform.recordReview' | tx }}
                       </button>
                     </td>
                   </tr>
@@ -228,30 +228,30 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       <section class="ui-card" aria-labelledby="resolved-title">
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="history" [size]="17" /></span>
-          <h2 class="ui-card-title min-w-0 flex-1" id="resolved-title">Constancias resueltas</h2>
+          <h2 class="ui-card-title min-w-0 flex-1" id="resolved-title">{{ 'platform.resolvedVouchers' | tx }}</h2>
           <select
             class="ui-select w-auto"
-            aria-label="Filtrar constancias resueltas"
+            [attr.aria-label]="'platform.filterResolvedVouchers' | tx"
             (change)="filterResolved($event)"
           >
-            <option value="">Todas</option>
-            <option value="true">Aprobadas</option>
-            <option value="false">Rechazadas</option>
+            <option value="">{{ 'platform.all' | tx }}</option>
+            <option value="true">{{ 'platform.approved2' | tx }}</option>
+            <option value="false">{{ 'common.rejected' | tx }}</option>
           </select>
         </div>
         @if (resolvedItems().length === 0) {
-          <div class="ui-empty">Sin constancias resueltas.</div>
+          <div class="ui-empty">{{ 'platform.noResolvedVouchers' | tx }}</div>
         } @else {
           <div class="ui-table-wrap">
             <table class="ui-table">
               <thead>
                 <tr>
-                  <th>Cuenta</th>
-                  <th>Plan</th>
-                  <th class="is-num">Importe</th>
-                  <th>Resultado</th>
-                  <th>Resuelto</th>
-                  <th>Motivo</th>
+                  <th>{{ 'platform.account' | tx }}</th>
+                  <th>{{ 'common.plan' | tx }}</th>
+                  <th class="is-num">{{ 'common.amount' | tx }}</th>
+                  <th>{{ 'common.result' | tx }}</th>
+                  <th>{{ 'platform.resolved' | tx }}</th>
+                  <th>{{ 'common.reason' | tx }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -265,7 +265,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
                         class="ui-status"
                         [class.is-ok]="v.approved"
                         [class.is-err]="!v.approved"
-                        >{{ v.approved ? 'Aprobada' : 'Rejected' }}</span
+                        >{{ v.approved ? ('platform.approved' | tx) : 'Rejected' }}</span
                       >
                     </td>
                     <td>{{ v.resolvedAt ? (v.resolvedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
@@ -281,11 +281,11 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
 
     <app-modal
       [(isOpen)]="incidentModal"
-      title="Registrar la revisión"
-      subtitle="Queda en la auditoría. El bloqueo del período se mantiene hasta definir la política de reembolsos."
+      [title]="'extra.recordReview' | tx"
+      [subtitle]="'extra.staysAuditPeriodBlockRemains' | tx"
     >
       <div class="ui-field">
-        <label class="ui-label" for="incident-reason">Qué revisaste y qué se hará</label>
+        <label class="ui-label" for="incident-reason">{{ 'platform.whatCheckedWhatWillDone' | tx }}</label>
         <textarea
           id="incident-reason"
           class="ui-input min-h-20"
@@ -298,7 +298,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       }
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="incidentModal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -306,24 +306,24 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           [disabled]="busy() || !reason.trim()"
           (click)="confirmIncident()"
         >
-          Continuar
+          {{ 'common.continue' | tx }}
         </button>
       </ng-container>
     </app-modal>
 
     <app-modal
       [(isOpen)]="attemptModal"
-      [title]="action() === 'close' ? 'Cerrar el intento sin cobro' : 'Conciliar el pago'"
+      [title]="action() === 'close' ? ('platform.closeAttemptWithoutCharge' | tx) : ('platform.reconcilePayment' | tx)"
       [subtitle]="
         action() === 'close'
-          ? 'Solo si comprobaste en el proveedor que no hubo cobro. Un cobro tardío quedará en revisión.'
-          : 'Usa la referencia del proveedor; el sistema la consulta antes de registrar el pago.'
+          ? ('platform.onlyIfCheckedProviderThere' | tx)
+          : ('extra.useProviderReferenceSystemChecks' | tx)
       "
     >
       <div class="flex flex-col gap-3">
         @if (action() === 'reconcile') {
           <div class="ui-field">
-            <label class="ui-label" for="reconcile-reference">Referencia del proveedor</label>
+            <label class="ui-label" for="reconcile-reference">{{ 'platform.providerReference' | tx }}</label>
             <input
               id="reconcile-reference"
               class="ui-input"
@@ -334,7 +334,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           </div>
         }
         <div class="ui-field">
-          <label class="ui-label" for="attempt-reason">Motivo (qué revisaste)</label>
+          <label class="ui-label" for="attempt-reason">{{ 'platform.reasonWhatChecked' | tx }}</label>
           <textarea
             id="attempt-reason"
             class="ui-input min-h-20"
@@ -348,7 +348,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="attemptModal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -358,15 +358,15 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           "
           (click)="confirmAttempt()"
         >
-          Continuar
+          {{ 'common.continue' | tx }}
         </button>
       </ng-container>
     </app-modal>
 
     <app-modal
       [(isOpen)]="modalVoucher"
-      title="Resolver la constancia"
-      subtitle="Aprobar registra el pago y activa el plan; rechazar avisa al titular con el motivo."
+      [title]="'extra.resolveVoucher' | tx"
+      [subtitle]="'extra.approvingRecordsPaymentActivatesPlan' | tx"
     >
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap gap-4">
@@ -376,7 +376,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
               name="resolucion"
               [checked]="approve()"
               (change)="approve.set(true)"
-            />Aprobar</label
+            />{{ 'platform.approve' | tx }}</label
           >
           <label class="ui-check"
             ><input
@@ -384,16 +384,16 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
               name="resolucion"
               [checked]="!approve()"
               (change)="approve.set(false)"
-            />Rechazar</label
+            />{{ 'platform.reject' | tx }}</label
           >
         </div>
         @if (approve()) {
           <div class="ui-field">
-            <label class="ui-label" for="voucher-bank">Banco donde verificaste la operación</label>
+            <label class="ui-label" for="voucher-bank">{{ 'platform.bankWhereVerifiedTransaction' | tx }}</label>
             <input id="voucher-bank" class="ui-input" maxlength="100" [(ngModel)]="bank" />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="voucher-reference">Número de operación</label>
+            <label class="ui-label" for="voucher-reference">{{ 'platform.transactionNumber' | tx }}</label>
             <input
               id="voucher-reference"
               class="ui-input"
@@ -402,7 +402,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
             />
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="voucher-amount">Importe recibido (S/)</label>
+            <label class="ui-label" for="voucher-amount">{{ 'platform.amountReceivedS' | tx }}</label>
             <input
               id="voucher-amount"
               class="ui-input"
@@ -413,7 +413,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           </div>
         }
         <div class="ui-field">
-          <label class="ui-label" for="voucher-reason">Motivo o comentario</label>
+          <label class="ui-label" for="voucher-reason">{{ 'platform.reasonComment' | tx }}</label>
           <textarea
             id="voucher-reason"
             class="ui-input min-h-20"
@@ -427,7 +427,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="modalVoucher.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -439,7 +439,7 @@ const STATUSES: Record<PaymentAttemptStatus, string> = {
           "
           (click)="confirmVoucher()"
         >
-          Continuar
+          {{ 'common.continue' | tx }}
         </button>
       </ng-container>
     </app-modal>
@@ -489,7 +489,7 @@ export class PlatformPaymentsComponent {
     this.api.incidents().subscribe({
       next: (p) => this.incidents.set(p.items),
       error: (e) =>
-        this.incidentsError.set(errorMessage(e, 'No pudimos cargar las incidencias.')),
+        this.incidentsError.set(errorMessage(e, tx('platform.weCouldNotLoadIssues'))),
     });
   }
 
@@ -508,10 +508,10 @@ export class PlatformPaymentsComponent {
   protected incidentText(i: PlatformIncident): string {
     const parts: string[] = [];
     if (i.dispute) parts.push('Disputa');
-    if (i.reversion) parts.push('Reversión');
+    if (i.reversion) parts.push(tx('platform.reversal'));
     if (i.returnedCents > 0)
-      parts.push(`Devolución de ${(i.returnedCents / 100).toFixed(2)}`);
-    return parts.join(' · ') || 'Por revisar';
+      parts.push(tx('platform.refund', { toFixed: (i.returnedCents / 100).toFixed(2) }));
+    return parts.join(' · ') || tx('platform.review');
   }
 
   protected openIncident(i: PlatformIncident): void {
@@ -525,9 +525,9 @@ export class PlatformPaymentsComponent {
     const i = this.incident;
     if (!i) return;
     const ok = await this.confirm.ask({
-      title: '¿Registrar la revisión?',
-      message: `Se registrará tu revisión del pago de ${i.account}. El período sigue bloqueado y no se mueve dinero.`,
-      accept: 'Sí, registrar',
+      title: tx('platform.recordReview2'),
+      message: tx('platform.reviewPaymentWillRecordedPeriod', { account: i.account }),
+      accept: tx('common.yesRegister'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -535,12 +535,12 @@ export class PlatformPaymentsComponent {
       next: () => {
         this.busy.set(false);
         this.incidentModal.set(false);
-        this.toast.show('Revisión registrada.', 'ok');
+        this.toast.show(tx('platform.reviewRecorded'), 'ok');
         this.loadIncidents();
       },
       error: (e) => {
         this.busy.set(false);
-        this.errorModal.set(errorMessage(e, 'No se pudo registrar la revisión.'));
+        this.errorModal.set(errorMessage(e, tx('platform.reviewCouldNotRecorded')));
       },
     });
   }
@@ -549,7 +549,7 @@ export class PlatformPaymentsComponent {
     this.attemptsError.set(null);
     this.api.pendingAttempts().subscribe({
       next: (p) => this.attempts.set(p.items),
-      error: (e) => this.attemptsError.set(errorMessage(e, 'No pudimos cargar los intentos.')),
+      error: (e) => this.attemptsError.set(errorMessage(e, tx('platform.weCouldNotLoadAttempts'))),
     });
   }
 
@@ -557,7 +557,7 @@ export class PlatformPaymentsComponent {
     this.errorVouchers.set(null);
     this.api.pendingVouchers().subscribe({
       next: (p) => this.vouchers.set(p.items),
-      error: (e) => this.errorVouchers.set(errorMessage(e, 'No pudimos cargar las constancias.')),
+      error: (e) => this.errorVouchers.set(errorMessage(e, tx('platform.weCouldNotLoadVouchers'))),
     });
   }
 
@@ -581,11 +581,11 @@ export class PlatformPaymentsComponent {
     }
     const close = this.action() === 'close';
     const ok = await this.confirm.ask({
-      title: close ? '¿Cerrar el intento sin cobro?' : '¿Conciliar el pago?',
+      title: close ? tx('platform.closeAttemptWithoutCharge2') : tx('platform.reconcilePayment2'),
       message: close
-        ? `Intento de ${attempt.account} por S/ ${attempt.amount.toFixed(2)}. Confirmas que revisaste el proveedor y no hubo cobro. No se devuelve ni se cobra nada.`
-        : `Se consultará la referencia con el proveedor y, si coincide, se registrará el pago de ${attempt.account}.`,
-      accept: close ? 'Sí, cerrar' : 'Sí, conciliar',
+        ? tx('platform.attemptSConfirmCheckedProvider', { account: attempt.account, toFixed: attempt.amount.toFixed(2) })
+        : tx('platform.referenceWillCheckedProviderIf', { account: attempt.account }),
+      accept: close ? tx('platform.yesClose') : tx('platform.yesReconcile'),
       danger: close,
     });
     if (!ok) {
@@ -600,12 +600,12 @@ export class PlatformPaymentsComponent {
       next: () => {
         this.busy.set(false);
         this.attemptModal.set(false);
-        this.toast.show(close ? 'Intento cerrado.' : 'Pago conciliado.', 'ok');
+        this.toast.show(close ? tx('platform.attemptClosed') : tx('platform.paymentReconciled'), 'ok');
         this.loadAttempts();
       },
       error: (e) => {
         this.busy.set(false);
-        this.errorModal.set(errorMessage(e, 'No se pudo completar la operación.'));
+        this.errorModal.set(errorMessage(e, tx('platform.operationCouldNotCompleted')));
       },
     });
   }
@@ -614,7 +614,7 @@ export class PlatformPaymentsComponent {
     this.api.voucherFile(v.publicId).subscribe({
       next: (response) => saveFile(response, 'voucher'),
       error: (e) =>
-        this.toast.show(errorMessage(e, 'No pudimos descargar la constancia.'), 'err'),
+        this.toast.show(errorMessage(e, tx('platform.weCouldNotDownloadVoucher')), 'err'),
     });
   }
 
@@ -637,15 +637,15 @@ export class PlatformPaymentsComponent {
     const approve = this.approve();
     const amount = approve ? Number(this.amount.replace(',', '.')) : null;
     if (approve && (amount === null || !Number.isFinite(amount) || amount <= 0)) {
-      this.errorModal.set('Escribe el importe recibido.');
+      this.errorModal.set(tx('platform.enterAmountReceived'));
       return;
     }
     const ok = await this.confirm.ask({
-      title: approve ? '¿Aprobar la constancia?' : '¿Rechazar la constancia?',
+      title: approve ? tx('platform.approveVoucher') : tx('platform.rejectVoucher'),
       message: approve
-        ? `Confirmas que verificaste en el banco S/ ${amount!.toFixed(2)} de ${v.nameAccount}. Se registrará el pago y se activará el plan.`
-        : `Se avisará a ${v.nameAccount} con el motivo indicado.`,
-      accept: approve ? 'Sí, aprobar' : 'Sí, rechazar',
+        ? tx('platform.confirmVerifiedSFromBank', { toFixed: amount!.toFixed(2), nameAccount: v.nameAccount })
+        : tx('platform.willNotifiedGivenReason', { nameAccount: v.nameAccount }),
+      accept: approve ? tx('platform.yesApprove') : tx('platform.yesReject'),
       danger: !approve,
     });
     if (!ok) {
@@ -665,13 +665,13 @@ export class PlatformPaymentsComponent {
         next: () => {
           this.busy.set(false);
           this.modalVoucher.set(false);
-          this.toast.show(approve ? 'Constancia aprobada.' : 'Constancia rechazada.', 'ok');
+          this.toast.show(approve ? tx('platform.voucherApproved') : tx('platform.voucherRejected'), 'ok');
           this.loadVouchers();
           this.loadResolved(null);
         },
         error: (e) => {
           this.busy.set(false);
-          this.errorModal.set(errorMessage(e, 'No se pudo resolver la constancia.'));
+          this.errorModal.set(errorMessage(e, tx('platform.voucherCouldNotResolved')));
         },
       });
   }

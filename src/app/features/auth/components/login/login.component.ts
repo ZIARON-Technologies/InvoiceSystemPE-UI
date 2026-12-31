@@ -10,7 +10,8 @@ import {
 } from '../../../../core/services/ui/storage';
 import { ERROR_CODES, errorCode, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
 /** Correo recordado en este navegador (solo si el usuario marca la casilla). */
 const EMAIL_KEY = 'isp-email';
 
@@ -22,7 +23,7 @@ const EMAIL_KEY = 'isp-email';
  */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './login.component.html',
   host: { class: 'auth-card' },
   changeDetection: ChangeDetectionStrategy.OnPush,

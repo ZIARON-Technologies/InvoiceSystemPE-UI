@@ -1,6 +1,7 @@
 import { PERMISSIONS, PLATFORM_PERMISSIONS } from '../models/permissions';
 import { MenuItem } from '../models/ui/menu.model';
-
+
+import { tx } from '../i18n/tx';
 /**
  * Menú lateral (hasta 3 niveles, ver `MenuItem`). Es la única fuente de los textos:
  * el título de cada página y el breadcrumb se arman a partir de aquí (`PageService`).
@@ -9,9 +10,9 @@ import { MenuItem } from '../models/ui/menu.model';
 export const MENU: MenuItem[] = [
   {
     id: 'panel',
-    label: 'Panel principal',
+    get label() { return tx('core.dashboard'); },
     icon: 'layout-dashboard',
-    children: [{ id: 'start', label: 'Inicio', icon: 'house', route: '/start' }],
+    children: [{ id: 'start', get label() { return tx('layout.start'); }, icon: 'house', route: '/start' }],
   },
   {
     id: 'sales',
@@ -20,7 +21,7 @@ export const MENU: MenuItem[] = [
     children: [
       {
         id: 'issue',
-        label: 'Emitir comprobante',
+        get label() { return tx('common.issueDocument'); },
         icon: 'file-plus-2',
         route: '/sales/issue',
         permission: PERMISSIONS.documentsIssue,
@@ -28,30 +29,30 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 'documents',
-        label: 'Comprobantes',
+        get label() { return tx('sales.documents'); },
         icon: 'files',
         children: [
           {
             id: 'invoices',
-            label: 'Facturas electrónicas',
+            get label() { return tx('core.electronicInvoices'); },
             route: '/sales/documents/invoices',
             permission: PERMISSIONS.viewDocuments,
           },
           {
             id: 'receipts',
-            label: 'Boletas electrónicas',
+            get label() { return tx('core.electronicReceipts'); },
             route: '/sales/documents/receipts',
             permission: PERMISSIONS.viewDocuments,
           },
           {
             id: 'credit-notes',
-            label: 'Notas de crédito',
+            get label() { return tx('common.creditNotes'); },
             route: '/sales/documents/credit-notes',
             permission: PERMISSIONS.viewDocuments,
           },
           {
             id: 'debit-notes',
-            label: 'Notas de débito',
+            get label() { return tx('common.debitNotes'); },
             route: '/sales/documents/debit-notes',
             permission: PERMISSIONS.viewDocuments,
           },
@@ -59,18 +60,18 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 'despatch-advices',
-        label: 'Guías de remisión',
+        get label() { return tx('core.despatchAdvices'); },
         icon: 'truck',
         children: [
           {
             id: 'new-despatch-advice',
-            label: 'Emitir guía',
+            get label() { return tx('common.issueDespatchAdvice'); },
             route: '/sales/issue-despatch-advice',
             permission: PERMISSIONS.issueDespatchAdvices,
           },
           {
             id: 'despatch-advices',
-            label: 'Guías emitidas',
+            get label() { return tx('core.issuedDespatchAdvices'); },
             route: '/sales/despatch-advices',
             permission: PERMISSIONS.viewDespatchAdvices,
           },
@@ -78,7 +79,7 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 'summaries',
-        label: 'Resúmenes y bajas',
+        get label() { return tx('common.summariesVoidings'); },
         icon: 'archive',
         route: '/sales/summaries',
         permission: PERMISSIONS.documentsVoid,
@@ -87,12 +88,12 @@ export const MENU: MenuItem[] = [
   },
   {
     id: 'catalogs',
-    label: 'Catálogos',
+    get label() { return tx('core.catalogs'); },
     icon: 'book-open',
     children: [
       {
         id: 'customers',
-        label: 'Clientes',
+        get label() { return tx('layout.customers'); },
         icon: 'users',
         route: '/catalogs/customers',
         permission: PERMISSIONS.viewCustomers,
@@ -108,12 +109,12 @@ export const MENU: MenuItem[] = [
   },
   {
     id: 'reports',
-    label: 'Reportes',
+    get label() { return tx('core.reports'); },
     icon: 'chart-column',
     children: [
       {
         id: 'sales-period',
-        label: 'Ventas por período',
+        get label() { return tx('core.salesPeriod'); },
         icon: 'chart-column',
         route: '/reports/sales',
         permission: PERMISSIONS.viewReports,
@@ -122,12 +123,12 @@ export const MENU: MenuItem[] = [
   },
   {
     id: 'settings',
-    label: 'Configuración',
+    get label() { return tx('core.settings'); },
     icon: 'settings',
     children: [
       {
         id: 'guided-setup',
-        label: 'Configuración inicial',
+        get label() { return tx('common.initialSetup'); },
         icon: 'list-checks',
         route: '/settings/guided-setup',
         permission: PERMISSIONS.companyEdit,
@@ -135,21 +136,21 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 'company',
-        label: 'Datos de la empresa',
+        get label() { return tx('common.companyDetails'); },
         icon: 'building-2',
         route: '/settings/company',
         permission: PERMISSIONS.companyEdit,
       },
       {
         id: 'series',
-        label: 'Series y numeración',
+        get label() { return tx('common.seriesNumbering'); },
         icon: 'list-ordered',
         route: '/settings/series',
         permission: PERMISSIONS.companyEdit,
       },
       {
         id: 'certificate',
-        label: 'Certificado digital',
+        get label() { return tx('common.digitalCertificate'); },
         icon: 'shield-check',
         route: '/settings/certificate',
         permission: PERMISSIONS.credentialCompany,
@@ -161,14 +162,14 @@ export const MENU: MenuItem[] = [
         children: [
           {
             id: 'api-keys',
-            label: 'API keys',
+            get label() { return tx('common.apiKeys'); },
             route: '/settings/api-keys',
             permission: PERMISSIONS.integrationsManage,
             requiresApi: true,
           },
           {
             id: 'webhooks',
-            label: 'Webhooks',
+            get label() { return tx('common.webhooks'); },
             route: '/settings/webhooks',
             permission: PERMISSIONS.integrationsManage,
           },
@@ -176,7 +177,7 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 'plan',
-        label: 'Plan y facturación',
+        get label() { return tx('core.planBilling'); },
         icon: 'credit-card',
         route: '/settings/plan',
         permission: PERMISSIONS.companyEdit,
@@ -191,14 +192,14 @@ export const MENU: MenuItem[] = [
     children: [
       {
         id: 'users',
-        label: 'Usuarios',
+        get label() { return tx('common.users'); },
         icon: 'user-cog',
         route: '/security/users',
         permission: PERMISSIONS.securityManage,
       },
       {
         id: 'roles',
-        label: 'Perfiles y permisos',
+        get label() { return tx('core.rolesPermissions'); },
         icon: 'list-checks',
         route: '/security/roles',
         permission: PERMISSIONS.securityManage,
@@ -214,47 +215,47 @@ export const MENU: MenuItem[] = [
   },
   {
     id: 'platform',
-    label: 'Plataforma',
+    get label() { return tx('core.platform'); },
     icon: 'shield-check',
     children: [
       {
         id: 'platform-accounts',
-        label: 'Cuentas',
+        get label() { return tx('platform.accounts'); },
         icon: 'building-2',
         route: '/platform/accounts',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
         id: 'platform-payments',
-        label: 'Pagos y vouchers',
+        get label() { return tx('core.paymentsVouchers'); },
         icon: 'banknote',
         route: '/platform/payments',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
         id: 'commercial-platform',
-        label: 'Planes, cupones y bancos',
+        get label() { return tx('core.plansCouponsBanks'); },
         icon: 'settings',
         route: '/platform/commercial',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
         id: 'platform-custom-plans',
-        label: 'Planes a medida',
+        get label() { return tx('core.customPlans'); },
         icon: 'package',
         route: '/platform/custom-plans',
         permission: PLATFORM_PERMISSIONS.paymentsQuery,
       },
       {
         id: 'platform-permissions',
-        label: 'Permisos de plataforma',
+        get label() { return tx('core.platformPermissions'); },
         icon: 'key-round',
         route: '/platform/permissions',
         permission: PLATFORM_PERMISSIONS.permissionsManage,
       },
       {
         id: 'platform-audit',
-        label: 'Auditoría y eventos',
+        get label() { return tx('core.auditEvents'); },
         icon: 'history',
         route: '/platform/audit',
         permission: PLATFORM_PERMISSIONS.auditQuery,

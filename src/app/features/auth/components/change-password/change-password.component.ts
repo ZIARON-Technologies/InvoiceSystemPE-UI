@@ -10,7 +10,7 @@ import {
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { RoleApi } from '../../../../core/services/api/my-profile.api';
+import { MyProfileApi } from '../../../../core/services/api/my-profile.api';
 import { AuthService } from '../../../../core/services/auth/auth.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorMessage } from '../../../../core/utils/api-errors';
@@ -18,6 +18,8 @@ import { applyErrorsApi, fieldError } from '../../../../core/utils/forms';
 import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
   return validPassword(control.value ?? '') ? null : { rules: true };
 }
@@ -28,19 +30,18 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
  */
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent],
   template: `
     <div>
-      <h1 class="auth-title">Crea tu contraseña</h1>
+      <h1 class="auth-title">{{ 'auth.createPassword' | tx }}</h1>
       <p class="auth-subtitle">
-        Hola, {{ auth.user()?.names }}. Entraste con una contraseña temporal; crea una propia
-        para continuar. Solo tú la sabrás.
+        {{ 'auth.hiSignedTemporaryPasswordCreate' | tx: { names: (auth.user()?.names) } }}
       </p>
     </div>
 
     <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="save()">
       <div class="ui-field">
-        <label class="ui-label" for="current-password">Contraseña temporal</label>
+        <label class="ui-label" for="current-password">{{ 'auth.temporaryPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" />
           <input
@@ -58,7 +59,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="new-password">Contraseña nueva</label>
+        <label class="ui-label" for="new-password">{{ 'common.newPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
@@ -73,7 +74,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
           <button
             type="button"
             class="ui-input-action"
-            [attr.aria-label]="passwordView() ? 'Ocultar las contraseñas' : 'Ver las contraseñas'"
+            [attr.aria-label]="passwordView() ? ('common.hidePasswords' | tx) : ('common.showPasswords' | tx)"
             [attr.aria-pressed]="passwordView()"
             (click)="passwordView.set(!passwordView())"
           >
@@ -95,7 +96,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
       </div>
 
       <div class="ui-field">
-        <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
+        <label class="ui-label" for="confirmation">{{ 'common.repeatNewPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
@@ -114,9 +115,9 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
 
       <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="saving()">
         @if (saving()) {
-          <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
+          <app-icon name="loader-circle" [size]="18" class="ui-spin" />{{ 'common.saving' | tx }}
         } @else {
-          Guardar y continuar <app-icon name="arrow-right" [size]="18" />
+          {{ 'auth.saveContinue' | tx }} <app-icon name="arrow-right" [size]="18" />
         }
       </button>
     </form>
@@ -126,7 +127,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
       class="ui-link self-center border-0 bg-transparent p-0 cursor-pointer"
       (click)="auth.signOut()"
     >
-      Salir sin cambiarla
+      {{ 'auth.leaveWithoutChanging' | tx }}
     </button>
   `,
   host: { class: 'auth-card' },
@@ -134,7 +135,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
 })
 export class ChangePasswordComponent {
   protected readonly auth = inject(AuthService);
-  private readonly api = inject(RoleApi);
+  private readonly api = inject(MyProfileApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
@@ -164,14 +165,14 @@ export class ChangePasswordComponent {
       newPassword.value !== confirmation.value &&
       (confirmation.touched || this.sent())
     ) {
-      return 'Las contraseñas no coinciden.';
+      return tx('common.passwordsDoNotMatch');
     }
     return fieldError(this.form.controls[field], this.sent(), {
       required:
         field === 'currentPassword'
-          ? 'Escribe la contraseña temporal.'
-          : 'Escribe la contraseña nueva.',
-      rules: 'La contraseña aún no cumple las reglas.',
+          ? tx('auth.enterTemporaryPassword')
+          : tx('common.enterNewPassword'),
+      rules: tx('common.passwordDoesNotMeetRules'),
     });
   }
 
@@ -186,7 +187,7 @@ export class ChangePasswordComponent {
       await firstValueFrom(this.api.changePassword({ currentPassword, newPassword }));
       // Sesión nueva, ya sin la marca de contraseña temporal y con los permisos de su empresa.
       await firstValueFrom(this.auth.renew());
-      this.toast.show('Listo. Ya tienes tu propia contraseña.', 'ok');
+      this.toast.show(tx('auth.doneNowHaveOwnPassword'), 'ok');
       void this.router.navigateByUrl(this.auth.takeDestination());
     } catch (error) {
       this.saving.set(false);

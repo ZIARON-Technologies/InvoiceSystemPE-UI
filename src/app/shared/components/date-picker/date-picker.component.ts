@@ -5,6 +5,7 @@ import { PickerKind } from '../../../core/models/date-picker.model';
 import { IconComponent } from '../icon/icon.component';
 import { PickerBase, pickerProviders } from './core/picker-base';
 
+import { TxPipe } from '../../../core/i18n/tx.pipe';
 /**
  * Fecha simple (`dd/mm/aaaa`). Valor: `'yyyy-MM-dd'` (o `Date` con `valueType="date"`).
  *
@@ -12,7 +13,7 @@ import { PickerBase, pickerProviders } from './core/picker-base';
  */
 @Component({
   selector: 'app-date-picker',
-  imports: [NgTemplateOutlet, IconComponent],
+  imports: [TxPipe, NgTemplateOutlet, IconComponent],
   templateUrl: './core/picker-input.html',
   styleUrl: './core/picker-input.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

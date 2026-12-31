@@ -33,7 +33,7 @@
         class="ui-btn ui-btn-primary max-sm:w-full"
         (click)="newItem()"
       >
-        <app-icon name="file-plus-2" [size]="17" />Emitir otro comprobante
+        <app-icon name="file-plus-2" [size]="17" />{{ 'sales.issueAnotherDocument' | tx }}
       </button>
       <a
         class="ui-btn ui-btn-ghost max-sm:w-full"
@@ -43,7 +43,7 @@
             : '/sales/documents/receipts'
         "
       >
-        Ver mis comprobantes
+        {{ 'sales.viewMyDocuments' | tx }}
       </a>
     </div>
   </section>
@@ -65,24 +65,23 @@
         <p class="m-0 flex items-center gap-1.5 text-xs text-muted">
           <app-icon name="building-2" [size]="14" />
           <span class="min-w-0"
-            >Emites como <strong class="text-text">{{ e.legalName }}</strong> · RUC
+            >{{ 'sales.issueAs' | tx }} <strong class="text-text">{{ e.legalName }}</strong> · RUC
             {{ e.ruc }}</span
           >
         </p>
       }
       @if (noteSource(); as source) {
         <div class="ui-alert is-info" role="status">
-          <app-icon name="info" [size]="18" />Estás emitiendo una nota sobre
-          {{ source.seriesNumber }}.
+          <app-icon name="info" [size]="18" />{{ 'sales.areIssuingNote' | tx: { seriesNumber: (source.seriesNumber) } }}
         </div>
-        <label class="block text-sm font-medium" for="note-reason">Sustento de la nota</label>
-        <label class="mt-3 block text-sm font-medium" for="note-reason-code">Motivo SUNAT</label>
+        <label class="block text-sm font-medium" for="note-reason">{{ 'sales.noteSupport' | tx }}</label>
+        <label class="mt-3 block text-sm font-medium" for="note-reason-code">{{ 'sales.sunatReason' | tx }}</label>
         <select
           id="note-reason-code"
           class="ui-select mt-1 w-full"
           formControlName="codeNoteReason"
         >
-          <option value="">Elige el motivo</option>
+          <option value="">{{ 'sales.chooseReason' | tx }}</option>
           @for (reason of noteReasons(); track reason.code) {
             <option [value]="reason.code">{{ reason.code }} · {{ reason.description }}</option>
           }
@@ -92,7 +91,7 @@
           class="ui-input min-h-20 w-full"
           maxlength="500"
           formControlName="noteReason"
-          placeholder="Describe el motivo de la nota."
+          [placeholder]="'sales.describeReasonNote' | tx"
         ></textarea>
       }
       <!-- En una nota el tipo ya está decidido (crédito o débito): cambiarlo aquí perdería la nota. -->
@@ -100,7 +99,7 @@
         <div
           class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
           role="radiogroup"
-          aria-label="Tipo de comprobante"
+          [attr.aria-label]="'common.documentType' | tx"
         >
           <button
             type="button"
@@ -111,7 +110,7 @@
             [attr.aria-checked]="!isInvoice()"
             (click)="changeType('03')"
           >
-            Boleta electrónica
+            {{ 'common.electronicReceipt' | tx }}
           </button>
           <button
             type="button"
@@ -122,7 +121,7 @@
             [attr.aria-checked]="isInvoice()"
             (click)="changeType('01')"
           >
-            Factura electrónica
+            {{ 'common.electronicInvoice' | tx }}
           </button>
         </div>
       }
@@ -131,9 +130,8 @@
         <div class="ui-alert is-warn" role="alert">
           <app-icon name="shield-alert" [size]="18" />
           <div>
-            Tu empresa aún no tiene el certificado digital y la clave SOL: sin ellos no podemos
-            enviar tus comprobantes a SUNAT.
-            <a class="ui-link" routerLink="/settings/certificate">Configúralo aquí</a>.
+            {{ 'sales.companyDoesNotHaveDigital' | tx }}
+            <a class="ui-link" routerLink="/settings/certificate">{{ 'sales.setUpHere' | tx }}</a>.
           </div>
         </div>
       }
@@ -142,11 +140,11 @@
         <div class="ui-alert is-warn" role="alert">
           <app-icon name="circle-alert" [size]="18" />
           <div>
-            Aún no tienes una serie activa para {{ missingSeriesName() }}.
+            {{ 'sales.doNotHaveActiveSeries' | tx: { missingSeriesName: (missingSeriesName()) } }}
             @if (canCreateSeries()) {
-              <a class="ui-link" routerLink="/settings/series">Créala aquí</a>.
+              <a class="ui-link" routerLink="/settings/series">{{ 'sales.createHere' | tx }}</a>.
             } @else {
-              Pide a un administrador que la cree.
+              {{ 'sales.askAdministratorCreate' | tx }}
             }
           </div>
         </div>
@@ -155,7 +153,7 @@
       <!-- El número no se elige ni se envía: la API lo asigna al emitir (sin saltos ni duplicados). -->
       <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3">
         <div class="ui-field">
-          <label class="ui-label" for="issue-series">Serie</label>
+          <label class="ui-label" for="issue-series">{{ 'common.series' | tx }}</label>
           <select
             id="issue-series"
             class="ui-select font-mono"
@@ -171,21 +169,21 @@
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="issue-number">Número</label>
+          <label class="ui-label" for="issue-number">{{ 'common.number' | tx }}</label>
           <input
             id="issue-number"
             class="ui-input font-mono"
             disabled
             [value]="referentialNumber()"
-            title="Es el siguiente número de la serie. El número final se asigna al emitir: si otra persona emite antes con esta serie, a este comprobante le toca el siguiente."
+            [title]="'sales.nextNumberSeriesFinalNumber' | tx"
             aria-describedby="issue-number-help"
           />
           <span id="issue-number-help" class="text-[0.7rem] text-dim">
-            Referencial: se confirma al emitir.
+            {{ 'sales.referenceConfirmedWhenIssuing' | tx }}
           </span>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="issue-currency">Moneda</label>
+          <label class="ui-label" for="issue-currency">{{ 'common.currency' | tx }}</label>
           <select id="issue-currency" class="ui-select" formControlName="currency">
             @for (m of currencies; track m.code) {
               <option [value]="m.code">{{ m.name }} ({{ m.symbol }})</option>
@@ -194,7 +192,7 @@
         </div>
         <!-- Fecha de emisión: hoy por defecto; se puede elegir hasta 3 días atrás (plazo de SUNAT) -->
         <div class="ui-field">
-          <label class="ui-label" for="issue-date">Fecha de emisión</label>
+          <label class="ui-label" for="issue-date">{{ 'sales.issueDate' | tx }}</label>
           <app-date-picker
             inputId="issue-date"
             formControlName="issueDate"
@@ -207,7 +205,7 @@
           @if (dateError(); as message) {
             <p class="ui-field-error">{{ message }}</p>
           } @else if (form.controls.issueDate.value !== today) {
-            <span class="text-[0.7rem] text-dim">Venta de un día anterior.</span>
+            <span class="text-[0.7rem] text-dim">{{ 'sales.saleFromPreviousDay' | tx }}</span>
           }
         </div>
       </div>
@@ -215,7 +213,7 @@
       <!-- Forma de pago (solo factura): al contado o al crédito con cuotas -->
       @if (isInvoice()) {
         <div class="flex flex-col gap-2">
-          <span class="ui-label" id="issue-payment-terms">Forma de pago</span>
+          <span class="ui-label" id="issue-payment-terms">{{ 'common.paymentTerms' | tx }}</span>
           <div
             class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1"
             role="radiogroup"
@@ -230,7 +228,7 @@
               [attr.aria-checked]="!atCredit()"
               (click)="changePaymentTerms('Cash')"
             >
-              Contado
+              {{ 'sales.cash' | tx }}
             </button>
             <button
               type="button"
@@ -241,7 +239,7 @@
               [attr.aria-checked]="atCredit()"
               (click)="changePaymentTerms('Credit')"
             >
-              Crédito
+              {{ 'sales.credit2' | tx }}
             </button>
           </div>
 
@@ -251,7 +249,7 @@
                 class="grid grid-cols-[1.75rem_minmax(0,0.9fr)_minmax(0,1.4fr)_1.75rem] gap-2 text-[0.74rem] font-semibold text-dim"
                 aria-hidden="true"
               >
-                <span>N.º</span><span class="text-right">Monto</span><span>Vence</span><span></span>
+                <span>N.º</span><span class="text-right">{{ 'sales.amount' | tx }}</span><span>{{ 'common.expires' | tx }}</span><span></span>
               </div>
               @for (installment of installments.controls; track installment; let i = $index) {
                 <div
@@ -261,7 +259,7 @@
                   <span class="self-center text-[0.85rem] text-muted">{{ i + 1 }}</span>
                   <div class="ui-field">
                     <label class="sr-only" [for]="'installment-amount-' + i"
-                      >Monto de la cuota {{ i + 1 }}</label
+                      >{{ 'sales.installmentAmount' | tx: { i: (i + 1) } }}</label
                     >
                     <input
                       inputmode="decimal"
@@ -279,7 +277,7 @@
                   </div>
                   <div class="ui-field">
                     <label class="sr-only" [for]="'installment-due-' + i"
-                      >Vencimiento de la cuota {{ i + 1 }}</label
+                      >{{ 'sales.installmentDueDate' | tx: { i: (i + 1) } }}</label
                     >
                     <app-date-picker
                       formControlName="dueDate"
@@ -300,7 +298,7 @@
                         type="button"
                         class="ui-icon-btn is-danger"
                         tabindex="-1"
-                        [attr.aria-label]="'Quitar la cuota ' + (i + 1)"
+                        [attr.aria-label]="('sales.removeInstallment' | tx) + (i + 1)"
                         (click)="removeInstallment(i)"
                       >
                         <app-icon name="trash-2" [size]="16" />
@@ -315,11 +313,10 @@
                   class="ui-btn ui-btn-ghost ui-btn-sm"
                   (click)="addInstallment()"
                 >
-                  <app-icon name="plus" [size]="15" />Agregar cuota
+                  <app-icon name="plus" [size]="15" />{{ 'sales.addInstallment' | tx }}
                 </button>
                 <span class="ml-auto text-[0.8rem] text-dim">
-                  En cuotas: {{ installmentSum() | currency: 'PEN' : symbol() }} de
-                  {{ pendingNet() | currency: 'PEN' : symbol() }}
+                  {{ 'sales.installments' | tx: { installmentSum: (installmentSum() | currency: 'PEN' : symbol()), pendingNet: (pendingNet() | currency: 'PEN' : symbol()) } }}
                 </span>
               </div>
               @if (installmentsError(); as message) {
@@ -335,7 +332,7 @@
         <div class="flex flex-col gap-3 border-t border-line pt-4">
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="ui-field">
-              <label class="ui-label" for="issue-operation">Tipo de operación</label>
+              <label class="ui-label" for="issue-operation">{{ 'sales.operationType' | tx }}</label>
               <select
                 id="issue-operation"
                 class="ui-select"
@@ -349,7 +346,7 @@
             </div>
             @if (!enSoles()) {
               <div class="ui-field">
-                <label class="ui-label" for="issue-exchange-rate">Tipo de cambio (S/ por US$)</label>
+                <label class="ui-label" for="issue-exchange-rate">{{ 'sales.exchangeRateSPerUs' | tx }}</label>
                 <input
                   id="issue-exchange-rate"
                   class="ui-input text-right"
@@ -368,22 +365,21 @@
           </div>
           @if (export()) {
             <p class="m-0 text-xs text-dim">
-              Exportación: los ítems van sin IGV y el cliente es del exterior (pasaporte, carné de
-              extranjería o documento de su país).
+              {{ 'sales.exportItemsGoWithoutIgv' | tx }}
             </p>
           }
 
           @if (withDetraction()) {
             <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem]">
               <div class="ui-field">
-                <label class="ui-label" for="issue-detraction-code">Bien o servicio</label>
+                <label class="ui-label" for="issue-detraction-code">{{ 'sales.goodService' | tx }}</label>
                 <select
                   id="issue-detraction-code"
                   class="ui-select"
                   formControlName="detractionCode"
                   [class.is-invalid]="operationError('detractionCode')"
                 >
-                  <option value="">Elige…</option>
+                  <option value="">{{ 'sales.choose' | tx }}</option>
                   @for (b of detractionGoods(); track b.code) {
                     <option [value]="b.code">{{ b.code }} · {{ b.description }}</option>
                   }
@@ -411,7 +407,7 @@
             }
             <div class="grid gap-3 sm:grid-cols-2">
               <div class="ui-field">
-                <label class="ui-label" for="issue-detraction-account">Cuenta de detracciones</label>
+                <label class="ui-label" for="issue-detraction-account">{{ 'common.detractionAccount' | tx }}</label>
                 <input
                   id="issue-detraction-account"
                   class="ui-input font-mono"
@@ -425,12 +421,12 @@
                   <p class="ui-field-error">{{ message }}</p>
                 } @else {
                   <span class="text-[0.7rem] text-dim"
-                    >Tu cuenta en el Banco de la Nación. Guárdala en «Datos de la empresa».</span
+                    >{{ 'sales.bancoDeLaNaciN' | tx }}</span
                   >
                 }
               </div>
               <div class="ui-field">
-                <label class="ui-label" for="issue-detraction-method">Medio de pago</label>
+                <label class="ui-label" for="issue-detraction-method">{{ 'sales.paymentMethod' | tx }}</label>
                 <select
                   id="issue-detraction-method"
                   class="ui-select"
@@ -439,23 +435,23 @@
                   @for (m of paymentMethods(); track m.code) {
                     <option [value]="m.code">{{ m.description }}</option>
                   } @empty {
-                    <option value="001">Depósito en cuenta</option>
+                    <option value="001">{{ 'sales.bankDeposit' | tx }}</option>
                   }
                 </select>
               </div>
             </div>
             @if (detractionAmount() !== null) {
               <p class="m-0 text-[0.8rem] text-muted">
-                Detracción:
+                {{ 'sales.detraction' | tx }}
                 <strong class="text-text">{{ detractionAmount() | currency: 'PEN' : 'S/ ' }}</strong>
-                (el cliente la deposita en tu cuenta del Banco de la Nación).
+                {{ 'sales.customerDepositsBancoDeLa' | tx }}
               </p>
             }
           }
 
           @if (withPerception()) {
             <div class="ui-field">
-              <label class="ui-label" for="issue-perception">Régimen de percepción</label>
+              <label class="ui-label" for="issue-perception">{{ 'sales.perceptionRegime' | tx }}</label>
               <select id="issue-perception" class="ui-select" formControlName="perceptionCode">
                 @for (r of perceptionRegimes; track r.code) {
                   <option [value]="r.code">{{ r.name }}</option>
@@ -463,8 +459,7 @@
               </select>
               @if (perceptionAmount() !== null) {
                 <span class="text-[0.8rem] text-muted"
-                  >Percepción: {{ perceptionAmount() | currency: 'PEN' : 'S/ ' }} · Solo al
-                  contado.</span
+                  >{{ 'sales.perceptionCashOnly' | tx: { perceptionAmount: (perceptionAmount() | currency: 'PEN' : 'S/ ') } }}</span
                 >
               }
             </div>
@@ -473,20 +468,20 @@
           @if (operation() === '0101') {
             <label class="ui-check">
               <input type="checkbox" formControlName="igvWithholding" />
-              El cliente es agente de retención (retiene el {{ withholdingRate }} % del IGV)
+              {{ 'sales.customerWithholdingAgentWithholdsIgv' | tx: { withholdingRate: (withholdingRate) } }}
             </label>
             @if (operationError('igvWithholding'); as message) {
               <p class="ui-field-error -mt-2">{{ message }}</p>
             } @else if (withWithholding()) {
               <span class="-mt-2 text-[0.8rem] text-muted"
-                >Retención: {{ withholdingAmount() | currency: 'PEN' : symbol() }}</span
+                >{{ 'sales.withholding' | tx: { withholdingAmount: (withholdingAmount() | currency: 'PEN' : symbol()) } }}</span
               >
             }
           }
           @if (chosenPrepayments().length === 0) {
             <label class="ui-check">
               <input type="checkbox" formControlName="isPrepayment" />
-              Es una factura por un anticipo recibido
+              {{ 'sales.invoicePrepaymentReceived' | tx }}
             </label>
           }
         </div>
@@ -495,19 +490,18 @@
       <!-- Cliente -->
       <div class="flex flex-col gap-3 border-t border-line pt-4">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Cliente</h2>
+          <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">{{ 'common.customer' | tx }}</h2>
           @if (!isInvoice()) {
             <label class="ui-check">
               <input type="checkbox" formControlName="withCustomer" />
-              Identificar al cliente
+              {{ 'sales.identifyCustomer' | tx }}
             </label>
           }
         </div>
 
         @if (!withCustomer()) {
           <p class="m-0 text-[0.84rem] text-dim">
-            Se emitirá a «Clientes varios» (permitido hasta S/ 700). Marca «Identificar al cliente»
-            si te pide la boleta a su nombre.
+            {{ 'sales.willIssuedVariousCustomersAllowed' | tx }}
           </p>
         } @else {
           <div
@@ -519,11 +513,11 @@
           >
             @if (!isInvoice() || export()) {
               <div class="ui-field">
-                <label class="ui-label" for="issue-customer-type">Documento</label>
+                <label class="ui-label" for="issue-customer-type">{{ 'common.document2' | tx }}</label>
                 <select id="issue-customer-type" class="ui-select" formControlName="typeCustomer">
                   @for (t of customerDocuments(); track t.code) {
                     <option [value]="t.code">
-                      {{ t.code === '4' ? 'C. ext.' : t.name }}
+                      {{ t.code === '4' ? ('sales.foreignId' | tx) : t.name }}
                     </option>
                   }
                 </select>
@@ -531,7 +525,7 @@
             }
             <div class="ui-field">
               <label class="ui-label" for="issue-customer-number">
-                {{ isInvoice() && !export() ? 'RUC del cliente' : 'Número' }}
+                {{ isInvoice() && !export() ? ('sales.customerRuc' | tx) : ('common.number' | tx) }}
               </label>
               <div class="ui-input-wrap">
                 <input
@@ -584,16 +578,14 @@
                 >
                   <app-icon name="history" [size]="15" class="text-dim" />
                   <span class="min-w-0 flex-1">
-                    Última compra: <strong>{{ v.seriesNumber }}</strong> del
-                    {{ shortDate(v.issueDate.slice(0, 10)) }} · {{ v.items.length }}
-                    {{ v.items.length === 1 ? 'ítem' : 'ítems' }}
+                    {{ 'sales.lastPurchase' | tx }} <strong>{{ v.seriesNumber }}</strong> {{ 'sales.of' | tx: { slice: (shortDate(v.issueDate.slice(0, 10))), items: (v.items.length), items2: (v.items.length === 1 ? ('sales.item' | tx) : ('sales.items' | tx)) } }}
                   </span>
                   <button
                     type="button"
                     class="ui-btn ui-btn-ghost ui-btn-sm"
                     (click)="repeatLastSale()"
                   >
-                    <app-icon name="copy" [size]="14" />Repetir ítems
+                    <app-icon name="copy" [size]="14" />{{ 'sales.repeatItems' | tx }}
                   </button>
                 </div>
               }
@@ -606,14 +598,13 @@
             }
             @default {
               <p class="m-0 -mt-1 text-xs text-dim">
-                Escribe el número y pulsa Enter: buscamos en tus clientes y en
-                {{ customerDocumentType() === '1' ? 'RENIEC' : 'SUNAT' }}.
+                {{ 'sales.enterNumberPressEnterWe' | tx: { customerDocumentType: (customerDocumentType() === '1' ? 'RENIEC' : 'SUNAT') } }}
               </p>
             }
           }
           <div class="ui-field relative">
             <label class="ui-label" for="issue-customer-name">
-              {{ isRuc() ? 'Razón social' : 'Nombre' }}
+              {{ isRuc() ? ('common.legalName' | tx) : 'Nombre' }}
             </label>
             <input
               id="issue-customer-name"
@@ -625,7 +616,7 @@
               (blur)="closeSuggestions()"
             />
             @if (suggestions().length > 0) {
-              <ul class="ui-suggest" role="listbox" aria-label="Clientes registrados">
+              <ul class="ui-suggest" role="listbox" [attr.aria-label]="'sales.registeredCustomers' | tx">
                 @for (s of suggestions(); track s.publicId) {
                   <li role="option" [attr.aria-selected]="false" (mousedown)="chooseCustomer(s)">
                     <span>{{ s.name }}</span>
@@ -640,7 +631,7 @@
           </div>
           <div class="ui-field">
             <label class="ui-label" for="issue-customer-address">
-              Dirección <span class="font-normal text-dim">(opcional)</span>
+              {{ 'common.address' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span>
             </label>
             <input
               id="issue-customer-address"
@@ -656,7 +647,7 @@
       @if (isInvoice() && !isPrepayment() && !export()) {
         <div class="flex flex-col gap-2 border-t border-line pt-4">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">Anticipos</h2>
+            <h2 class="m-0 flex-1 text-[0.95rem] font-semibold">{{ 'sales.prepayments' | tx }}</h2>
             <button
               type="button"
               class="ui-btn ui-btn-ghost ui-btn-sm"
@@ -667,7 +658,7 @@
                 [name]="prepaymentSearching() ? 'loader-circle' : 'search'"
                 [size]="15"
                 [class.ui-spin]="prepaymentSearching()"
-              />Buscar anticipos del cliente
+              />{{ 'sales.findCustomerPrepayments' | tx }}
             </button>
           </div>
           @if (availablePrepayments(); as list) {
@@ -686,12 +677,12 @@
               </label>
             } @empty {
               <p class="m-0 text-[0.84rem] text-dim">
-                Este cliente no tiene facturas de anticipo pendientes de descontar en esta moneda.
+                {{ 'sales.customerHasNoPrepaymentInvoices' | tx }}
               </p>
             }
           } @else {
             <p class="m-0 text-[0.84rem] text-dim">
-              Si el cliente pagó un adelanto con una factura de anticipo, descuéntalo aquí.
+              {{ 'sales.ifCustomerPaidAdvancePrepayment' | tx }}
             </p>
           }
         </div>
@@ -704,9 +695,9 @@
       formArrayName="items"
     >
       <div class="flex flex-wrap items-baseline gap-x-3">
-        <h2 class="m-0 text-[0.95rem] font-semibold">Productos o servicios</h2>
+        <h2 class="m-0 text-[0.95rem] font-semibold">{{ 'sales.productsServices' | tx }}</h2>
         <span class="text-xs text-dim"
-          >Precio con IGV · Enter en el precio agrega otro · Ctrl+Enter emite</span
+          >{{ 'sales.priceIgvEnterPriceAdds' | tx }}</span
         >
       </div>
 
@@ -714,15 +705,15 @@
         <div
           class="flex flex-wrap items-center gap-1.5"
           role="group"
-          aria-label="Lo que más vendes"
+          [attr.aria-label]="'sales.whatSellMost' | tx"
         >
-          <span class="mr-1 text-xs text-dim">Lo que más vendes:</span>
+          <span class="mr-1 text-xs text-dim">{{ 'sales.whatSellMost2' | tx }}</span>
           @for (f of frequent(); track f.description) {
             <button
               type="button"
               class="ui-chip"
               [attr.aria-label]="
-                'Agregar ' + f.description + ' a ' + (f.unitPrice | number: '1.2-2')
+                ('sales.add' | tx) + f.description + ' a ' + (f.unitPrice | number: '1.2-2')
               "
               (click)="addFrequent(f)"
             >
@@ -738,9 +729,9 @@
         class="grid grid-cols-[minmax(0,1fr)_4.5rem_5.75rem_4.75rem_6.5rem_5.75rem_1.75rem] gap-2 px-0.5 text-[0.74rem] font-semibold text-dim max-md:hidden"
         aria-hidden="true"
       >
-        <span>Descripción</span><span class="text-right">Cant.</span
-        ><span class="text-right">Precio</span><span class="text-right">Desc.</span><span>IGV</span>
-        <span class="text-right">Total</span><span></span>
+        <span>{{ 'common.description' | tx }}</span><span class="text-right">{{ 'sales.qty' | tx }}</span
+        ><span class="text-right">{{ 'common.price' | tx }}</span><span class="text-right">{{ 'sales.disc' | tx }}</span><span>IGV</span>
+        <span class="text-right">{{ 'common.total' | tx }}</span><span></span>
       </div>
 
       @if (products().length) {
@@ -758,11 +749,11 @@
           [formGroupName]="i"
         >
           <div class="ui-field col-span-2 md:col-span-1">
-            <label class="ui-label md:sr-only" [for]="'item-desc-' + i">Descripción</label>
+            <label class="ui-label md:sr-only" [for]="'item-desc-' + i">{{ 'common.description' | tx }}</label>
             <input
               class="ui-input"
               autocomplete="off"
-              placeholder="Qué vendes (o código del producto)"
+              [placeholder]="'sales.whatSellProductCode' | tx"
               formControlName="description"
               [id]="'item-desc-' + i"
               [attr.list]="products().length ? 'issue-products' : null"
@@ -774,7 +765,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label md:sr-only" [for]="'item-cant-' + i">Cantidad</label>
+            <label class="ui-label md:sr-only" [for]="'item-cant-' + i">{{ 'common.quantity' | tx }}</label>
             <input
               inputmode="decimal"
               autocomplete="off"
@@ -790,7 +781,7 @@
             }
           </div>
           <div class="ui-field">
-            <label class="ui-label md:sr-only" [for]="'item-price-' + i">Precio</label>
+            <label class="ui-label md:sr-only" [for]="'item-price-' + i">{{ 'common.price' | tx }}</label>
             <input
               inputmode="decimal"
               autocomplete="off"
@@ -807,14 +798,14 @@
           </div>
           <div class="ui-field">
             <label class="ui-label md:sr-only" [for]="'item-discount-amount-' + i"
-              >Descuento <span class="font-normal text-dim">(opcional)</span></label
+              >{{ 'sales.discount' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
             >
             <input
               inputmode="decimal"
               autocomplete="off"
               class="ui-input text-right"
               placeholder="0.00"
-              title="Descuento de la línea, con IGV (lo que el cliente deja de pagar)"
+              [title]="'sales.lineDiscountIgvWhatCustomer' | tx"
               formControlName="discount"
               [id]="'item-discount-amount-' + i"
               [class.is-invalid]="discountError(i)"
@@ -844,7 +835,7 @@
                 type="button"
                 class="ui-icon-btn is-danger"
                 tabindex="-1"
-                [attr.aria-label]="'Quitar el ítem ' + (i + 1)"
+                [attr.aria-label]="('sales.removeItem' | tx) + (i + 1)"
                 (click)="removeItem(i)"
               >
                 <app-icon name="trash-2" [size]="16" />
@@ -859,7 +850,7 @@
         class="ui-btn ui-btn-ghost ui-btn-sm self-start"
         (click)="addItem()"
       >
-        <app-icon name="plus" [size]="15" />Agregar otro
+        <app-icon name="plus" [size]="15" />{{ 'sales.addAnother' | tx }}
       </button>
 
       <!-- Total y emitir -->
@@ -868,29 +859,29 @@
           class="m-0 ml-auto grid w-full max-w-[16rem] grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.88rem]"
         >
           @if (totals().discounts > 0) {
-            <dt class="text-dim">Descuentos</dt>
+            <dt class="text-dim">{{ 'sales.discounts' | tx }}</dt>
             <dd class="m-0 text-right">
               −{{ totals().discounts | currency: 'PEN' : symbol() }}
             </dd>
           }
-          <dt class="text-dim">Subtotal</dt>
+          <dt class="text-dim">{{ 'sales.subtotal' | tx }}</dt>
           <dd class="m-0 text-right">{{ totals().base | currency: 'PEN' : symbol() }}</dd>
           <dt class="text-dim">IGV (18%)</dt>
           <dd class="m-0 text-right">{{ igvAPay() | currency: 'PEN' : symbol() }}</dd>
           @if (chosenPrepayments().length > 0) {
-            <dt class="text-dim">Precio de venta</dt>
+            <dt class="text-dim">{{ 'sales.salePrice' | tx }}</dt>
             <dd class="m-0 text-right">{{ totals().total | currency: 'PEN' : symbol() }}</dd>
-            <dt class="text-dim">Anticipos</dt>
+            <dt class="text-dim">{{ 'sales.prepayments' | tx }}</dt>
             <dd class="m-0 text-right">
               −{{ totals().total - totalAPay() | currency: 'PEN' : symbol() }}
             </dd>
           }
-          <dt class="text-base font-semibold">Total</dt>
+          <dt class="text-base font-semibold">{{ 'common.total' | tx }}</dt>
           <dd class="m-0 text-right text-base font-semibold">
             {{ totalAPay() | currency: 'PEN' : symbol() }}
           </dd>
           @if (isInvoice() && atCredit() && pendingNet() < totalAPay()) {
-            <dt class="text-dim">Neto pendiente</dt>
+            <dt class="text-dim">{{ 'sales.netPending' | tx }}</dt>
             <dd class="m-0 text-right">{{ pendingNet() | currency: 'PEN' : symbol() }}</dd>
           }
         </dl>
@@ -907,7 +898,7 @@
         }
 
         <div class="flex flex-wrap items-center justify-end gap-3">
-          <span class="text-xs text-dim max-sm:hidden">Ctrl + Enter para emitir</span>
+          <span class="text-xs text-dim max-sm:hidden">{{ 'sales.ctrlEnterIssue' | tx }}</span>
           <button
             type="submit"
             class="ui-btn ui-btn-primary max-sm:w-full"
@@ -920,10 +911,10 @@
             />
             {{
               issuing()
-                ? 'Enviando a SUNAT…'
+                ? ('sales.sendingSunat' | tx)
                 : isInvoice()
-                  ? 'Emitir factura electrónica'
-                  : 'Emitir boleta electrónica'
+                  ? ('sales.issueElectronicInvoice' | tx)
+                  : ('sales.issueElectronicReceipt' | tx)
             }}
           </button>
         </div>

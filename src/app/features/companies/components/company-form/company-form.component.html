@@ -1,6 +1,6 @@
 @if (loading()) {
   <div class="ui-card ui-empty">
-    <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando los datos de la empresa…
+    <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'companies.loadingCompanyDetails' | tx }}
   </div>
 } @else {
   @if (queryingRuc()) {
@@ -10,7 +10,7 @@
       aria-live="polite"
     >
       <div class="ui-card flex items-center gap-3">
-        <app-icon name="loader-circle" [size]="22" class="ui-spin" />Consultando RUC…
+        <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'companies.lookingUpRuc' | tx }}
       </div>
     </div>
   }
@@ -26,8 +26,7 @@
       <div class="ui-alert is-info">
         <app-icon name="info" [size]="17" />
         <span>
-          Registra la empresa con los datos de su <strong>ficha RUC</strong> en SUNAT. Quedarás como
-          su administrador. El certificado digital y el usuario SOL se configuran después.
+          {{ 'companies.registerCompanyDetailsIts' | tx }} <strong>{{ 'companies.rucRecord' | tx }}</strong> {{ 'companies.sunatWillItsAdministratorDigital' | tx }}
         </span>
       </div>
     }
@@ -36,8 +35,8 @@
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="building-2" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title">Datos de la empresa</h2>
-          <div class="ui-card-subtitle">Salen en todos los comprobantes que emitas.</div>
+          <h2 class="ui-card-title">{{ 'common.companyDetails' | tx }}</h2>
+          <div class="ui-card-subtitle">{{ 'companies.theyAppearEveryDocumentIssue' | tx }}</div>
         </div>
       </div>
       @if (rucNotice(); as notice) {
@@ -83,8 +82,8 @@
               <button
                 type="button"
                 class="ui-input-action"
-                title="Buscar en SUNAT"
-                aria-label="Buscar el RUC en SUNAT"
+                [title]="'companies.lookUpSunat' | tx"
+                [attr.aria-label]="'companies.lookUpRucSunat' | tx"
                 [disabled]="queryingRuc()"
                 (mousedown)="$event.preventDefault()"
                 (click)="queryRuc($event)"
@@ -100,30 +99,30 @@
           @if (error('ruc'); as e) {
             <p class="ui-field-error">{{ e }}</p>
           } @else if (mode() === 'edit') {
-            <p id="ruc-help" class="ui-field-help">El RUC no se puede cambiar.</p>
+            <p id="ruc-help" class="ui-field-help">{{ 'companies.rucCannotChanged' | tx }}</p>
           } @else if (!showData()) {
             <p id="ruc-help" class="ui-field-help">
-              Pulsa Enter o la lupa: traemos la razón social y el domicilio desde SUNAT.
+              {{ 'companies.pressEnterMagnifierWeBring' | tx }}
             </p>
           }
         </div>
         @if (!showData()) {
           <p class="m-0 border-t border-line pt-3 text-sm text-muted">
-            ¿No aparece en SUNAT o prefieres escribirlo?
+            {{ 'companies.notFoundSunatPreferType' | tx }}
             <button type="button" class="ui-link" (click)="completeAMano()">
-              Completar a mano
+              {{ 'companies.fillHand' | tx }}
             </button>
           </p>
         }
         @if (showData()) {
           <div class="ui-field">
-            <label class="ui-label" for="legal-name">Razón social</label>
+            <label class="ui-label" for="legal-name">{{ 'common.legalName' | tx }}</label>
             <input
               id="legal-name"
               class="ui-input"
               formControlName="legalName"
               autocomplete="organization"
-              placeholder="Como figura en SUNAT"
+              [placeholder]="'companies.asRegisteredSunat' | tx"
               [class.is-invalid]="error('legalName')"
             />
             @if (error('legalName'); as e) {
@@ -132,13 +131,13 @@
           </div>
           <div class="ui-field" [class]="wizard() ? 'sm:col-span-2' : ''">
             <label class="ui-label" for="trade-name">
-              Nombre comercial <span class="font-normal text-dim">(opcional)</span>
+              {{ 'companies.tradeName' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span>
             </label>
             <input
               id="trade-name"
               class="ui-input"
               formControlName="tradeName"
-              placeholder="El nombre con el que te conocen tus clientes"
+              [placeholder]="'companies.nameCustomersKnow' | tx"
               [class.is-invalid]="error('tradeName')"
             />
             @if (error('tradeName'); as e) {
@@ -155,14 +154,14 @@
           <div class="ui-card-header">
             <span class="ui-kpi-icon"><app-icon name="map-pin" [size]="17" /></span>
             <div class="min-w-0 flex-1">
-              <h2 class="ui-card-title">Domicilio fiscal</h2>
-              <div class="ui-card-subtitle">El que figura en la ficha RUC.</div>
+              <h2 class="ui-card-title">{{ 'companies.taxAddress2' | tx }}</h2>
+              <div class="ui-card-subtitle">{{ 'companies.oneRucRecord' | tx }}</div>
             </div>
           </div>
           <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
             <div class="ui-field sm:col-span-2">
               <label class="ui-label" for="address"
-                >Dirección{{ wizard() ? ' del domicilio fiscal' : '' }}</label
+                >{{ 'companies.address' | tx: { wizard: (wizard() ? ('companies.taxAddress' | tx) : '') } }}</label
               >
               <input
                 id="address"
@@ -177,7 +176,7 @@
               }
             </div>
             <div class="ui-field">
-              <label class="ui-label" for="ubigeo">Distrito</label>
+              <label class="ui-label" for="ubigeo">{{ 'companies.district' | tx }}</label>
               <app-ubigeo-select
                 formControlName="ubigeo"
                 inputId="ubigeo"
@@ -187,12 +186,12 @@
               @if (error('ubigeo'); as e) {
                 <p class="ui-field-error">{{ e }}</p>
               } @else {
-                <p class="ui-field-help">Escribe el nombre y elige de la lista.</p>
+                <p class="ui-field-help">{{ 'companies.typeNameChooseFromList' | tx }}</p>
               }
             </div>
             <div class="ui-field">
               <label class="ui-label" for="neighborhood">
-                Urbanización <span class="font-normal text-dim">(opcional)</span>
+                {{ 'companies.neighborhood' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span>
               </label>
               <input
                 id="neighborhood"
@@ -213,11 +212,11 @@
               <span class="ui-kpi-icon"><app-icon name="phone" [size]="17" /></span>
               <span class="min-w-0 flex-1">
                 <span class="ui-card-title block"
-                  >Contacto
-                  <span class="font-sans text-sm font-normal text-dim">(opcional)</span></span
+                  >{{ 'common.contact' | tx }}
+                  <span class="font-sans text-sm font-normal text-dim">{{ 'common.optional' | tx }}</span></span
                 >
                 <span class="ui-card-subtitle block"
-                  >Correo, teléfono y cuenta de detracciones. Puedes completarlos después.</span
+                  >{{ 'companies.emailPhoneDetractionAccountCan' | tx }}</span
                 >
               </span>
               <app-icon name="chevron-down" [size]="17" class="company-contact-arrow" />
@@ -230,7 +229,7 @@
                 [name]="saving() ? 'loader-circle' : 'building-2'"
                 [size]="17"
                 [class.ui-spin]="saving()"
-              />{{ saving() ? 'Registrando…' : 'Registrar y continuar' }}
+              />{{ saving() ? ('companies.registering' | tx) : ('companies.registerContinue' | tx) }}
             </button>
           </div>
         } @else {
@@ -240,16 +239,16 @@
                 <span class="ui-kpi-icon"><app-icon name="phone" [size]="17" /></span>
                 <div class="min-w-0 flex-1">
                   <h2 class="ui-card-title">
-                    Contacto <span class="font-sans text-sm font-normal text-dim">(opcional)</span>
+                    {{ 'common.contact' | tx }} <span class="font-sans text-sm font-normal text-dim">{{ 'common.optional' | tx }}</span>
                   </h2>
-                  <div class="ui-card-subtitle">Aparecen en el PDF del comprobante.</div>
+                  <div class="ui-card-subtitle">{{ 'companies.theyAppearDocumentPdf' | tx }}</div>
                 </div>
               </div>
               <ng-container [ngTemplateOutlet]="fieldContact" />
               <div class="ui-actions ui-actions--card">
                 @if (mode() === 'register') {
                   <a routerLink="/start" class="ui-btn ui-btn-ghost">
-                    <app-icon name="x" [size]="17" />Cancelar
+                    <app-icon name="x" [size]="17" />{{ 'common.cancel' | tx }}
                   </a>
                 }
                 <button
@@ -258,11 +257,11 @@
                   [disabled]="saving() || (mode() === 'edit' && form.pristine)"
                 >
                   @if (saving()) {
-                    <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+                    <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'common.saving' | tx }}
                   } @else if (mode() === 'register') {
-                    <app-icon name="plus" [size]="17" />Registrar empresa
+                    <app-icon name="plus" [size]="17" />{{ 'common.registerCompany' | tx }}
                   } @else {
-                    <app-icon name="save" [size]="17" />Guardar cambios
+                    <app-icon name="save" [size]="17" />{{ 'common.saveChanges' | tx }}
                   }
                 </button>
               </div>
@@ -290,7 +289,7 @@
   <div [formGroup]="form">
     <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label" for="email">Correo</label>
+        <label class="ui-label" for="email">{{ 'common.email' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="mail" [size]="18" />
           <input
@@ -308,7 +307,7 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="phone">Teléfono</label>
+        <label class="ui-label" for="phone">{{ 'common.phone' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="phone" [size]="18" />
           <input
@@ -327,7 +326,7 @@
       </div>
       <div class="ui-field">
         <label class="ui-label" for="detraction-account"
-          >Cuenta de detracciones <span class="font-normal text-dim">(opcional)</span></label
+          >{{ 'common.detractionAccount' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
         >
         <input
           id="detraction-account"
@@ -342,12 +341,12 @@
           <p class="ui-field-error">{{ e }}</p>
         } @else {
           <span class="text-[0.7rem] text-dim"
-            >Tu cuenta en el Banco de la Nación: se propone en las facturas con detracción.</span
+            >{{ 'companies.bancoDeLaNaciN' | tx }}</span
           >
         }
       </div>
       <div class="ui-field sm:col-span-2">
-        <span class="ui-label">Logo <span class="font-normal text-dim">(opcional)</span></span>
+        <span class="ui-label">{{ 'companies.logo' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></span>
         <div class="flex flex-wrap items-center gap-3">
           <div
             class="flex h-20 w-36 items-center justify-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2 p-1.5"
@@ -355,7 +354,7 @@
             @if (logoPreview(); as url) {
               <img
                 [src]="url"
-                alt="Logo de la empresa"
+                [alt]="'companies.companyLogo' | tx"
                 class="h-full w-full object-contain"
               />
             } @else {
@@ -366,7 +365,7 @@
             <div class="flex flex-wrap gap-2">
               <label class="ui-btn ui-btn-ghost ui-btn-sm cursor-pointer">
                 <app-icon name="upload" [size]="15" />{{
-                  logoPreview() ? 'Cambiar logo' : 'Subir logo'
+                  logoPreview() ? ('companies.changeLogo' | tx) : ('companies.uploadLogo' | tx)
                 }}
                 <input
                   type="file"
@@ -381,13 +380,12 @@
                   class="ui-btn ui-btn-ghost ui-btn-sm"
                   (click)="removeChosenLogo()"
                 >
-                  <app-icon name="trash-2" [size]="15" />Quitar
+                  <app-icon name="trash-2" [size]="15" />{{ 'companies.remove' | tx }}
                 </button>
               }
             </div>
             <span class="text-[0.7rem] text-dim"
-              >PNG o JPG de hasta 500 KB. Sale en el PDF A4 y en el ticket; mejor con fondo
-              blanco.</span
+              >{{ 'companies.pngJpgUp500Kb' | tx }}</span
             >
             @if (errorLogo(); as e) {
               <p class="ui-field-error">{{ e }}</p>

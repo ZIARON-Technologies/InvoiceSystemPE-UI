@@ -12,14 +12,17 @@ import {
   StartStepsComponent,
   startSteps,
 } from '../../../../shared/components/start-steps/start-steps.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
+import { LanguageSelectComponent } from '../../../../shared/components/language-select/language-select.component';
 /**
  * Marco de las pantallas sin sesión (inicio de sesión, recuperar contraseña): panel de marca a la
  * izquierda (solo desde 1024 px) y el formulario a la derecha. Estilos: styles.css, sección 6.
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, BrandComponent, IconComponent, StartStepsComponent],
+  imports: [TxPipe, RouterOutlet, BrandComponent, IconComponent, StartStepsComponent, LanguageSelectComponent],
   template: `
     <div class="auth-page">
       <aside class="auth-aside">
@@ -27,23 +30,22 @@ import {
 
         @if (isRecord()) {
           <div>
-            <p class="auth-aside-kicker">Empieza en minutos</p>
+            <p class="auth-aside-kicker">{{ 'common.getStartedMinutes' | tx }}</p>
             <h2 class="auth-aside-title">
-              Cuatro pasos y<br />
-              <em>empiezas a facturar.</em>
+              {{ 'auth.fourSteps' | tx }}<br />
+              <em>{{ 'auth.startInvoicing' | tx }}</em>
             </h2>
             <app-start-steps [steps]="recordSteps" />
             <p class="auth-aside-note">
-              <app-icon name="monitor" [size]="16" />Funciona en el navegador de tu computadora,
-              tablet o celular. No hay nada que instalar.
+              <app-icon name="monitor" [size]="16" />{{ 'auth.worksBrowserComputerTabletPhone' | tx }}
             </p>
           </div>
         } @else {
           <div>
-            <p class="auth-aside-kicker">Facturación electrónica SUNAT</p>
+            <p class="auth-aside-kicker">{{ 'auth.sunatElectronicInvoicing' | tx }}</p>
             <h2 class="auth-aside-title">
-              Factura y boleta en segundos,<br />
-              <em>siempre en regla con SUNAT.</em>
+              {{ 'auth.invoicesReceiptsSeconds' | tx }}<br />
+              <em>{{ 'auth.alwaysCompliantSunat' | tx }}</em>
             </h2>
             <ul class="auth-aside-list">
               @for (point of points; track point) {
@@ -53,16 +55,18 @@ import {
           </div>
         }
 
-        <p class="auth-aside-foot m-0">Un producto de <strong>ZIARON Technologies</strong></p>
+        <p class="auth-aside-foot m-0">{{ 'common.product' | tx }} <strong>ZIARON Technologies</strong></p>
       </aside>
 
       <main class="auth-main">
         <div class="auth-top">
           <div appBrand></div>
+          <span class="flex-1"></span>
+          <app-language-select />
           <button
             type="button"
             class="app-header-btn"
-            [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+            [attr.aria-label]="theme.isDark() ? ('common.switchLightMode' | tx) : ('common.switchDarkMode' | tx)"
             (click)="theme.change(theme.isDark() ? 'light' : 'dark')"
           >
             <app-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="19" />
@@ -74,7 +78,7 @@ import {
         </div>
 
         <div class="auth-foot">
-          <span>© {{ year }} InvoiceSystem · v{{ version }}</span>
+          <span>{{ 'common.invoicesystemV' | tx: { year: (year), version: (version) } }}</span>
         </div>
       </main>
     </div>
@@ -107,10 +111,10 @@ export class AuthLayoutComponent {
   );
 
   protected readonly points = [
-    'Facturas, boletas, notas y guías de remisión, con PDF A4 o ticket de 80 mm listo para imprimir.',
-    'El estado en SUNAT de cada comprobante a la vista; reintentos y resúmenes diarios van solos.',
-    'Varias empresas y usuarios en una sola cuenta, cada uno con sus permisos.',
-    'Tu cuenta protegida con verificación en dos pasos.',
+    tx('auth.invoicesReceiptsNotesDespatchAdvices'),
+    tx('extra.sunatStatusEveryDocumentGlance'),
+    tx('auth.severalCompaniesUsersOneAccount'),
+    tx('auth.accountProtectedTwoStepVerification'),
   ];
 
   /** Al crear la cuenta se está en el primer paso; los demás siguen en el asistente de inicio. */

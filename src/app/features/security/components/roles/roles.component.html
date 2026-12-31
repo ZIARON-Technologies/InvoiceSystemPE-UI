@@ -1,8 +1,7 @@
 <div class="flex flex-col gap-4">
   <div class="flex flex-wrap items-center gap-3">
     <p class="m-0 min-w-0 flex-1 basis-80 text-muted">
-      Un perfil define lo que puede hacer una persona en la empresa. Aplica a todas las empresas de
-      tu cuenta.
+      {{ 'security.roleDefinesWhatPersonCan' | tx }}
     </p>
     <button
       type="button"
@@ -10,19 +9,19 @@
       [disabled]="loading()"
       (click)="open(null)"
     >
-      <app-icon name="plus" [size]="17" />Nuevo perfil
+      <app-icon name="plus" [size]="17" />{{ 'security.newRole' | tx }}
     </button>
   </div>
 
   @if (loading()) {
     <div class="ui-card ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   } @else if (loadError(); as message) {
     <div class="ui-card ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else {
@@ -38,7 +37,7 @@
               <div class="ui-card-subtitle">
                 {{ role.users }} {{ role.users === 1 ? 'user' : 'users' }}
                 @if (role.isPredefined) {
-                  · predefinido
+                  {{ 'security.predefined' | tx }}
                 }
               </div>
             </div>
@@ -46,8 +45,8 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                [attr.aria-label]="'Editar el perfil ' + role.name"
-                title="Editar"
+                [attr.aria-label]="('security.editRole' | tx) + role.name"
+                [title]="'integrations.edit' | tx"
                 (click)="open(role)"
               >
                 <app-icon name="pencil" [size]="17" />
@@ -55,11 +54,11 @@
               <button
                 type="button"
                 class="ui-icon-btn is-danger"
-                [attr.aria-label]="'Eliminar el perfil ' + role.name"
+                [attr.aria-label]="('security.deleteRole' | tx) + role.name"
                 [disabled]="role.users > 0"
                 [title]="
                   role.users > 0
-                    ? 'Tiene usuarios: cámbiales el perfil antes de eliminarlo'
+                    ? ('security.hasUsersChangeTheirRole' | tx)
                     : 'Eliminar'
                 "
                 (click)="remove(role)"
@@ -74,7 +73,7 @@
             }
             @if (role.isAdmin) {
               <span class="ui-tag is-primary self-start"
-                ><app-icon name="check" [size]="13" />Todos los permisos</span
+                ><app-icon name="check" [size]="13" />{{ 'security.allPermissions' | tx }}</span
               >
             } @else {
               <div class="flex flex-wrap gap-1.5">
@@ -93,8 +92,8 @@
 <app-modal
   [(isOpen)]="isOpen"
   width="lg"
-  [title]="editing() ? 'Editar perfil' : 'Nuevo perfil'"
-  subtitle="Marca lo que podrán hacer las personas con este perfil."
+  [title]="editing() ? ('security.editRole2' | tx) : ('security.newRole' | tx)"
+  [subtitle]="'extra.selectWhatPeopleRoleWill' | tx"
 >
   <form
     id="form-role"
@@ -105,12 +104,12 @@
   >
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div class="ui-field">
-        <label class="ui-label" for="role-name">Nombre</label>
+        <label class="ui-label" for="role-name">{{ 'common.name' | tx }}</label>
         <input
           id="role-name"
           class="ui-input"
           formControlName="name"
-          placeholder="Ejemplo: Caja"
+          [placeholder]="'security.exampleCashier' | tx"
           [class.is-invalid]="error('name')"
         />
         @if (error('name'); as e) {
@@ -119,13 +118,13 @@
       </div>
       <div class="ui-field">
         <label class="ui-label" for="role-description"
-          >Descripción <span class="font-normal text-dim">(opcional)</span></label
+          >{{ 'common.description' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
         >
         <input
           id="role-description"
           class="ui-input"
           formControlName="description"
-          placeholder="Para qué sirve este perfil"
+          [placeholder]="'security.whatRole' | tx"
           [class.is-invalid]="error('description')"
         />
         @if (error('description'); as e) {
@@ -135,7 +134,7 @@
     </div>
 
     <div class="flex flex-col gap-3">
-      <span class="ui-label">Permisos</span>
+      <span class="ui-label">{{ 'security.permissions' | tx }}</span>
       @for (module of modules(); track module.name) {
         @let status = moduleStatus(module);
         <fieldset class="m-0 rounded-lg border border-line p-0">
@@ -175,12 +174,12 @@
     </div>
   </form>
   <ng-container pie>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">{{ 'common.cancel' | tx }}</button>
     <button type="submit" form="form-role" class="ui-btn ui-btn-primary" [disabled]="saving()">
       @if (saving()) {
-        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'common.saving' | tx }}
       } @else {
-        {{ editing() ? 'Guardar cambios' : 'Crear perfil' }}
+        {{ editing() ? ('common.saveChanges' | tx) : ('security.createRole' | tx) }}
       }
     </button>
   </ng-container>

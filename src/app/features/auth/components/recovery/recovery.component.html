@@ -1,33 +1,31 @@
 <div>
-  <h1 class="auth-title">Recupera tu contraseña</h1>
+  <h1 class="auth-title">{{ 'auth.recoverPassword' | tx }}</h1>
   <p class="auth-subtitle">
-    Escribe el correo con el que ingresas y elige cómo quieres recibir la ayuda.
+    {{ 'auth.enterEmailSignChooseHow' | tx }}
   </p>
 </div>
 
 @if (completed()) {
   <div class="ui-alert is-ok" role="status">
     <app-icon name="circle-check" [size]="17" />
-    <span><strong>Contraseña actualizada.</strong> Ya puedes iniciar sesión con la nueva.</span>
+    <span><strong>{{ 'auth.passwordUpdated' | tx }}</strong> {{ 'auth.canNowSignNewOne' | tx }}</span>
   </div>
   <a [routerLink]="paths.login" class="ui-btn ui-btn-primary ui-btn-lg w-full"
-    >Iniciar sesión <app-icon name="arrow-right" [size]="18"
+    >{{ 'auth.sign2' | tx }} <app-icon name="arrow-right" [size]="18"
   /></a>
 } @else if (aSent(); as destination) {
   @if (method() === 'link') {
     <div class="ui-alert is-ok" role="status">
       <app-icon name="circle-check" [size]="17" />
       <span>
-        <strong>Revisa tu correo.</strong> Si <strong>{{ destination }}</strong> tiene una cuenta, en
-        unos minutos recibirá el enlace. Mira también la carpeta de correo no deseado.
+        <strong>{{ 'auth.checkEmail' | tx }}</strong> {{ 'auth.if' | tx }} <strong>{{ destination }}</strong> {{ 'auth.hasAccountWillReceiveLink' | tx }}
       </span>
     </div>
   } @else {
     <div class="ui-alert is-ok" role="status">
       <app-icon name="mail" [size]="17" />
       <span>
-        Si <strong>{{ destination }}</strong> tiene una cuenta, le enviamos un código de 6 dígitos.
-        Escríbelo aquí junto con tu contraseña nueva.
+        {{ 'auth.if' | tx }} <strong>{{ destination }}</strong> {{ 'auth.hasAccountWeSent6' | tx }}
       </span>
     </div>
     <form
@@ -37,7 +35,7 @@
       (submit)="save($event)"
     >
       <div class="ui-field">
-        <label class="ui-label" for="code">Código del correo</label>
+        <label class="ui-label" for="code">{{ 'auth.emailCode' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="key-round" [size]="18" />
           <input
@@ -54,11 +52,11 @@
         @if (errorReset('code'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         } @else {
-          <p class="ui-field-help">Vence en unos minutos y solo admite pocos intentos.</p>
+          <p class="ui-field-help">{{ 'auth.expiresFewMinutesAllowsOnly' | tx }}</p>
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="new-password">Contraseña nueva</label>
+        <label class="ui-label" for="new-password">{{ 'common.newPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
@@ -72,7 +70,7 @@
           <button
             type="button"
             class="ui-input-action"
-            [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+            [attr.aria-label]="passwordView() ? ('common.hidePassword' | tx) : ('common.showPassword' | tx)"
             [attr.aria-pressed]="passwordView()"
             (click)="passwordView.set(!passwordView())"
           >
@@ -93,7 +91,7 @@
         }
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
+        <label class="ui-label" for="confirmation">{{ 'common.repeatNewPassword' | tx }}</label>
         <div class="ui-input-wrap">
           <app-icon name="lock" [size]="18" />
           <input
@@ -116,9 +114,9 @@
       }
       <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="saving()">
         @if (saving()) {
-          <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
+          <app-icon name="loader-circle" [size]="18" class="ui-spin" />{{ 'common.saving' | tx }}
         } @else {
-          Guardar contraseña <app-icon name="arrow-right" [size]="18" />
+          {{ 'auth.savePassword' | tx }} <app-icon name="arrow-right" [size]="18" />
         }
       </button>
     </form>
@@ -127,18 +125,17 @@
     <div class="ui-alert is-info">
       <app-icon name="info" [size]="17" />
       <span>
-        El envío de correos todavía no está activo. Si olvidaste tu contraseña, pide ayuda al
-        administrador del sistema.
+        {{ 'auth.emailSendingNotActiveYet' | tx }}
       </span>
     </div>
   }
   <button type="button" class="ui-link self-start text-left" (click)="otherTime()">
-    ¿No llegó? Revisa el correo o pide otro
+    {{ 'auth.didnTGetCheckEmail' | tx }}
   </button>
 } @else {
   <form class="flex flex-col gap-4" novalidate (submit)="send($event)">
     <div class="ui-field">
-      <label class="ui-label" for="email">Correo electrónico</label>
+      <label class="ui-label" for="email">{{ 'common.emailAddress' | tx }}</label>
       <div class="ui-input-wrap">
         <app-icon name="mail" [size]="18" />
         <input
@@ -159,15 +156,15 @@
         <p class="ui-field-error" id="email-error">
           {{
             email.hasError('required')
-              ? 'Escribe tu correo.'
-              : 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
+              ? ('auth.enterEmail' | tx)
+              : ('common.emailDoesNotLookValid' | tx)
           }}
         </p>
       }
     </div>
 
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend class="ui-label mb-2">¿Cómo quieres recuperarla?</legend>
+      <legend class="ui-label mb-2">{{ 'auth.howDoWantRecover' | tx }}</legend>
       <label class="ui-check">
         <input
           type="radio"
@@ -175,7 +172,7 @@
           [checked]="method() === 'link'"
           (change)="method.set('link')"
         />
-        Enviarme un enlace para crear una contraseña nueva
+        {{ 'auth.sendMeLinkCreateNew' | tx }}
       </label>
       <label class="ui-check">
         <input
@@ -184,23 +181,23 @@
           [checked]="method() === 'code'"
           (change)="method.set('code')"
         />
-        Enviarme un código de 6 dígitos para escribirlo aquí
+        {{ 'auth.sendMe6DigitCode' | tx }}
       </label>
     </fieldset>
 
     @if (error()) {
       <div class="ui-alert is-err" role="alert">
         <app-icon name="circle-alert" [size]="17" />
-        <span>No pudimos conectar con el servidor. Revisa tu internet e intenta de nuevo.</span>
+        <span>{{ 'common.weCouldNotReachServer' | tx }}</span>
       </div>
     }
 
     <button type="submit" class="ui-btn ui-btn-primary ui-btn-lg w-full" [disabled]="sending()">
       @if (sending()) {
         <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-        Enviando…
+        {{ 'auth.sending' | tx }}
       } @else {
-        {{ method() === 'code' ? 'Enviar código' : 'Enviar enlace' }}
+        {{ method() === 'code' ? ('common.sendCode' | tx) : ('common.sendLink' | tx) }}
       }
     </button>
   </form>
@@ -209,6 +206,6 @@
 @if (!completed()) {
   <a [routerLink]="paths.login" class="ui-link inline-flex items-center gap-1.5 self-start">
     <app-icon name="arrow-left" [size]="16" />
-    Volver a iniciar sesión
+    {{ 'auth.signAgain' | tx }}
   </a>
 }

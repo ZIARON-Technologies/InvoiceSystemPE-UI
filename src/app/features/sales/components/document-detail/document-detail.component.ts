@@ -31,14 +31,16 @@ import { saveAsFile, timeBrand } from '../../../../core/utils/files';
 import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Detalle de un comprobante con su estado en SUNAT: mensaje claro, observaciones, ítems, totales y las
  * acciones de descargar (XML y constancia) y reenviar. Lo usan la pantalla de emitir (resultado) y la lista.
  */
 @Component({
   selector: 'app-document-detail',
-  imports: [RouterLink, IconComponent, ModalComponent, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [TxPipe, RouterLink, IconComponent, ModalComponent, CurrencyPipe, DatePipe, DecimalPipe],
   templateUrl: './document-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,7 +69,7 @@ export class DocumentDetailComponent {
   protected readonly sharedLink = signal<DocumentShareLinkDetail | null>(null);
   protected readonly openLinkModal = signal(false);
   protected readonly typeName = computed(
-    () => DOCUMENT_TYPE_NAME[this.document().documentType] ?? 'Comprobante',
+    () => DOCUMENT_TYPE_NAME[this.document().documentType] ?? tx('common.document'),
   );
   protected readonly status = computed(() =>
     statusView(this.document().status, this.document().nextAttemptAt),
@@ -146,34 +148,34 @@ export class DocumentDetailComponent {
       `${symbol}${amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const lines: string[] = [];
     if (c.isPrepayment) {
-      lines.push('Factura por un anticipo recibido.');
+      lines.push(tx('sales.invoicePrepaymentReceived2'));
     }
     for (const a of c.prepayments ?? []) {
-      lines.push(`Anticipo descontado: ${a.seriesNumber} por ${dinero(a.total, this.symbol())}.`);
+      lines.push(tx('sales.prepaymentDeducted', { seriesNumber: a.seriesNumber, symbol: dinero(a.total, this.symbol()) }));
     }
     if (isExport(c.operationType)) {
       const type = INVOICE_OPERATION_TYPES.find((o) => o.code === c.operationType)?.name;
-      lines.push(`${type ?? 'Exportación'}: sin IGV.`);
+      lines.push(tx('sales.withoutIgv', { type: type ?? tx('sales.export') }));
     }
     if (c.exchangeRate && c.currency !== 'PEN') {
-      lines.push(`Tipo de cambio: S/ ${c.exchangeRate.toFixed(3)}.`);
+      lines.push(tx('sales.exchangeRateS', { toFixed: c.exchangeRate.toFixed(3) }));
     }
     if (c.detraction) {
       const d = c.detraction;
       lines.push(
-        `Detracción ${d.percentage} % (bien o servicio ${d.code}): ${dinero(d.amount, 'S/ ')} a la cuenta ${d.account} del Banco de la Nación.`,
+        tx('sales.detractionGoodServiceBancoDe', { percentage: d.percentage, code: d.code, amount: dinero(d.amount, 'S/ '), account: d.account }),
       );
     }
     if (c.perception) {
       const p = c.perception;
       const regime = PERCEPTION_REGIMES.find((r) => r.code === p.code)?.name ?? p.code;
       lines.push(
-        `Percepción (${regime}): ${dinero(p.amount, 'S/ ')}. Total a cobrar con percepción: ${dinero(p.total, 'S/ ')}.`,
+        tx('sales.perceptionTotalCollectPerception', { regime: regime, amount: dinero(p.amount, 'S/ '), total: dinero(p.total, 'S/ ') }),
       );
     }
     if (c.withholding) {
       lines.push(
-        `Retención del IGV ${c.withholding.percentage} %: ${dinero(c.withholding.amount, this.symbol())}.`,
+        tx('sales.igvWithholding', { percentage: c.withholding.percentage, symbol: dinero(c.withholding.amount, this.symbol()) }),
       );
     }
     return lines;
@@ -193,10 +195,10 @@ export class DocumentDetailComponent {
         {
           '01': 'Factura',
           '03': 'Boleta',
-          '07': 'Nota-de-credito',
-          '08': 'Nota-de-debito',
+          '07': tx('sales.creditNote2'),
+          '08': tx('sales.debitNote2'),
         } as Record<string, string>
-      )[this.document().documentType] ?? 'Comprobante';
+      )[this.document().documentType] ?? tx('common.document');
     return `${type}_${this.document().seriesNumber}_${format}_${timeBrand()}.${extension}`;
   }
 
@@ -208,10 +210,10 @@ export class DocumentDetailComponent {
           response,
           file === 'xml'
             ? this.downloadName('XML', 'xml')
-            : this.downloadName('Constancia-SUNAT', 'zip'),
+            : this.downloadName(tx('sales.sunatReceipt2'), 'zip'),
         ),
       error: (error: unknown) =>
-        this.toast.show(errorMessage(error, 'No pudimos descargar el archivo.'), 'err'),
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotDownloadFile')), 'err'),
     });
   }
 
@@ -227,12 +229,12 @@ export class DocumentDetailComponent {
         this.downloadingPdf.set(false);
         saveAsFile(
           response,
-          this.downloadName(format === 'A4' ? 'A4' : 'Ticket-80mm', 'pdf'),
+          this.downloadName(format === 'A4' ? 'A4' : tx('sales.ticket80mm'), 'pdf'),
         );
       },
       error: (error: unknown) => {
         this.downloadingPdf.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos generar el PDF.'), 'err');
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotGeneratePdf')), 'err');
       },
     });
   }
@@ -268,19 +270,19 @@ export class DocumentDetailComponent {
   protected async requestVoiding(): Promise<void> {
     const reason = this.voidingReason().trim();
     if (!reason || reason.length > 100) {
-      this.toast.show('Escribe un motivo de hasta 100 caracteres.', 'err');
+      this.toast.show(tx('sales.enterReasonUp100Characters'), 'err');
       return;
     }
     const c = this.document();
     if (
       !(await this.confirm.ask({
-        title: 'Confirmar anulación',
-        message: `Solicitarás la anulación de ${this.typeName().toLowerCase()} ${c.seriesNumber}. ${
+        title: tx('sales.confirmVoiding'),
+        message: tx('sales.willRequestVoiding', { typeName: this.typeName().toLowerCase(), seriesNumber: c.seriesNumber, startsWith: 
           c.seriesNumber.toUpperCase().startsWith('B')
-            ? 'Se enviará a SUNAT en un resumen diario.'
-            : 'Se enviará a SUNAT en una comunicación de baja.'
-        }`,
-        accept: 'Sí, solicitar anulación',
+            ? tx('sales.willSentSunatDailySummary')
+            : tx('sales.willSentSunatVoidingCommunication')
+         }),
+        accept: tx('sales.yesRequestVoiding'),
         danger: true,
       }))
     ) {
@@ -292,7 +294,7 @@ export class DocumentDetailComponent {
         this.voiding.set(false);
         this.modalVoidOpen.set(false);
         this.toast.show(
-          'La solicitud de anulación quedó registrada y será enviada a SUNAT.',
+          tx('sales.voidingRequestWasRecordedWill'),
           'info',
         );
         // Se vuelve a leer para mostrar "Anulación en proceso" y quitar las acciones que ya no aplican.
@@ -303,7 +305,7 @@ export class DocumentDetailComponent {
       },
       error: (error: unknown) => {
         this.voiding.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos solicitar la anulación.'), 'err');
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotRequestVoiding')), 'err');
       },
     });
   }
@@ -328,15 +330,15 @@ export class DocumentDetailComponent {
     }
     const email = this.destinationEmail().trim();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.emailError.set('Ese correo no parece válido. Ejemplo: cliente@empresa.pe');
+      this.emailError.set(tx('sales.emailDoesNotLookValid'));
       return;
     }
     const c = this.document();
     if (
       !(await this.confirm.ask({
-        title: `¿Enviar ${this.typeName().toLowerCase()} por correo?`,
-        message: `${c.seriesNumber} llegará con el PDF y el XML a ${email || 'el correo registrado del cliente'}.`,
-        accept: 'Sí, enviar',
+        title: tx('sales.sendEmail2', { typeName: this.typeName().toLowerCase() }),
+        message: tx('sales.willArrivePdfXml', { seriesNumber: c.seriesNumber, email: email || tx('sales.customerSRegisteredEmail') }),
+        accept: tx('common.yesSend'),
       }))
     ) {
       return;
@@ -346,13 +348,13 @@ export class DocumentDetailComponent {
       next: (destination) => {
         this.emailSending.set(false);
         this.openEmailModal.set(false);
-        this.toast.show(`Enviamos ${c.seriesNumber} a ${destination}.`, 'ok');
+        this.toast.show(tx('sales.weSent', { seriesNumber: c.seriesNumber, destination: destination }), 'ok');
       },
       error: (error: unknown) => {
         this.emailSending.set(false);
         const errors = errorsByField(error);
         this.emailError.set(
-          errors['email'] ?? errorMessage(error, 'No pudimos enviar el correo.'),
+          errors['email'] ?? errorMessage(error, tx('sales.weCouldNotSendEmail')),
         );
       },
     });
@@ -366,9 +368,9 @@ export class DocumentDetailComponent {
     const c = this.document();
     if (
       !(await this.confirm.ask({
-        title: '¿Crear enlace para compartir?',
-        message: `Cualquier persona con el enlace podrá descargar el PDF de ${this.typeName().toLowerCase()} ${c.seriesNumber} hasta su vencimiento.`,
-        accept: 'Sí, crear enlace',
+        title: tx('sales.createShareLink'),
+        message: tx('sales.anyoneLinkWillAbleDownload', { typeName: this.typeName().toLowerCase(), seriesNumber: c.seriesNumber }),
+        accept: tx('sales.yesCreateLink'),
       }))
     ) {
       return;
@@ -383,7 +385,7 @@ export class DocumentDetailComponent {
       error: (error: unknown) => {
         this.creatingLink.set(false);
         this.toast.show(
-          errorMessage(error, 'No pudimos crear el enlace para compartir.'),
+          errorMessage(error, tx('sales.weCouldNotCreateShare')),
           'err',
         );
       },
@@ -397,8 +399,8 @@ export class DocumentDetailComponent {
       return;
     }
     navigator.clipboard?.writeText(link.documentUrl).then(
-      () => this.toast.show('Enlace copiado.', 'ok'),
-      () => this.toast.show('No pudimos copiarlo. Selecciónalo y cópialo manualmente.', 'info'),
+      () => this.toast.show(tx('sales.linkCopied'), 'ok'),
+      () => this.toast.show(tx('sales.weCouldNotCopySelect'), 'info'),
     );
   }
 
@@ -410,9 +412,9 @@ export class DocumentDetailComponent {
     }
     if (
       !(await this.confirm.ask({
-        title: '¿Revocar enlace compartido?',
-        message: 'El enlace dejará de funcionar de inmediato y no podrá recuperarse.',
-        accept: 'Sí, revocar enlace',
+        title: tx('sales.revokeSharedLink'),
+        message: tx('sales.linkWillStopWorkingImmediately'),
+        accept: tx('sales.yesRevokeLink'),
         danger: true,
       }))
     ) {
@@ -422,10 +424,10 @@ export class DocumentDetailComponent {
       next: () => {
         this.openLinkModal.set(false);
         this.sharedLink.set(null);
-        this.toast.show('El enlace compartido fue revocado.', 'ok');
+        this.toast.show(tx('sales.sharedLinkWasRevoked'), 'ok');
       },
       error: (error: unknown) =>
-        this.toast.show(errorMessage(error, 'No pudimos revocar el enlace.'), 'err'),
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotRevokeLink')), 'err'),
     });
   }
 }

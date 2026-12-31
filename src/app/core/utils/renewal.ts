@@ -1,6 +1,7 @@
 import type { PlanStatus } from '../services/api/subscription.api';
 import { shortDate, peruToday } from './dates';
-
+
+import { tx } from '../i18n/tx';
 /** Desde cuántos días antes del fin del período se avisa que el plan está por vencer (igual que los correos). */
 export const RENEWAL_NOTICE_DAYS = 7;
 
@@ -30,9 +31,9 @@ export function notifyRenewal(days: number | null): days is number {
 /** Texto corto del vencimiento: "vence hoy", "vence mañana" o "vence en N días". */
 export function expirationText(days: number): string {
   if (days <= 0) {
-    return 'vence hoy';
+    return tx('core.expiresToday');
   }
-  return days === 1 ? 'vence mañana' : `vence en ${days} días`;
+  return days === 1 ? tx('core.expiresTomorrow') : tx('core.expiresDays', { days: days });
 }
 
 /** Fecha de fin del período en hora de Perú, como `dd/mm/aaaa`. */

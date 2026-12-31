@@ -3,20 +3,20 @@
     <label class="ui-search"
       ><app-icon name="search" [size]="17" /><input
         type="search"
-        placeholder="Buscar por código o descripción…"
+        [placeholder]="'catalogs.searchCodeDescription' | tx"
         [value]="search()"
         (input)="filter($event)"
     /></label>
     <select
       class="ui-select w-auto max-sm:w-full"
-      aria-label="Afectación del IGV"
+      [attr.aria-label]="'catalogs.igvTreatment2' | tx"
       [value]="affectation()"
       (change)="filterAffectation($event)"
     >
-      <option value="">Toda afectación</option>
-      <option value="10">Gravados</option>
-      <option value="20">Exonerados</option>
-      <option value="30">Inafectos</option>
+      <option value="">{{ 'catalogs.anyTaxTreatment' | tx }}</option>
+      <option value="10">{{ 'catalogs.taxed' | tx }}</option>
+      <option value="20">{{ 'catalogs.exempt' | tx }}</option>
+      <option value="30">{{ 'catalogs.notSubject' | tx }}</option>
     </select>
     <select
       class="ui-select w-auto max-sm:w-full"
@@ -24,20 +24,20 @@
       [value]="status()"
       (change)="filterStatus($event)"
     >
-      <option value="">Activos y desactivados</option>
-      <option value="active">Solo activos</option>
-      <option value="inactive">Solo desactivados</option>
+      <option value="">{{ 'catalogs.activeInactive' | tx }}</option>
+      <option value="active">{{ 'catalogs.activeOnly' | tx }}</option>
+      <option value="inactive">{{ 'catalogs.inactiveOnly' | tx }}</option>
     </select>
     <span class="flex-1 max-sm:hidden"></span>
     @if (canEdit()) {
       <button
         type="button"
         class="ui-btn ui-btn-primary ui-btn-icon-mobile"
-        aria-label="Nuevo producto"
-        title="Nuevo producto"
+        [attr.aria-label]="'catalogs.newProduct' | tx"
+        [title]="'catalogs.newProduct' | tx"
         (click)="open(null)"
       >
-        <app-icon name="plus" [size]="17" /><span class="ui-btn-text">Nuevo producto</span>
+        <app-icon name="plus" [size]="17" /><span class="ui-btn-text">{{ 'catalogs.newProduct' | tx }}</span>
       </button>
     }
   </div>
@@ -49,13 +49,13 @@
       <app-icon name="package" [size]="28" />
       <strong>{{
         products().length === 0 && !search() && !affectation()
-          ? 'Aún no tienes productos'
-          : 'Sin resultados'
+          ? ('catalogs.haveNoProductsYet' | tx)
+          : ('common.noResults' | tx)
       }}</strong>
-      Al emitir, cada ítem nuevo se guarda solo como producto. También puedes registrarlos aquí.
+      {{ 'catalogs.whenIssuingEachNewItem' | tx }}
       @if (canEdit()) {
         <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="open(null)">
-          <app-icon name="plus" [size]="15" />Registrar producto
+          <app-icon name="plus" [size]="15" />{{ 'catalogs.registerProduct' | tx }}
         </button>
       }
     </div>
@@ -64,12 +64,12 @@
       <table class="ui-table">
         <thead>
           <tr>
-            <th>Código</th>
-            <th>Descripción</th>
-            <th>Afectación</th>
-            <th>Precio</th>
-            <th>Vendido</th>
-            <th>Estado</th>
+            <th>{{ 'common.code' | tx }}</th>
+            <th>{{ 'common.description' | tx }}</th>
+            <th>{{ 'catalogs.taxTreatment' | tx }}</th>
+            <th>{{ 'common.price' | tx }}</th>
+            <th>{{ 'catalogs.sold' | tx }}</th>
+            <th>{{ 'common.status' | tx }}</th>
             <th></th>
           </tr>
         </thead>
@@ -89,13 +89,13 @@
                 @if (p.sales) {
                   {{ p.sales }} {{ p.sales === 1 ? 'vez' : 'times' }}
                   <div class="text-xs text-dim">
-                    Última: {{ p.lastSale | date: 'dd/MM/yyyy' }}
+                    {{ 'catalogs.last' | tx: { lastSale: (p.lastSale | date: 'dd/MM/yyyy') } }}
                   </div>
                 } @else {
-                  <span class="text-dim">Aún no</span>
+                  <span class="text-dim">{{ 'catalogs.notYet' | tx }}</span>
                 }
               </td>
-              <td>{{ p.active ? 'Activo' : 'Desactivado' }}</td>
+              <td>{{ p.active ? 'Activo' : ('catalogs.inactive' | tx) }}</td>
               <td>
                 @if (canEdit()) {
                   <button type="button" class="ui-icon-btn" (click)="open(p)">
@@ -114,17 +114,17 @@
 </section>
 <app-modal
   [(isOpen)]="isOpen"
-  [title]="editing() ? 'Editar producto' : 'Nuevo producto'"
-  subtitle="Se podrá elegir al emitir comprobantes."
+  [title]="editing() ? ('catalogs.editProduct' | tx) : ('catalogs.newProduct' | tx)"
+  [subtitle]="'extra.canChosenWhenIssuingDocuments' | tx"
 >
   <form id="form-product" class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="ui-field">
-        <label class="ui-label" for="product-code">Código</label
+        <label class="ui-label" for="product-code">{{ 'common.code' | tx }}</label
         ><input id="product-code" class="ui-input" formControlName="code" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="product-unit-price">Precio unitario</label
+        <label class="ui-label" for="product-unit-price">{{ 'catalogs.unitPrice' | tx }}</label
         ><input
           id="product-unit-price"
           class="ui-input"
@@ -136,20 +136,20 @@
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="product-description">Descripción</label
+      <label class="ui-label" for="product-description">{{ 'common.description' | tx }}</label
       ><input id="product-description" class="ui-input" formControlName="description" />
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="ui-field">
-        <label class="ui-label" for="product-unit-of-measure">Unidad SUNAT</label
+        <label class="ui-label" for="product-unit-of-measure">{{ 'catalogs.sunatUnit' | tx }}</label
         ><input id="product-unit-of-measure" class="ui-input" formControlName="unitOfMeasure" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="product-currency">Moneda</label
+        <label class="ui-label" for="product-currency">{{ 'common.currency' | tx }}</label
         ><input id="product-currency" class="ui-input" formControlName="currency" />
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="product-igv-affectation-type">Afectación IGV</label
+        <label class="ui-label" for="product-igv-affectation-type">{{ 'catalogs.igvTreatment' | tx }}</label
         ><input
           id="product-igv-affectation-type"
           class="ui-input"
@@ -158,7 +158,7 @@
       </div>
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="product-sunat-product-code">Código SUNAT (opcional)</label
+      <label class="ui-label" for="product-sunat-product-code">{{ 'catalogs.sunatCodeOptional' | tx }}</label
       ><input
         id="product-sunat-product-code"
         class="ui-input"
@@ -168,14 +168,14 @@
   </form>
   <ng-container pie
     ><button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
-      <app-icon name="x" [size]="17" />Cancelar</button
+      <app-icon name="x" [size]="17" />{{ 'common.cancel' | tx }}</button
     ><button
       type="submit"
       form="form-product"
       class="ui-btn ui-btn-primary"
       [disabled]="saving()"
     >
-      <app-icon name="save" [size]="17" />Guardar
+      <app-icon name="save" [size]="17" />{{ 'common.save' | tx }}
     </button></ng-container
   >
 </app-modal>

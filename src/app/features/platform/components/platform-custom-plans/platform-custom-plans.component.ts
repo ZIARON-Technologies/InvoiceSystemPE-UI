@@ -19,7 +19,9 @@ import { formatNumber, readNumber } from '../../../../core/utils/numbers';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 const LIMIT = 20;
 
 /** Entero o null desde un campo de texto. */
@@ -35,7 +37,7 @@ const integer = (value: string): number | null => {
  */
 @Component({
   selector: 'app-platform-custom-plans',
-  imports: [
+  imports: [TxPipe, 
     DatePipe,
     DecimalPipe,
     ReactiveFormsModule,
@@ -48,9 +50,9 @@ const integer = (value: string): number | null => {
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="package" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="custom-requests-title">Solicitudes de plan a medida</h2>
+          <h2 class="ui-card-title" id="custom-requests-title">{{ 'platform.customPlanRequests' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Lo que pidió cada cuenta y la propuesta que tiene vigente.
+            {{ 'platform.whatEachAccountAskedIts' | tx }}
           </div>
         </div>
       </div>
@@ -72,23 +74,18 @@ const integer = (value: string): number | null => {
               }}</span>
             </div>
             <p class="m-0 text-sm">
-              Pide {{ s.request.companies }} empresas, {{ s.request.users }} usuarios,
-              {{ s.request.monthlyDocuments }} comprobantes al mes{{
-                s.request.requiresApi ? ' y API' : ''
-              }}.
+              {{ 'platform.asksCompaniesUsersDocumentsPer' | tx: { companies: (s.request.companies), users: (s.request.users), monthlyDocuments: (s.request.monthlyDocuments), requiresApi: (s.request.requiresApi ? ('platform.api' | tx) : '') } }}
             </p>
             @if (s.request.detail) {
               <p class="m-0 text-sm break-words text-muted">“{{ s.request.detail }}”</p>
             }
             @if (s.currentProposal; as p) {
               <p class="m-0 text-sm">
-                Propuesta v{{ p.version }}: {{ p.currency }} {{ p.price | number: '1.2-2' }}
-                {{ p.cycle === 'Annual' ? 'al año' : 'al mes' }} sobre {{ p.basePlanName }}, vence
-                {{ p.expiresAt | date: 'dd/MM/yyyy' }}{{ p.acceptedAt ? ' · aceptada' : '' }}
+                {{ 'platform.proposalVExpires' | tx: { version: (p.version), currency: (p.currency), price: (p.price | number: '1.2-2'), cycle: (p.cycle === 'Annual' ? ('common.perYear' | tx) : ('common.perMonth' | tx)), basePlanName: (p.basePlanName), expiresAt: (p.expiresAt | date: 'dd/MM/yyyy'), acceptedAt: (p.acceptedAt ? ('platform.accepted' | tx) : '') } }}
               </p>
             }
             @if (s.request.closingReason) {
-              <p class="m-0 text-sm text-muted">Cerrada: {{ s.request.closingReason }}</p>
+              <p class="m-0 text-sm text-muted">{{ 'common.closed' | tx: { closingReason: (s.request.closingReason) } }}</p>
             }
           </div>
           @if (canConfigure() && isOpen(s)) {
@@ -98,22 +95,22 @@ const integer = (value: string): number | null => {
                 type="button"
                 (click)="openProposal(s)"
               >
-                {{ s.currentProposal ? 'Nueva versión' : 'Proponer' }}
+                {{ s.currentProposal ? ('platform.newVersion' | tx) : 'Proponer' }}
               </button>
               <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="openClosing(s)">
-                Cerrar
+                {{ 'common.close' | tx }}
               </button>
             </div>
           }
         </article>
       } @empty {
-        <div class="ui-empty">No hay solicitudes.</div>
+        <div class="ui-empty">{{ 'platform.thereAreNoRequests' | tx }}</div>
       }
       @if (hasMore()) {
         <div class="ui-pager">
           <span></span>
           <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="load(true)">
-            Ver más antiguas
+            {{ 'platform.showOlder' | tx }}
           </button>
         </div>
       }
@@ -121,8 +118,8 @@ const integer = (value: string): number | null => {
 
     <app-modal
       [(isOpen)]="proposalModal"
-      title="Propuesta de plan a medida"
-      subtitle="Deja vacío un límite para que sea ilimitado. El cliente la verá y podrá aceptarla hasta su vencimiento."
+      [title]="'extra.customPlanProposal' | tx"
+      [subtitle]="'extra.leaveLimitEmptyMakeUnlimited2' | tx"
       width="lg"
     >
       <form
@@ -132,7 +129,7 @@ const integer = (value: string): number | null => {
         id="form-proposal"
       >
         <div class="ui-field">
-          <label class="ui-label" for="pp-base">Plan base</label>
+          <label class="ui-label" for="pp-base">{{ 'platform.basePlan' | tx }}</label>
           <select id="pp-base" class="ui-select" formControlName="basePlanCode">
             @for (p of paymentPlans(); track p.code) {
               <option [value]="p.code">{{ p.name }}</option>
@@ -140,14 +137,14 @@ const integer = (value: string): number | null => {
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-cycle">Ciclo</label>
+          <label class="ui-label" for="pp-cycle">{{ 'platform.cycle' | tx }}</label>
           <select id="pp-cycle" class="ui-select" formControlName="cycle">
-            <option value="Monthly">Mensual</option>
-            <option value="Annual">Anual</option>
+            <option value="Monthly">{{ 'common.monthly' | tx }}</option>
+            <option value="Annual">{{ 'common.annual' | tx }}</option>
           </select>
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-price">Precio (S/)</label>
+          <label class="ui-label" for="pp-price">{{ 'platform.priceS' | tx }}</label>
           <input
             id="pp-price"
             class="ui-input text-right"
@@ -157,7 +154,7 @@ const integer = (value: string): number | null => {
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-renov">Precio de renovación (opcional)</label>
+          <label class="ui-label" for="pp-renov">{{ 'platform.renewalPriceOptional' | tx }}</label>
           <input
             id="pp-renov"
             class="ui-input text-right"
@@ -166,15 +163,15 @@ const integer = (value: string): number | null => {
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-emp">Empresas</label>
+          <label class="ui-label" for="pp-emp">{{ 'common.companies' | tx }}</label>
           <input id="pp-emp" class="ui-input" inputmode="numeric" formControlName="maxCompanies" />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-usu">Usuarios</label>
+          <label class="ui-label" for="pp-usu">{{ 'common.users' | tx }}</label>
           <input id="pp-usu" class="ui-input" inputmode="numeric" formControlName="maxUsers" />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-cpe">Comprobantes por mes</label>
+          <label class="ui-label" for="pp-cpe">{{ 'platform.documentsPerMonth' | tx }}</label>
           <input
             id="pp-cpe"
             class="ui-input"
@@ -183,7 +180,7 @@ const integer = (value: string): number | null => {
           />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="pp-expires">Vence</label>
+          <label class="ui-label" for="pp-expires">{{ 'common.expires' | tx }}</label>
           <app-date-picker
             inputId="pp-expires"
             formControlName="expiresAt"
@@ -192,10 +189,10 @@ const integer = (value: string): number | null => {
           />
         </div>
         <label class="ui-check sm:col-span-2"
-          ><input type="checkbox" formControlName="allowsApi" />Incluye API pública</label
+          ><input type="checkbox" formControlName="allowsApi" />{{ 'platform.includesPublicApi' | tx }}</label
         >
         <div class="ui-field sm:col-span-2">
-          <label class="ui-label" for="pp-cond">Condiciones</label>
+          <label class="ui-label" for="pp-cond">{{ 'platform.terms' | tx }}</label>
           <textarea
             id="pp-cond"
             class="ui-input min-h-24"
@@ -213,7 +210,7 @@ const integer = (value: string): number | null => {
       </form>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="proposalModal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -221,23 +218,23 @@ const integer = (value: string): number | null => {
           form="form-proposal"
           [disabled]="busy()"
         >
-          <app-icon name="send" [size]="16" />Publicar propuesta
+          <app-icon name="send" [size]="16" />{{ 'platform.publishProposal' | tx }}
         </button>
       </ng-container>
     </app-modal>
 
     <app-modal
       [(isOpen)]="closingModal"
-      title="Cerrar la solicitud"
-      subtitle="El cliente verá el motivo."
+      [title]="'extra.closeRequest' | tx"
+      [subtitle]="'extra.customerWillSeeReason' | tx"
     >
       <div class="ui-field">
-        <label class="ui-label" for="pp-reason">Motivo</label>
+        <label class="ui-label" for="pp-reason">{{ 'common.reason' | tx }}</label>
         <textarea id="pp-reason" class="ui-input min-h-20" maxlength="500" #reason></textarea>
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="closingModal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -245,7 +242,7 @@ const integer = (value: string): number | null => {
           [disabled]="busy()"
           (click)="close(reason.value)"
         >
-          Cerrar solicitud
+          {{ 'platform.closeRequest' | tx }}
         </button>
       </ng-container>
     </app-modal>
@@ -298,7 +295,7 @@ export class PlatformCustomPlansComponent {
 
   protected err(field: 'terms'): string | null {
     return fieldError(this.form.controls[field], this.sent(), {
-      required: 'Escribe las condiciones que verá el cliente.',
+      required: tx('platform.enterTermsCustomerWillSee'),
     });
   }
 
@@ -314,7 +311,7 @@ export class PlatformCustomPlansComponent {
         this.requests.set(more ? [...list, ...v] : v);
         this.hasMore.set(v.length === LIMIT);
       },
-      error: (e) => this.error.set(errorMessage(e, 'No pudimos cargar las solicitudes.')),
+      error: (e) => this.error.set(errorMessage(e, tx('platform.weCouldNotLoadRequests'))),
     });
   }
 
@@ -344,13 +341,13 @@ export class PlatformCustomPlansComponent {
     const f = this.form.getRawValue();
     const price = readNumber(f.price);
     if (!s || this.form.invalid || price === null || price <= 0 || !f.basePlanCode) {
-      this.errorModal.set('Revisa el plan base, un precio mayor que cero y las condiciones.');
+      this.errorModal.set(tx('platform.checkBasePlanPriceGreater'));
       return;
     }
     const ok = await this.confirm.ask({
-      title: '¿Publicar la propuesta?',
-      message: `${s.account} verá S/ ${price.toFixed(2)} ${f.cycle === 'Annual' ? 'al año' : 'al mes'} hasta el ${f.expiresAt.split('-').reverse().join('/')}. Una propuesta anterior queda reemplazada.`,
-      accept: 'Sí, publicar',
+      title: tx('platform.publishProposal2'),
+      message: tx('platform.willSeeSUntilPrevious', { account: s.account, toFixed: price.toFixed(2), cycle: f.cycle === 'Annual' ? tx('common.perYear') : tx('common.perMonth'), join: f.expiresAt.split('-').reverse().join('/') }),
+      accept: tx('platform.yesPublish'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -373,13 +370,13 @@ export class PlatformCustomPlansComponent {
         next: () => {
           this.busy.set(false);
           this.proposalModal.set(false);
-          this.toast.show('Propuesta publicada.', 'ok');
+          this.toast.show(tx('platform.proposalPublished'), 'ok');
           this.load(false);
         },
         error: (e) => {
           this.busy.set(false);
           if (!applyErrorsApi(this.form, e)) {
-            this.errorModal.set(errorMessage(e, 'No se pudo publicar.'));
+            this.errorModal.set(errorMessage(e, tx('platform.couldNotPublished')));
           }
         },
       });
@@ -394,13 +391,13 @@ export class PlatformCustomPlansComponent {
     const s = this.selection;
     if (!s) return;
     if (!reason.trim()) {
-      this.toast.show('Escribe el motivo.', 'err');
+      this.toast.show(tx('platform.enterReason'), 'err');
       return;
     }
     const ok = await this.confirm.ask({
-      title: '¿Cerrar la solicitud?',
-      message: `La solicitud de ${s.account} se cerrará y ya no podrá aceptar propuestas.`,
-      accept: 'Sí, cerrar',
+      title: tx('platform.closeRequest2'),
+      message: tx('platform.requestWillClosedWillNo', { account: s.account }),
+      accept: tx('platform.yesClose'),
       danger: true,
     });
     if (!ok) return;
@@ -409,7 +406,7 @@ export class PlatformCustomPlansComponent {
       next: () => {
         this.busy.set(false);
         this.closingModal.set(false);
-        this.toast.show('Solicitud cerrada.', 'ok');
+        this.toast.show(tx('platform.requestClosed'), 'ok');
         this.load(false);
       },
       error: (e) => {

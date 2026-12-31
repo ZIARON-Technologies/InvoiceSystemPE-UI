@@ -7,7 +7,8 @@ import Swal, {
 } from 'sweetalert2';
 
 import { ICONS, IconName } from '../../../shared/components/icon/icons';
-
+
+import { tx } from '../../i18n/tx';
 export type AlertType = 'success' | 'error' | 'warning' | 'info' | 'question';
 
 /**
@@ -42,19 +43,19 @@ export interface AlertOptions {
 }
 
 const DEFAULT_TITLES: Record<AlertType, string> = {
-  success: 'Listo',
-  error: 'No se pudo completar',
-  warning: 'Revisa antes de seguir',
-  info: 'Para tener en cuenta',
-  question: '¿Deseas continuar?',
+  get success() { return tx('common.done'); },
+  get error() { return tx('core.couldNotCompleted'); },
+  get warning() { return tx('core.checkBeforeContinuing'); },
+  get info() { return tx('core.keepMind'); },
+  get question() { return tx('core.doWantContinue'); },
 };
 
 const DEFAULT_MESSAGES: Record<AlertType, string> = {
-  success: 'Se guardó correctamente.',
-  error: 'Ocurrió un problema. Inténtalo de nuevo en unos minutos.',
-  warning: 'Revisa los datos ingresados.',
-  info: 'Ten en cuenta esta información.',
-  question: '¿Estás seguro de continuar?',
+  get success() { return tx('core.savedSuccessfully'); },
+  get error() { return tx('core.somethingWentWrongTryAgain2'); },
+  get warning() { return tx('core.checkDataEntered'); },
+  get info() { return tx('core.keepInformationMind'); },
+  get question() { return tx('core.areSureWantContinue'); },
 };
 
 /** Color de cada icono: los tokens de estado de styles.css (se leen al abrir, según el tema). */
@@ -230,8 +231,8 @@ export class AlertService {
       iconColor: tokenColor(ICON_TOKENS[type]),
       title: title ?? DEFAULT_TITLES.question,
       showCancelButton: true,
-      confirmButtonText: options?.accept ?? 'Sí',
-      cancelButtonText: options?.cancel ?? 'Cancelar',
+      confirmButtonText: options?.accept ?? tx('core.yes'),
+      cancelButtonText: options?.cancel ?? tx('common.cancel'),
       customClass: {
         ...BUTTON_CLASSES,
         confirmButton: options?.danger ? 'ui-btn ui-btn-danger' : BUTTON_CLASSES.confirmButton,
@@ -304,7 +305,7 @@ export class AlertService {
       ...(text ? { text } : {}),
       showConfirmButton: false,
       showCloseButton: true,
-      closeButtonAriaLabel: 'Cerrar aviso',
+      closeButtonAriaLabel: tx('core.closeNotice'),
       timer: durationMs,
       timerProgressBar: true,
       target: destination(),
@@ -353,8 +354,8 @@ export class AlertService {
       position: this.position() as SweetAlertPosition,
       buttonsStyling: false,
       customClass: BUTTON_CLASSES,
-      cancelButtonText: 'Cancelar',
-      closeButtonAriaLabel: 'Cerrar',
+      cancelButtonText: tx('common.cancel'),
+      closeButtonAriaLabel: tx('common.close'),
       // Sin esto SweetAlert2 cambia la altura del <body> y el layout salta.
       heightAuto: false,
       returnFocus: true,

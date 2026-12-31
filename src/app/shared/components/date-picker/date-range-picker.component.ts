@@ -38,7 +38,9 @@ import {
 } from './core/date-picker.utils';
 import { DatePickerComponent } from './date-picker.component';
 import { DateRangeInputComponent } from './date-range-input.component';
-
+
+import { TxPipe } from '../../../core/i18n/tx.pipe';
+import { tx } from '../../../core/i18n/tx';
 let nextId = 0;
 
 /** Layout del rango: un solo campo o dos campos (inicio y fin). */
@@ -61,7 +63,7 @@ export type DateRangeLayout = 'single' | 'split';
  */
 @Component({
   selector: 'app-date-range-picker',
-  imports: [DatePickerComponent, DateRangeInputComponent, IconComponent],
+  imports: [TxPipe, DatePickerComponent, DateRangeInputComponent, IconComponent],
   templateUrl: './date-range-picker.component.html',
   styleUrl: './date-range-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,7 +105,7 @@ export class DateRangePickerComponent implements ControlValueAccessor, Validator
   /** Texto de ayuda de la fecha final (`split`). */
   readonly endPlaceholder = input<string | null>(null);
   /** Texto entre los dos campos (`split`). */
-  readonly separatorText = input('al');
+  readonly separatorText = input(tx('extra.to'));
   /** Muestra etiquetas "Desde" y "Hasta" cuando el rango dividido se apila en celular. */
   readonly mobileLabels = input(false);
   readonly size = input<PickerSize>('md');

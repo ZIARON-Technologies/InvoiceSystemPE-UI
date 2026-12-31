@@ -2,19 +2,18 @@
   <section class="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
     <div class="mb-6 text-center">
       <div class="text-lg font-semibold">InvoiceSystem</div>
-      <p class="m-0 mt-1 text-sm text-muted">Facturación electrónica</p>
+      <p class="m-0 mt-1 text-sm text-muted">{{ 'common.electronicInvoicing' | tx }}</p>
     </div>
     @if (loading()) {
       <div class="py-8 text-center text-muted">
         <app-icon name="loader-circle" [size]="24" class="ui-spin" />
-        <p>Verificando enlace…</p>
+        <p>{{ 'sales.checkingLink' | tx }}</p>
       </div>
     } @else if (notAvailable()) {
       <div class="ui-alert is-err">
         <app-icon name="circle-alert" [size]="20" />
         <div>
-          <strong>Este enlace no está disponible.</strong><br />Puede haber vencido o sido revocado.
-          Solicita uno nuevo a quien emitió el comprobante.
+          <strong>{{ 'sales.linkNotAvailable' | tx }}</strong><br />{{ 'sales.mayHaveExpiredBeenRevoked' | tx }}
         </div>
       </div>
     } @else if (document(); as c) {
@@ -23,11 +22,11 @@
         <h1 class="m-0 mt-1 font-mono text-2xl font-semibold">{{ c.seriesNumber }}</h1>
         <dl class="mt-6 grid grid-cols-2 gap-4 text-sm">
           <div>
-            <dt class="text-dim">Fecha de emisión</dt>
+            <dt class="text-dim">{{ 'sales.issueDate' | tx }}</dt>
             <dd class="m-0 font-medium">{{ c.issueDate | date: 'dd/MM/yyyy' }}</dd>
           </div>
           <div class="text-right">
-            <dt class="text-dim">Total</dt>
+            <dt class="text-dim">{{ 'common.total' | tx }}</dt>
             <dd class="m-0 text-lg font-semibold">{{ c.total | currency: c.currency }}</dd>
           </div>
         </dl>
@@ -42,10 +41,10 @@
           [name]="downloading() ? 'loader-circle' : 'download'"
           [size]="18"
           [class.ui-spin]="downloading()"
-        />{{ downloading() ? 'Preparando PDF…' : 'Descargar PDF' }}
+        />{{ downloading() ? ('sales.preparingPdf' | tx) : ('sales.downloadPdf' | tx) }}
       </button>
       <p class="mb-0 mt-4 text-center text-xs text-dim">
-        Disponible hasta {{ c.expiresAt | date: 'dd/MM/yyyy HH:mm' }}.
+        {{ 'sales.availableUntil' | tx: { expiresAt: (c.expiresAt | date: 'dd/MM/yyyy HH:mm') } }}
       </p>
     }
   </section>

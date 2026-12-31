@@ -6,43 +6,43 @@
         type="search"
         [placeholder]="
           isNote()
-            ? 'Buscar por número, comprobante que modifica (F001-25), documento o cliente…'
-            : 'Buscar por número (F001-25) o el de una nota, documento o cliente…'
+            ? ('sales.searchNumberModifiedDocumentF001' | tx)
+            : ('sales.searchNumberF00125Note' | tx)
         "
-        aria-label="Buscar comprobantes"
-        title="Un número (F001-25) también encuentra sus notas y el comprobante que modifica una nota."
+        [attr.aria-label]="'sales.searchDocuments' | tx"
+        [title]="'sales.numberF00125AlsoFinds' | tx"
         [value]="search()"
         (input)="filter('search', $event)"
       />
     </label>
     <select
       class="ui-select w-auto max-sm:w-full"
-      aria-label="Estado en SUNAT"
+      [attr.aria-label]="'sales.statusSunat' | tx"
       [value]="status()"
       (change)="filter('status', $event)"
     >
-      <option value="">Todos los estados</option>
+      <option value="">{{ 'sales.allStatuses' | tx }}</option>
       @for (e of statuses; track e.code) {
         <option [value]="e.code">{{ e.name }}</option>
       }
     </select>
     <select
       class="ui-select w-auto max-sm:w-full"
-      aria-label="Notas y anulación"
+      [attr.aria-label]="'sales.notesVoiding' | tx"
       [value]="state()"
       (change)="filter('state', $event)"
     >
-      <option value="">{{ isNote() ? 'Con o sin anulación' : 'Con o sin notas' }}</option>
+      <option value="">{{ isNote() ? ('sales.withoutVoiding' | tx) : ('sales.withoutNotes' | tx) }}</option>
       @for (s of states(); track s.code) {
         <option [value]="s.code">{{ s.name }}</option>
       }
     </select>
     <div class="min-w-64 max-sm:w-full">
-      <label class="sr-only" for="documents-range">Período de emisión</label>
+      <label class="sr-only" for="documents-range">{{ 'sales.issuePeriod' | tx }}</label>
       <app-date-range-picker
         inputId="documents-range"
         size="sm"
-        placeholder="Período de emisión"
+        [placeholder]="'sales.issuePeriod' | tx"
         [maxDate]="today"
         [ngModel]="period()"
         (ngModelChange)="filterRange($event)"
@@ -54,7 +54,7 @@
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else if (page(); as p) {
@@ -62,16 +62,16 @@
       <div class="ui-empty">
         <app-icon name="files" [size]="28" />
         @if (filtered()) {
-          <strong>Sin resultados</strong>
-          No hay {{ pluralName() }} con esos filtros.
+          <strong>{{ 'common.noResults' | tx }}</strong>
+          {{ 'sales.thereAreNoThoseFilters' | tx: { pluralName: (pluralName()) } }}
           <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="clear()">
-            Quitar filtros
+            {{ 'sales.clearFilters' | tx }}
           </button>
         } @else {
-          <strong>Aún no tienes {{ pluralName() }}</strong>
+          <strong>{{ 'sales.haveNoYet' | tx: { pluralName: (pluralName()) } }}</strong>
           @if (canIssue()) {
             <a class="ui-btn ui-btn-ghost ui-btn-sm mt-1" routerLink="/sales/issue">
-              <app-icon name="plus" [size]="15" />Emitir la primera
+              <app-icon name="plus" [size]="15" />{{ 'sales.issueFirstOne' | tx }}
             </a>
           }
         }
@@ -82,10 +82,10 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Número</th>
-              <th>Fecha</th>
-              <th>Cliente</th>
-              <th class="text-right">Total</th>
+              <th>{{ 'common.number' | tx }}</th>
+              <th>{{ 'common.date' | tx }}</th>
+              <th>{{ 'common.customer' | tx }}</th>
+              <th class="text-right">{{ 'common.total' | tx }}</th>
               <th>SUNAT</th>
             </tr>
           </thead>
@@ -95,7 +95,7 @@
                 <td class="whitespace-nowrap">
                   <div class="font-mono font-medium">{{ c.seriesNumber }}</div>
                   @if (c.state?.modifiedDocument; as modified) {
-                    <div class="text-xs text-dim">Modifica {{ modified }}</div>
+                    <div class="text-xs text-dim">{{ 'common.modifies' | tx: { modified: (modified) } }}</div>
                   }
                 </td>
                 <td class="whitespace-nowrap">{{ c.issueDate | date: 'dd/MM/yyyy HH:mm' }}</td>
@@ -147,7 +147,7 @@
                 }
               }
               @if (c.state?.modifiedDocument; as modified) {
-                <div class="text-xs text-dim">Modifica {{ modified }}</div>
+                <div class="text-xs text-dim">{{ 'common.modifies' | tx: { modified: (modified) } }}</div>
               }
               <div class="truncate text-[0.84rem]">{{ c.customerName }}</div>
               <div class="text-xs text-dim">{{ c.issueDate | date: 'dd/MM/yyyy HH:mm' }}</div>
@@ -167,7 +167,7 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                aria-label="Página anterior"
+                [attr.aria-label]="'common.previousPage' | tx"
                 [disabled]="p.pageNumber <= 1"
                 (click)="irA(p.pageNumber - 1)"
               >
@@ -177,7 +177,7 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                aria-label="Página siguiente"
+                [attr.aria-label]="'common.nextPage' | tx"
                 [disabled]="p.pageNumber >= pagesTotal()"
                 (click)="irA(p.pageNumber + 1)"
               >
@@ -190,7 +190,7 @@
     }
   } @else {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   }
 </section>
@@ -198,7 +198,7 @@
 <app-modal [(isOpen)]="isOpen" width="lg" [title]="titleDetail()">
   @if (loadingDetail()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   } @else if (detailError(); as message) {
     <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="18" />{{ message }}</div>
@@ -206,6 +206,6 @@
     <app-document-detail [document]="d" (updated)="onUpdate($event)" />
   }
   <ng-container pie>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cerrar</button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">{{ 'common.close' | tx }}</button>
   </ng-container>
 </app-modal>

@@ -17,7 +17,9 @@ import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Cómo recibir la recuperación: un enlace o un código de 6 dígitos para escribir aquí mismo. */
 type Method = 'link' | 'code';
 
@@ -32,7 +34,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
  */
 @Component({
   selector: 'app-recovery',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './recovery.component.html',
   host: { class: 'auth-card' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,21 +93,21 @@ export class RecoveryComponent {
     switch (field) {
       case 'code':
         return control.hasError('required')
-          ? 'Escribe el código que te enviamos.'
+          ? tx('auth.enterCodeWeSent')
           : control.invalid
-            ? 'El código tiene 6 dígitos.'
+            ? tx('common.codeHas6Digits')
             : null;
       case 'newPassword':
         return control.hasError('required')
-          ? 'Escribe una contraseña nueva.'
+          ? tx('auth.enterNewPassword')
           : control.invalid
-            ? 'La contraseña aún no cumple las reglas.'
+            ? tx('common.passwordDoesNotMeetRules')
             : null;
       default:
         return control.hasError('required')
-          ? 'Repite la contraseña nueva.'
+          ? tx('auth.repeatNewPassword')
           : control.value !== this.reset.controls.newPassword.value
-            ? 'Las contraseñas no coinciden.'
+            ? tx('common.passwordsDoNotMatch')
             : null;
     }
   }
@@ -156,9 +158,9 @@ export class RecoveryComponent {
       return;
     }
     const confirmed = await this.confirm.ask({
-      title: '¿Guardar la contraseña nueva?',
-      message: 'La contraseña anterior dejará de funcionar y se cerrarán las sesiones abiertas.',
-      accept: 'Sí, guardar contraseña',
+      title: tx('auth.saveNewPassword'),
+      message: tx('auth.previousPasswordWillStopWorking2'),
+      accept: tx('auth.yesSavePassword'),
     });
     if (!confirmed) {
       return;

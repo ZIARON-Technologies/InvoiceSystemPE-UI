@@ -10,7 +10,9 @@ import { errorMessage } from '../../../../core/utils/api-errors';
 import { applyErrorsApi, fieldError, nullOText } from '../../../../core/utils/forms';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Perfiles de la cuenta y sus permisos, agrupados por módulo del menú. Cada cuenta nace con
  * Administrador (todo, no se edita), Vendedor, Supervisor, Contador y Solo lectura; se pueden editar o crear otros ("Caja",
@@ -18,7 +20,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
  */
 @Component({
   selector: 'app-roles',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './roles.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -59,7 +61,7 @@ export class RolesComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.loadError.set(errorMessage(error, 'No pudimos cargar los perfiles.'));
+        this.loadError.set(errorMessage(error, tx('security.weCouldNotLoadRoles')));
         this.loading.set(false);
       },
     });
@@ -87,8 +89,8 @@ export class RolesComponent {
 
   protected error(field: 'name' | 'description'): string | null {
     return fieldError(this.form.controls[field], this.sent(), {
-      required: 'Escribe el nombre del perfil. Ejemplo: Caja',
-      maxlength: field === 'name' ? 'Máximo 60 caracteres.' : 'Máximo 200 caracteres.',
+      required: tx('security.enterRoleNameExampleCashier'),
+      maxlength: field === 'name' ? tx('security.maximum60Characters') : tx('common.maximum200Characters'),
     });
   }
 
@@ -130,7 +132,7 @@ export class RolesComponent {
   protected async save(): Promise<void> {
     this.sent.set(true);
     if (this.checked().size === 0) {
-      this.permissionsError.set('Marca al menos un permiso.');
+      this.permissionsError.set(tx('security.selectLeastOnePermission'));
     }
     if (this.form.invalid || this.checked().size === 0 || this.saving()) {
       return;
@@ -145,11 +147,11 @@ export class RolesComponent {
     };
     const current = this.editing();
     const confirmed = await this.confirm.ask({
-      title: current ? '¿Guardar los cambios del perfil?' : '¿Crear el perfil?',
+      title: current ? tx('security.saveRoleChanges') : tx('security.createRole2'),
       message: current
-        ? `El perfil «${data.name}» quedará con ${data.permissions.length} permisos. Quienes lo usan verán los cambios en minutos.`
-        : `Se creará el perfil «${data.name}» con ${data.permissions.length} permisos.`,
-      accept: current ? 'Sí, guardar' : 'Sí, crear perfil',
+        ? tx('security.roleWillHavePermissionsIts', { name: data.name, permissions: data.permissions.length })
+        : tx('security.roleWillCreatedPermissions', { name: data.name, permissions: data.permissions.length }),
+      accept: current ? tx('common.yesSave') : tx('security.yesCreateRole'),
     });
     if (!confirmed) {
       return;
@@ -169,8 +171,8 @@ export class RolesComponent {
         );
         this.toast.show(
           current
-            ? `Perfil guardado: ${role.name}. Los cambios se aplican al renovarse cada sesión (en minutos).`
-            : `Perfil creado: ${role.name}`,
+            ? tx('security.roleSavedChangesApplyWhen', { name: role.name })
+            : tx('security.roleCreated', { name: role.name }),
           'ok',
         );
       },
@@ -186,9 +188,9 @@ export class RolesComponent {
 
   protected async remove(role: AccessRole): Promise<void> {
     const confirmed = await this.confirm.ask({
-      title: 'Eliminar perfil',
-      message: `Se eliminará el perfil ${role.name}. Esta acción no se puede deshacer.`,
-      accept: 'Eliminar',
+      title: tx('security.deleteRole2'),
+      message: tx('security.roleWillDeletedActionCannot', { name: role.name }),
+      accept: tx('integrations.delete'),
       danger: true,
     });
     if (!confirmed) {
@@ -197,7 +199,7 @@ export class RolesComponent {
     this.api.deleteRole(role.publicId).subscribe({
       next: () => {
         this.roles.update((list) => list.filter((p) => p.publicId !== role.publicId));
-        this.toast.show(`Perfil eliminado: ${role.name}`, 'ok');
+        this.toast.show(tx('security.roleDeleted', { name: role.name }), 'ok');
       },
       error: (error: unknown) => this.toast.show(errorMessage(error), 'err'),
     });

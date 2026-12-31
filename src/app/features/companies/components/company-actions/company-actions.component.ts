@@ -7,7 +7,9 @@ import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Zona de cierre en "Datos de la empresa": salir de la empresa (quitarse el acceso) o desactivarla para todos.
  * Ninguna borra información: comprobantes, guías y auditoría se conservan. Ambas son acciones críticas: la API
@@ -16,24 +18,24 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
  */
 @Component({
   selector: 'app-company-actions',
-  imports: [IconComponent],
+  imports: [TxPipe, IconComponent],
   template: `
     <section class="ui-card" aria-labelledby="company-actions-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon text-err"><app-icon name="power" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="company-actions-title">Dejar de usar esta empresa</h2>
+          <h2 class="ui-card-title" id="company-actions-title">{{ 'companies.stopUsingCompany' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Nada se borra: los comprobantes, las guías y el historial se conservan.
+            {{ 'companies.nothingDeletedDocumentsDespatchAdvices' | tx }}
           </div>
         </div>
       </div>
       <ul class="m-0 flex list-none flex-col p-0">
         <li class="flex flex-wrap items-center gap-3 border-b border-line px-[1.15rem] py-3">
           <div class="min-w-0 flex-1">
-            <strong class="block">Salir de la empresa</strong>
+            <strong class="block">{{ 'companies.leaveCompany' | tx }}</strong>
             <span class="text-sm text-muted"
-              >Dejas de tener acceso. Las demás personas siguen trabajando con normalidad.</span
+              >{{ 'companies.loseAccessEveryoneElseKeeps' | tx }}</span
             >
           </div>
           <button
@@ -42,15 +44,14 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
             [disabled]="processing()"
             (click)="exit()"
           >
-            <app-icon name="log-out" [size]="16" />Salir
+            <app-icon name="log-out" [size]="16" />{{ 'companies.leave' | tx }}
           </button>
         </li>
         <li class="flex flex-wrap items-center gap-3 px-[1.15rem] py-3">
           <div class="min-w-0 flex-1">
-            <strong class="block">Desactivar la empresa</strong>
+            <strong class="block">{{ 'companies.deactivateCompany' | tx }}</strong>
             <span class="text-sm text-muted"
-              >Nadie podrá emitir ni entrar a ella. Solo la persona dueña de la cuenta puede
-              hacerlo.</span
+              >{{ 'companies.nobodyWillAbleIssueSign' | tx }}</span
             >
           </div>
           <button
@@ -59,7 +60,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
             [disabled]="processing()"
             (click)="deactivate()"
           >
-            <app-icon name="power" [size]="16" />Desactivar
+            <app-icon name="power" [size]="16" />{{ 'common.deactivate' | tx }}
           </button>
         </li>
       </ul>
@@ -77,33 +78,33 @@ export class CompanyActionsComponent {
   protected readonly processing = signal(false);
 
   protected async exit(): Promise<void> {
-    const company = this.auth.company()?.legalName ?? 'esta empresa';
+    const company = this.auth.company()?.legalName ?? tx('companies.company2');
     if (
       !(await this.confirm.ask({
-        title: '¿Salir de la empresa?',
-        message: `Dejarás de tener acceso a ${company}. Para volver, un administrador tendrá que darte acceso otra vez.`,
-        accept: 'Sí, salir',
+        title: tx('companies.leaveCompany2'),
+        message: tx('companies.willLoseAccessComeBack', { company: company }),
+        accept: tx('companies.yesLeave'),
         danger: true,
       }))
     ) {
       return;
     }
-    this.run(this.api.exitCurrent(), `Saliste de ${company}.`);
+    this.run(this.api.exitCurrent(), tx('companies.left', { company: company }));
   }
 
   protected async deactivate(): Promise<void> {
-    const company = this.auth.company()?.legalName ?? 'esta empresa';
+    const company = this.auth.company()?.legalName ?? tx('companies.company2');
     if (
       !(await this.confirm.ask({
-        title: '¿Desactivar la empresa?',
-        message: `${company} quedará desactivada para todas las personas: nadie podrá emitir ni entrar a ella. La información se conserva.`,
-        accept: 'Sí, desactivar',
+        title: tx('companies.deactivateCompany2'),
+        message: tx('companies.willDeactivatedEveryoneNobodyWill', { company: company }),
+        accept: tx('common.yesDeactivate'),
         danger: true,
       }))
     ) {
       return;
     }
-    this.run(this.api.deactivateCurrent(), `Desactivaste ${company}.`);
+    this.run(this.api.deactivateCurrent(), tx('companies.deactivated', { company: company }));
   }
 
   private run(action: ReturnType<CompaniesApi['exitCurrent']>, message: string): void {

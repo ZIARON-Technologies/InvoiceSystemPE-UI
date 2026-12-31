@@ -17,7 +17,9 @@ import { fragmentToken } from '../../../../core/utils/links';
 import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { PASSWORD_RULES, validPassword } from '../../../../core/utils/password-rules';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 function passwordRules(control: AbstractControl<string>): ValidationErrors | null {
   return validPassword(control.value ?? '') ? null : { rules: true };
 }
@@ -25,30 +27,30 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
 /** Restablece una contraseña usando el token del fragmento del enlace, que no viaja al servidor como URL. */
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent],
   template: `
     <div>
-      <h1 class="auth-title">Crea una contraseña nueva</h1>
-      <p class="auth-subtitle">Elige una contraseña segura para volver a ingresar.</p>
+      <h1 class="auth-title">{{ 'auth.createNewPassword' | tx }}</h1>
+      <p class="auth-subtitle">{{ 'auth.chooseSecurePasswordSignAgain' | tx }}</p>
     </div>
 
     @if (invalidToken()) {
       <div class="ui-alert is-err" role="alert">
         <app-icon name="circle-alert" [size]="18" />
-        <span>El enlace está incompleto. Solicita uno nuevo para recuperar tu contraseña.</span>
+        <span>{{ 'auth.linkIncompleteRequestNewOne' | tx }}</span>
       </div>
     } @else if (completed()) {
       <div class="ui-alert is-ok" role="status">
         <app-icon name="circle-check" [size]="18" />
-        <span><strong>Contraseña actualizada.</strong> Ya puedes iniciar sesión.</span>
+        <span><strong>{{ 'auth.passwordUpdated' | tx }}</strong> {{ 'auth.canNowSign' | tx }}</span>
       </div>
       <a [routerLink]="paths.login" class="ui-btn ui-btn-primary w-full"
-        >Iniciar sesión <app-icon name="arrow-right" [size]="18"
+        >{{ 'auth.sign2' | tx }} <app-icon name="arrow-right" [size]="18"
       /></a>
     } @else {
       <form class="flex flex-col gap-4" novalidate [formGroup]="form" (ngSubmit)="save()">
         <div class="ui-field">
-          <label class="ui-label" for="new-password">Contraseña nueva</label>
+          <label class="ui-label" for="new-password">{{ 'common.newPassword' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -62,7 +64,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
             <button
               type="button"
               class="ui-input-action"
-              [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+              [attr.aria-label]="passwordView() ? ('common.hidePassword' | tx) : ('common.showPassword' | tx)"
               (click)="passwordView.set(!passwordView())"
             >
               <app-icon [name]="passwordView() ? 'eye-off' : 'eye'" [size]="18" />
@@ -82,7 +84,7 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="confirmation">Repite la contraseña nueva</label>
+          <label class="ui-label" for="confirmation">{{ 'common.repeatNewPassword' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" /><input
               id="confirmation"
@@ -108,15 +110,15 @@ function passwordRules(control: AbstractControl<string>): ValidationErrors | nul
           [disabled]="saving()"
         >
           @if (saving()) {
-            <app-icon name="loader-circle" [size]="18" class="ui-spin" />Guardando…
+            <app-icon name="loader-circle" [size]="18" class="ui-spin" />{{ 'common.saving' | tx }}
           } @else {
-            Guardar contraseña <app-icon name="arrow-right" [size]="18" />
+            {{ 'auth.savePassword' | tx }} <app-icon name="arrow-right" [size]="18" />
           }
         </button>
       </form>
     }
     @if (!completed()) {
-      <a [routerLink]="paths.login" class="ui-link self-start">Volver a iniciar sesión</a>
+      <a [routerLink]="paths.login" class="ui-link self-start">{{ 'auth.signAgain' | tx }}</a>
     }
   `,
   host: { class: 'auth-card flex flex-col gap-5' },
@@ -160,16 +162,16 @@ export class ResetPasswordComponent {
     const control = this.form.controls.newPassword;
     return control.invalid && (control.touched || this.sent())
       ? control.hasError('required')
-        ? 'Escribe una contraseña nueva.'
-        : 'La contraseña aún no cumple las reglas.'
+        ? tx('auth.enterNewPassword')
+        : tx('common.passwordDoesNotMeetRules')
       : null;
   }
 
   protected confirmationError(): string | null {
     const { newPassword, confirmation } = this.form.controls;
     if (!confirmation.touched && !this.sent()) return null;
-    if (confirmation.hasError('required')) return 'Repite la contraseña nueva.';
-    return confirmation.value !== newPassword.value ? 'Las contraseñas no coinciden.' : null;
+    if (confirmation.hasError('required')) return tx('auth.repeatNewPassword');
+    return confirmation.value !== newPassword.value ? tx('common.passwordsDoNotMatch') : null;
   }
 
   protected async save(): Promise<void> {
@@ -179,9 +181,9 @@ export class ResetPasswordComponent {
     if (this.form.invalid || newPassword !== confirmation || this.saving() || !this.token())
       return;
     const confirmed = await this.confirm.ask({
-      title: '¿Guardar la contraseña nueva?',
-      message: 'La contraseña anterior dejará de funcionar y cerrarás las sesiones abiertas.',
-      accept: 'Sí, guardar contraseña',
+      title: tx('auth.saveNewPassword'),
+      message: tx('auth.previousPasswordWillStopWorking'),
+      accept: tx('auth.yesSavePassword'),
     });
     if (!confirmed) return;
 

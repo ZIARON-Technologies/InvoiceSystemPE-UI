@@ -16,7 +16,8 @@ import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap 
 import { Ubigeo } from '../../../core/models/company.model';
 import { CompaniesApi } from '../../../core/services/api/companies.api';
 import { IconComponent } from '../icon/icon.component';
-
+
+import { TxPipe } from '../../../core/i18n/tx.pipe';
 /** "MIRAFLORES · LIMA, LIMA" */
 export function ubigeoText(u: Ubigeo): string {
   return `${u.district} · ${u.province}, ${u.department}`;
@@ -30,7 +31,7 @@ export function ubigeoText(u: Ubigeo): string {
  */
 @Component({
   selector: 'app-ubigeo-select',
-  imports: [IconComponent],
+  imports: [TxPipe, IconComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -50,7 +51,7 @@ export function ubigeoText(u: Ubigeo): string {
         role="combobox"
         autocomplete="off"
         aria-autocomplete="list"
-        placeholder="Escribe el distrito. Ejemplo: Miraflores"
+        [placeholder]="'shared.typeDistrictExampleMiraflores' | tx"
         [id]="inputId()"
         [class.is-invalid]="invalid()"
         [attr.aria-invalid]="invalid()"

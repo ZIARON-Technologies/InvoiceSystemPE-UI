@@ -7,7 +7,9 @@ import { ReauthenticationService } from '../../../core/services/auth/reauthentic
 import { errorsByField, errorMessage } from '../../../core/utils/api-errors';
 import { IconComponent } from '../icon/icon.component';
 import { ModalComponent } from '../modal/modal.component';
-
+
+import { TxPipe } from '../../../core/i18n/tx.pipe';
+import { tx } from '../../../core/i18n/tx';
 /** Código de la aplicación (6 dígitos) o de recuperación. */
 const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
 
@@ -18,13 +20,13 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
  */
 @Component({
   selector: 'app-reauthentication',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
     <app-modal
       [isOpen]="!!reauth.order()"
       (isOpenChange)="!$event && cancel()"
-      title="Confirma que eres tú"
-      subtitle="Por seguridad, esta acción pide tu contraseña otra vez."
+      [title]="'extra.confirm' | tx"
+      [subtitle]="'extra.securityActionAsksPasswordAgain' | tx"
       width="sm"
     >
       <form
@@ -34,7 +36,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
         (submit)="confirm($event)"
       >
         <div class="ui-field">
-          <label class="ui-label" for="reauth-password">Tu contraseña</label>
+          <label class="ui-label" for="reauth-password">{{ 'common.password2' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="lock" [size]="18" />
             <input
@@ -48,7 +50,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
             <button
               type="button"
               class="ui-input-action"
-              [attr.aria-label]="passwordView() ? 'Ocultar la contraseña' : 'Ver la contraseña'"
+              [attr.aria-label]="passwordView() ? ('common.hidePassword' | tx) : ('common.showPassword' | tx)"
               [attr.aria-pressed]="passwordView()"
               (click)="passwordView.set(!passwordView())"
             >
@@ -62,7 +64,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
         @if (reauth.order()?.requiresCode) {
           <div class="ui-field">
             <label class="ui-label" for="reauth-code"
-              >Código de tu aplicación o de recuperación</label
+              >{{ 'common.codeFromAppRecoveryCode' | tx }}</label
             >
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
@@ -89,7 +91,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
         }
       </form>
       <ng-container pie>
-        <button type="button" class="ui-btn ui-btn-ghost" (click)="cancel()">Cancelar</button>
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="cancel()">{{ 'common.cancel' | tx }}</button>
         <button
           type="submit"
           form="form-reauthentication"
@@ -99,7 +101,7 @@ const CODE = /^\s*(\d{3}\s*\d{3}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\s*$/;
           @if (sending()) {
             <app-icon name="loader-circle" [size]="16" class="ui-spin" />
           }
-          Confirmar
+          {{ 'shared.confirm' | tx }}
         </button>
       </ng-container>
     </app-modal>
@@ -144,12 +146,12 @@ export class ReauthenticationComponent {
     }
     const value = this.form.controls[field].value;
     if (field === 'password') {
-      return value === '' ? 'Escribe tu contraseña.' : null;
+      return value === '' ? tx('common.enterPassword') : null;
     }
     if (value.trim() === '') {
-      return 'Escribe el código de tu aplicación o un código de recuperación.';
+      return tx('common.enterCodeFromAppRecovery');
     }
-    return CODE.test(value) ? null : 'Revisa el código: el de la aplicación tiene 6 dígitos.';
+    return CODE.test(value) ? null : tx('common.checkCodeAppCodeHas');
   }
 
   protected confirm(event: Event): void {

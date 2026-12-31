@@ -1,3 +1,4 @@
+import { tx } from '../i18n/tx';
 /** Tipo de documento del cliente (catálogo SUNAT N.° 06). */
 export interface DocumentType {
   code: string;
@@ -8,7 +9,7 @@ export interface DocumentType {
 export const DOCUMENT_TYPES: DocumentType[] = [
   { code: '6', name: 'RUC' },
   { code: '1', name: 'DNI' },
-  { code: '4', name: 'Carné de extranjería' },
+  { code: '4', get name() { return tx('common.foreignerIdCard'); } },
   { code: '7', name: 'Pasaporte' },
 ];
 

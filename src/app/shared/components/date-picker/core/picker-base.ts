@@ -57,7 +57,8 @@ import {
   toValidationErrors,
   todayFor,
   valueKey,
-} from './date-picker.utils';
+} from './date-picker.utils';
+import { currentLanguage } from '../../../../core/i18n/language';
 
 let nextId = 0;
 
@@ -503,7 +504,9 @@ export abstract class PickerBase<T>
 
   private buildOptions(inputEl: HTMLInputElement, group: HTMLElement): Partial<Options> {
     return {
-      locale: { ...Spanish, rangeSeparator: RANGE_SEPARATOR },
+      locale: currentLanguage().startsWith('en')
+        ? { firstDayOfWeek: 1, rangeSeparator: RANGE_SEPARATOR }
+        : { ...Spanish, rangeSeparator: RANGE_SEPARATOR },
       // El campo visible es el nuestro: flatpickr solo dibuja el calendario junto a él.
       positionElement: inputEl,
       ignoredFocusElements: [group],

@@ -26,6 +26,8 @@ import { FooterComponent } from '../../../../layout/footer/footer.component';
 import { BrandComponent } from '../../../../shared/components/brand/brand.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Empresas por página. */
 const BY_PAGE = 10;
 /** Espera tras la última tecla antes de consultar, para no llamar a la API en cada letra. */
@@ -57,7 +59,7 @@ interface Query {
  */
 @Component({
   selector: 'app-choose-company',
-  imports: [RouterLink, BrandComponent, IconComponent, FooterComponent],
+  imports: [TxPipe, RouterLink, BrandComponent, IconComponent, FooterComponent],
   templateUrl: './choose-company.component.html',
   host: { class: 'app-choose', '(document:keydown.escape)': 'goBack()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +100,7 @@ export class ChooseCompanyComponent {
       return '';
     }
     const from = (this.page() - 1) * BY_PAGE + 1;
-    return `${from}–${from + items.length - 1} de ${total}`;
+    return tx('common.of', { from: from, items: from + items.length - 1, total: total });
   });
 
   protected readonly initial = initial;
@@ -116,7 +118,7 @@ export class ChooseCompanyComponent {
               this.api.search(text, BY_PAGE, page).pipe(
                 catchError((error: unknown) => {
                   this.toast.show(
-                    errorMessage(error, 'No pudimos cargar tus empresas. Intenta de nuevo.'),
+                    errorMessage(error, tx('companies.weCouldNotLoadCompanies')),
                     'err',
                   );
                   return of<CompanyResult>({ items: [], total: 0 });
@@ -213,13 +215,13 @@ export class ChooseCompanyComponent {
     this.signingIn.set(true);
     this.auth.changeCompany(company.publicId).subscribe({
       next: () => {
-        this.toast.show(`Ahora trabajas con ${company.legalName}`, 'ok');
+        this.toast.show(tx('companies.nowWork', { legalName: company.legalName }), 'ok');
         void this.router.navigateByUrl(this.auth.takeDestination());
       },
       error: (error: unknown) => {
         this.signingIn.set(false);
         this.toast.show(
-          errorMessage(error, 'No pudimos abrir esa empresa. Intenta de nuevo.'),
+          errorMessage(error, tx('companies.weCouldNotOpenCompany')),
           'err',
         );
       },

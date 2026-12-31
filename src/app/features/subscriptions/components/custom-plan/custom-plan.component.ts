@@ -29,7 +29,9 @@ import { readNumber } from '../../../../core/utils/numbers';
 import { dueDate } from '../../../../core/utils/renewal';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Solicitud del titular con su propuesta vigente (si ZIARON ya respondió). */
 interface Row {
   request: CustomRequest;
@@ -46,20 +48,19 @@ interface Row {
  */
 @Component({
   selector: 'app-custom-plan',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   template: `
     <section class="ui-card scroll-mt-20" id="custom-plan" aria-labelledby="custom-plan-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="package" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="custom-plan-title">¿Necesitas otro plan?</h2>
+          <h2 class="ui-card-title" id="custom-plan-title">{{ 'subscriptions.needAnotherPlan' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Cuéntanos cuántas empresas, usuarios y comprobantes necesitas y te enviaremos una
-            propuesta.
+            {{ 'subscriptions.tellUsHowManyCompanies' | tx }}
           </div>
         </div>
         <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="open()">
-          <app-icon name="plus" [size]="15" />Solicitar
+          <app-icon name="plus" [size]="15" />{{ 'subscriptions.request' | tx }}
         </button>
       </div>
       @if (error(); as e) {
@@ -73,30 +74,21 @@ interface Row {
         >
           <div class="min-w-0 flex-1 text-sm">
             <div class="font-medium">
-              Pediste {{ f.request.companies }} empresas, {{ f.request.users }} usuarios y
-              {{ f.request.monthlyDocuments }} comprobantes al mes{{
-                f.request.requiresApi ? ', con API' : ''
-              }}
+              {{ 'subscriptions.askedCompaniesUsersDocumentsPer' | tx: { companies: (f.request.companies), users: (f.request.users), monthlyDocuments: (f.request.monthlyDocuments), requiresApi: (f.request.requiresApi ? ('subscriptions.api' | tx) : '') } }}
             </div>
             <div class="text-xs text-dim">{{ f.request.requestedAt | date: 'dd/MM/yyyy' }}</div>
             @if (f.request.closedAt) {
-              <p class="m-0 text-muted">Cerrada: {{ f.request.closingReason }}</p>
+              <p class="m-0 text-muted">{{ 'common.closed' | tx: { closingReason: (f.request.closingReason) } }}</p>
             } @else if (f.request.withdrawnAt) {
-              <p class="m-0 text-muted">La retiraste.</p>
+              <p class="m-0 text-muted">{{ 'subscriptions.withdrew' | tx }}</p>
             } @else if (f.proposal; as p) {
               <p class="m-0">
-                Te proponemos <strong>S/ {{ p.price | number: '1.2-2' }}</strong>
-                {{ p.cycle === 'Annual' ? 'al año' : 'al mes' }}:
-                {{ p.maxCompanies ?? 'empresas ilimitadas' }} {{ p.maxCompanies ? 'companies' : '' }},
-                {{ p.maxUsers ?? 'usuarios ilimitados' }} {{ p.maxUsers ? 'users' : '' }},
-                {{ p.maxDocuments ?? 'comprobantes ilimitados' }}
-                {{ p.maxDocuments ? 'comprobantes al mes' : ''
-                }}{{ p.allowsApi ? ', con API' : '' }}. Válida hasta el
-                {{ p.expiresAt | date: 'dd/MM/yyyy' }}.
+                {{ 'subscriptions.wePropose' | tx }} <strong>S/ {{ p.price | number: '1.2-2' }}</strong>
+                {{ 'subscriptions.validUntil' | tx: { cycle: (p.cycle === 'Annual' ? ('common.perYear' | tx) : ('common.perMonth' | tx)), maxCompanies: (p.maxCompanies ?? ('subscriptions.unlimitedCompanies' | tx)), maxCompanies2: (p.maxCompanies ? 'companies' : ''), maxUsers: (p.maxUsers ?? ('subscriptions.unlimitedUsers' | tx)), maxUsers2: (p.maxUsers ? 'users' : ''), maxDocuments: (p.maxDocuments ?? ('subscriptions.unlimitedDocuments' | tx)), maxDocuments2: (p.maxDocuments ? ('subscriptions.documentsPerMonth' | tx) : ''), allowsApi: (p.allowsApi ? ('subscriptions.api' | tx) : ''), expiresAt: (p.expiresAt | date: 'dd/MM/yyyy') } }}
               </p>
               <p class="m-0 break-words whitespace-pre-line text-muted">{{ p.terms }}</p>
             } @else {
-              <p class="m-0 text-muted">Estamos preparando tu propuesta.</p>
+              <p class="m-0 text-muted">{{ 'subscriptions.weArePreparingProposal' | tx }}</p>
             }
           </div>
           @if (!f.request.closedAt && !f.request.withdrawnAt) {
@@ -109,7 +101,7 @@ interface Row {
                     [disabled]="busy()"
                     (click)="quoteImmediate(f)"
                   >
-                    <app-icon name="zap" [size]="15" />Aplicar ahora
+                    <app-icon name="zap" [size]="15" />{{ 'subscriptions.applyNow' | tx }}
                   </button>
                   <button
                     class="ui-btn ui-btn-ghost ui-btn-sm"
@@ -117,7 +109,7 @@ interface Row {
                     [disabled]="busy()"
                     (click)="accept(p)"
                   >
-                    <app-icon name="calendar-clock" [size]="15" />Al terminar mi período
+                    <app-icon name="calendar-clock" [size]="15" />{{ 'subscriptions.whenMyPeriodEnds' | tx }}
                   </button>
                 } @else {
                   <button
@@ -126,7 +118,7 @@ interface Row {
                     [disabled]="busy()"
                     (click)="accept(p)"
                   >
-                    {{ p.acceptedAt ? 'Crear la orden' : 'Aceptar propuesta' }}
+                    {{ p.acceptedAt ? ('subscriptions.createOrder' | tx) : ('subscriptions.acceptProposal' | tx) }}
                   </button>
                 }
               }
@@ -136,7 +128,7 @@ interface Row {
                 [disabled]="busy()"
                 (click)="withdraw(f)"
               >
-                Retirar
+                {{ 'common.withdraw' | tx }}
               </button>
             </div>
           }
@@ -146,28 +138,27 @@ interface Row {
 
     <app-modal
       [(isOpen)]="immediateModal"
-      title="Aplicar la propuesta ahora"
-      subtitle="Pagas solo la diferencia por lo que queda de tu período. Todavía no se cobra nada."
+      [title]="'extra.applyProposalNow' | tx"
+      [subtitle]="'extra.onlyPayDifferenceRestPeriod' | tx"
       width="md"
     >
       @if (immediate(); as c) {
         <dl class="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm" aria-live="polite">
-          <dt class="text-muted">Precio del plan a medida (ciclo completo)</dt>
+          <dt class="text-muted">{{ 'subscriptions.customPlanPriceFullCycle' | tx }}</dt>
           <dd class="m-0 text-right">S/ {{ c.cyclePrice | number: '1.2-2' }}</dd>
           <dt class="text-muted">
-            Costo por lo que queda de tu período (hasta el {{ endDate(c.periodEnd) }})
+            {{ 'subscriptions.costRestPeriodUntil' | tx: { periodEnd: (endDate(c.periodEnd)) } }}
           </dt>
           <dd class="m-0 text-right">S/ {{ c.proportionalCost | number: '1.2-2' }}</dd>
-          <dt class="text-muted">Lo no usado de tu plan actual</dt>
+          <dt class="text-muted">{{ 'subscriptions.unusedPartCurrentPlan' | tx }}</dt>
           <dd class="m-0 text-right">− S/ {{ c.consumedNotCredit | number: '1.2-2' }}</dd>
-          <dt class="border-t border-line pt-2 font-semibold">A pagar ahora</dt>
+          <dt class="border-t border-line pt-2 font-semibold">{{ 'subscriptions.payNow' | tx }}</dt>
           <dd class="m-0 border-t border-line pt-2 text-right font-display text-xl font-semibold">
             S/ {{ c.referentialAmount | number: '1.2-2' }}
           </dd>
         </dl>
         <p class="m-0 mt-3 text-xs text-dim">
-          Al terminar el período, el plan a medida se renueva a su precio completo. El cálculo vale
-          por unos minutos; si vence, lo calculamos de nuevo.
+          {{ 'subscriptions.whenPeriodEndsCustomPlan' | tx }}
         </p>
       }
       @if (immediateError(); as e) {
@@ -175,7 +166,7 @@ interface Row {
       }
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="immediateModal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -183,15 +174,15 @@ interface Row {
           [disabled]="busy() || !immediate()"
           (click)="createImmediateOrder()"
         >
-          <app-icon name="file-check-2" [size]="16" />Crear orden
+          <app-icon name="file-check-2" [size]="16" />{{ 'subscriptions.createOrder2' | tx }}
         </button>
       </ng-container>
     </app-modal>
 
     <app-modal
       [(isOpen)]="modal"
-      title="Solicitar un plan a medida"
-      subtitle="Sin compromiso: solo te enviaremos una propuesta."
+      [title]="'extra.requestCustomPlan' | tx"
+      [subtitle]="'extra.noCommitmentWeWillOnly' | tx"
     >
       <form
         class="grid gap-3 sm:grid-cols-3"
@@ -200,24 +191,22 @@ interface Row {
         id="form-custom"
       >
         <div class="ui-field">
-          <label class="ui-label" for="me-emp">Empresas</label>
+          <label class="ui-label" for="me-emp">{{ 'common.companies' | tx }}</label>
           <input id="me-emp" class="ui-input" inputmode="numeric" formControlName="companies" />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="me-usu">Usuarios</label>
+          <label class="ui-label" for="me-usu">{{ 'common.users' | tx }}</label>
           <input id="me-usu" class="ui-input" inputmode="numeric" formControlName="users" />
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="me-cpe">Comprobantes al mes (aprox.)</label>
+          <label class="ui-label" for="me-cpe">{{ 'subscriptions.documentsPerMonthApprox' | tx }}</label>
           <input id="me-cpe" class="ui-input" inputmode="numeric" formControlName="documents" />
         </div>
         <label class="ui-check sm:col-span-3"
-          ><input type="checkbox" formControlName="unlimited" />Vendo mucho: necesito comprobantes
-          ilimitados</label
+          ><input type="checkbox" formControlName="unlimited" />{{ 'subscriptions.iSellLotINeed' | tx }}</label
         >
         <label class="ui-check sm:col-span-3"
-          ><input type="checkbox" formControlName="requiresApi" />Necesito la API para integrar mi
-          sistema</label
+          ><input type="checkbox" formControlName="requiresApi" />{{ 'subscriptions.iNeedApiIntegrateMy' | tx }}</label
         >
         <div
           class="rounded-xl border p-3 sm:col-span-3"
@@ -227,39 +216,37 @@ interface Row {
           [class.border-line]="!suggested()"
         >
           @if (suggested(); as p) {
-            <p class="m-0 text-sm text-muted">Con lo que necesitas te sirve</p>
+            <p class="m-0 text-sm text-muted">{{ 'subscriptions.coversWhatNeed' | tx }}</p>
             <div class="flex flex-wrap items-center gap-3">
               <strong class="flex-1 text-lg">{{ p.name }}</strong>
               <span class="font-display text-lg font-semibold"
-                >S/ {{ p.monthlyPrice | number: '1.2-2' }} al mes</span
+                >{{ 'subscriptions.sPerMonth' | tx: { monthlyPrice: (p.monthlyPrice | number: '1.2-2') } }}</span
               >
               <button
                 class="ui-btn ui-btn-primary ui-btn-sm max-sm:w-full"
                 type="button"
                 (click)="chooseSuggested(p)"
               >
-                Elegir este plan
+                {{ 'subscriptions.choosePlan' | tx }}
               </button>
             </div>
             <p class="m-0 mt-1 text-xs text-muted">
-              {{ p.maxCompanies ?? 'Sin límite de' }} empresas ·
-              {{ p.maxUsers ?? 'sin límite de' }} usuarios ·
+              {{ 'subscriptions.companiesUsers' | tx: { maxCompanies: (p.maxCompanies ?? ('subscriptions.noLimit' | tx)), maxUsers: (p.maxUsers ?? ('subscriptions.noLimit2' | tx)) } }}
               @if (p.maxMonthlyDocuments) {
-                {{ p.maxMonthlyDocuments }} comprobantes al mes
+                {{ 'subscriptions.documentsPerMonth3' | tx: { maxMonthlyDocuments: (p.maxMonthlyDocuments) } }}
               } @else {
-                comprobantes ilimitados
+                {{ 'subscriptions.unlimitedDocuments' | tx }}
               }
-              {{ p.allowsApi ? '· con API' : '' }}
+              {{ p.allowsApi ? ('subscriptions.api2' | tx) : '' }}
             </p>
           } @else {
             <p class="m-0 text-sm">
-              <strong>Ningún plan publicado cubre lo que necesitas.</strong> Envíanos la solicitud y
-              te respondemos a la brevedad con una propuesta a tu medida.
+              <strong>{{ 'subscriptions.noPublishedPlanCoversWhat' | tx }}</strong> {{ 'subscriptions.sendUsRequestWeWill' | tx }}
             </p>
           }
         </div>
         <div class="ui-field sm:col-span-3">
-          <label class="ui-label" for="me-det">Algo más que debamos saber (opcional)</label>
+          <label class="ui-label" for="me-det">{{ 'subscriptions.anythingElseWeShouldKnow' | tx }}</label>
           <textarea
             id="me-det"
             class="ui-input min-h-20"
@@ -276,7 +263,7 @@ interface Row {
       </form>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="modal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -284,7 +271,7 @@ interface Row {
           form="form-custom"
           [disabled]="busy()"
         >
-          <app-icon name="send" [size]="16" />Enviar solicitud
+          <app-icon name="send" [size]="16" />{{ 'subscriptions.sendRequest' | tx }}
         </button>
       </ng-container>
     </app-modal>
@@ -373,7 +360,7 @@ export class CustomPlanComponent {
 
   protected detailError(): string | null {
     return fieldError(this.form.controls.detail, this.sent(), {
-      maxlength: 'Máximo 960 caracteres.',
+      maxlength: tx('subscriptions.maximum960Characters'),
     });
   }
 
@@ -392,7 +379,7 @@ export class CustomPlanComponent {
           });
         }
       },
-      error: (e) => this.error.set(errorMessage(e, 'No pudimos cargar tus solicitudes.')),
+      error: (e) => this.error.set(errorMessage(e, tx('subscriptions.weCouldNotLoadRequests'))),
     });
   }
 
@@ -411,13 +398,14 @@ export class CustomPlanComponent {
     const users = readNumber(f.users);
     const documents = readNumber(f.documents);
     if (this.form.invalid || !companies || !users || !documents) {
-      this.errorModal.set('Escribe cuántas empresas, usuarios y comprobantes necesitas.');
+      this.errorModal.set(tx('subscriptions.enterHowManyCompaniesUsers'));
       return;
     }
+    const volume = f.unlimited ? tx('subscriptions.unlimitedDocuments') : tx('subscriptions.documentsPerMonth2', { documents: documents });
     const ok = await this.confirm.ask({
-      title: '¿Enviar la solicitud?',
-      message: `Pedirás un plan para ${companies} empresas, ${users} usuarios y ${f.unlimited ? 'comprobantes ilimitados' : `${documents} comprobantes al mes`}${f.requiresApi ? ', con API' : ''}. No se cobra nada.`,
-      accept: 'Sí, enviar',
+      title: tx('subscriptions.sendRequest2'),
+      message: tx('subscriptions.willRequestPlanCompaniesUsers', { companies: companies, users: users, volume: volume, requiresApi: f.requiresApi ? tx('subscriptions.api') : '' }),
+      accept: tx('common.yesSend'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -429,7 +417,7 @@ export class CustomPlanComponent {
         requiresApi: f.requiresApi,
         // "Ilimitados" viaja en el detalle: el modelo guarda un número aproximado.
         detail: nullOText(
-          [f.unlimited ? 'Necesito comprobantes ilimitados.' : '', f.detail.trim()]
+          [f.unlimited ? tx('subscriptions.iNeedUnlimitedDocuments') : '', f.detail.trim()]
             .filter(Boolean)
             .join(' '),
         ),
@@ -439,13 +427,13 @@ export class CustomPlanComponent {
         next: () => {
           this.busy.set(false);
           this.modal.set(false);
-          this.toast.show('Solicitud enviada. Te avisaremos con la propuesta.', 'ok');
+          this.toast.show(tx('subscriptions.requestSentWeWillLet'), 'ok');
           this.load();
         },
         error: (e) => {
           this.busy.set(false);
           if (!applyErrorsApi(this.form, e)) {
-            this.errorModal.set(errorMessage(e, 'No se pudo enviar la solicitud.'));
+            this.errorModal.set(errorMessage(e, tx('subscriptions.requestCouldNotSent')));
           }
         },
       });
@@ -453,15 +441,15 @@ export class CustomPlanComponent {
 
   protected async withdraw(f: Row): Promise<void> {
     const ok = await this.confirm.ask({
-      title: '¿Retirar la solicitud?',
-      message: 'Ya no podrás aceptar su propuesta. Puedes enviar otra cuando quieras.',
-      accept: 'Sí, retirar',
+      title: tx('subscriptions.withdrawRequest'),
+      message: tx('subscriptions.willNoLongerAbleAccept'),
+      accept: tx('common.yesWithdraw'),
       danger: true,
     });
     if (!ok) return;
     this.api.withdrawCustom(f.request.id).subscribe({
       next: () => {
-        this.toast.show('Solicitud retirada.', 'ok');
+        this.toast.show(tx('subscriptions.requestWithdrawn'), 'ok');
         this.load();
       },
       error: (e) => this.toast.show(errorMessage(e), 'err'),
@@ -480,15 +468,15 @@ export class CustomPlanComponent {
   /** Acepta la propuesta (si falta) y crea su orden; el pago se hace desde "Mis órdenes". */
   protected async accept(p: CustomProposal): Promise<void> {
     const onFinish = this.activePlan()
-      ? ' Empezará cuando termine tu período actual, sin perder días.'
-      : ' El plan se activa cuando confirmemos el pago.';
+      ? tx('subscriptions.willStartWhenCurrentPeriod')
+      : tx('subscriptions.planActivatedOnceWeConfirm');
     const ok = await this.confirm.ask({
-      title: p.acceptedAt ? '¿Crear la orden?' : '¿Aceptar la propuesta?',
+      title: p.acceptedAt ? tx('subscriptions.createOrder3') : tx('subscriptions.acceptProposal2'),
       message:
         p.acceptedAt || !this.activePlan()
-          ? `Se creará una orden por S/ ${p.price.toFixed(2)} ${p.cycle === 'Annual' ? 'al año' : 'al mes'} con estas condiciones.${onFinish}`
-          : `Aceptas la propuesta de S/ ${p.price.toFixed(2)} ${p.cycle === 'Annual' ? 'al año' : 'al mes'}. Luego eliges si la aplicas ahora o al terminar tu período; aceptar no cobra nada.`,
-      accept: p.acceptedAt ? 'Sí, crear orden' : 'Sí, aceptar',
+          ? tx('subscriptions.orderSWillCreatedThese', { toFixed: p.price.toFixed(2), cycle: p.cycle === 'Annual' ? tx('common.perYear') : tx('common.perMonth'), onFinish: onFinish })
+          : tx('extra.acceptProposalSThenChoose', { toFixed: p.price.toFixed(2), cycle: p.cycle === 'Annual' ? tx('common.perYear') : tx('common.perMonth') }),
+      accept: p.acceptedAt ? tx('subscriptions.yesCreateOrder2') : tx('subscriptions.yesAccept'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -496,13 +484,13 @@ export class CustomPlanComponent {
       this.api.createProposalOrder(p.id, this.orderKey(p.id)).subscribe({
         next: () => {
           this.busy.set(false);
-          this.toast.show('Orden creada. Págala desde "Mis órdenes".', 'ok');
+          this.toast.show(tx('subscriptions.orderCreatedPayFromMy'), 'ok');
           this.createdOrder.emit();
           this.load();
         },
         error: (e) => {
           this.busy.set(false);
-          this.toast.show(errorMessage(e, 'No se pudo crear la orden.'), 'err');
+          this.toast.show(errorMessage(e, tx('subscriptions.orderCouldNotCreated')), 'err');
           this.load();
         },
       });
@@ -518,12 +506,12 @@ export class CustomPlanComponent {
         }
         // Con un plan vigente, el titular elige después si la aplica ahora o al terminar su período.
         this.busy.set(false);
-        this.toast.show('Propuesta aceptada. Elige cuándo aplicarla.', 'ok');
+        this.toast.show(tx('subscriptions.proposalAcceptedChooseWhenApply'), 'ok');
         this.load();
       },
       error: (e) => {
         this.busy.set(false);
-        this.toast.show(errorMessage(e, 'No se pudo aceptar la propuesta.'), 'err');
+        this.toast.show(errorMessage(e, tx('subscriptions.proposalCouldNotAccepted')), 'err');
       },
     });
   }
@@ -542,7 +530,7 @@ export class CustomPlanComponent {
       },
       error: (e) => {
         this.busy.set(false);
-        this.toast.show(errorMessage(e, 'No pudimos calcular el importe.'), 'err');
+        this.toast.show(errorMessage(e, tx('subscriptions.weCouldNotCalculateAmount')), 'err');
       },
     });
   }
@@ -552,9 +540,9 @@ export class CustomPlanComponent {
     const c = this.immediate();
     if (!c) return;
     const ok = await this.confirm.ask({
-      title: '¿Crear la orden?',
-      message: `Aplicarás el plan a medida desde ahora por S/ ${c.referentialAmount.toFixed(2)}. El cambio se hace cuando confirmemos el pago; crear la orden no cobra nada.`,
-      accept: 'Sí, crear la orden',
+      title: tx('subscriptions.createOrder3'),
+      message: tx('extra.willApplyCustomPlanFrom', { toFixed: c.referentialAmount.toFixed(2) }),
+      accept: tx('subscriptions.yesCreateOrder'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -564,13 +552,13 @@ export class CustomPlanComponent {
       next: () => {
         this.busy.set(false);
         this.immediateModal.set(false);
-        this.toast.show('Orden creada. Págala desde "Mis órdenes".', 'ok');
+        this.toast.show(tx('subscriptions.orderCreatedPayFromMy'), 'ok');
         this.createdOrder.emit();
         this.load();
       },
       error: (e) => {
         this.busy.set(false);
-        this.immediateError.set(errorMessage(e, 'No se pudo crear la orden.'));
+        this.immediateError.set(errorMessage(e, tx('subscriptions.orderCouldNotCreated')));
       },
     });
   }

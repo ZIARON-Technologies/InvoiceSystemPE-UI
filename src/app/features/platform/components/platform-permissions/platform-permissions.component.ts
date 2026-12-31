@@ -15,33 +15,35 @@ import { shortDate, peruToday, addDays } from '../../../../core/utils/dates';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Permisos de plataforma que se pueden asignar, con lo que permiten hacer. */
 const PERMISSIONS: readonly { code: string; name: string; detail: string }[] = [
   {
     code: PLATFORM_PERMISSIONS.paymentsQuery,
-    name: 'Consultar cuentas y pagos',
-    detail: 'Ve cuentas, períodos, pagos, vouchers y planes a medida.',
+    get name() { return tx('platform.viewAccountsPayments'); },
+    get detail() { return tx('platform.viewAccountsPeriodsPaymentsVouchers'); },
   },
   {
     code: PLATFORM_PERMISSIONS.paymentsResolver,
-    name: 'Resolver pagos',
-    detail: 'Concilia intentos, aprueba vouchers, revisa incidencias y rehabilita períodos.',
+    get name() { return tx('platform.resolvePayments'); },
+    get detail() { return tx('platform.reconcileAttemptsApproveVouchersReview'); },
   },
   {
     code: PLATFORM_PERMISSIONS.paymentsConfigure,
-    name: 'Configurar la oferta',
-    detail: 'Edita planes, cupones, bancos y propuestas a medida.',
+    get name() { return tx('platform.setUpOffer'); },
+    get detail() { return tx('platform.editPlansCouponsBanksCustom'); },
   },
   {
     code: PLATFORM_PERMISSIONS.auditQuery,
-    name: 'Consultar auditoría',
-    detail: 'Ve la auditoría y los eventos técnicos de la plataforma.',
+    get name() { return tx('platform.viewAudit'); },
+    get detail() { return tx('platform.viewPlatformAuditTechnicalEvents'); },
   },
   {
     code: PLATFORM_PERMISSIONS.permissionsManage,
-    name: 'Administrar permisos',
-    detail: 'Asigna y retira estos permisos a otras personas.',
+    get name() { return tx('platform.managePermissions'); },
+    get detail() { return tx('platform.assignWithdrawThesePermissionsOther'); },
   },
 ];
 
@@ -60,7 +62,7 @@ interface Change {
  */
 @Component({
   selector: 'app-platform-permissions',
-  imports: [
+  imports: [TxPipe, 
     DatePipe,
     NgTemplateOutlet,
     FormsModule,
@@ -74,16 +76,15 @@ interface Change {
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="search" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="pp-search-title">Buscar una persona</h2>
+            <h2 class="ui-card-title" id="pp-search-title">{{ 'platform.findPerson' | tx }}</h2>
             <div class="ui-card-subtitle">
-              Escribe el correo exacto con el que inicia sesión. Debe tener activa la verificación
-              en dos pasos para recibir permisos.
+              {{ 'platform.enterExactEmailTheySign' | tx }}
             </div>
           </div>
         </div>
         <form class="flex flex-wrap items-end gap-3 p-[1.15rem]" (ngSubmit)="search()">
           <div class="ui-field min-w-64 flex-1">
-            <label class="ui-label" for="pp-email">Correo</label>
+            <label class="ui-label" for="pp-email">{{ 'common.email' | tx }}</label>
             <input
               id="pp-email"
               class="ui-input"
@@ -99,7 +100,7 @@ interface Change {
             type="submit"
             [disabled]="busy() || !email.trim()"
           >
-            <app-icon name="search" [size]="16" />Buscar
+            <app-icon name="search" [size]="16" />{{ 'common.search' | tx }}
           </button>
         </form>
         @if (searchError(); as e) {
@@ -121,8 +122,8 @@ interface Change {
         <div class="ui-card-header">
           <span class="ui-kpi-icon"><app-icon name="key-round" [size]="17" /></span>
           <div class="min-w-0 flex-1">
-            <h2 class="ui-card-title" id="pp-assigned-title">Personas con permisos</h2>
-            <div class="ui-card-subtitle">Solo se muestran los permisos vigentes.</div>
+            <h2 class="ui-card-title" id="pp-assigned-title">{{ 'platform.peoplePermissions' | tx }}</h2>
+            <div class="ui-card-subtitle">{{ 'platform.onlyCurrentPermissionsAreShown' | tx }}</div>
           </div>
         </div>
         @if (error(); as e) {
@@ -130,9 +131,9 @@ interface Change {
             <div class="ui-alert is-err" role="alert">{{ e }}</div>
           </div>
         } @else if (assigned() === null) {
-          <div class="ui-empty">Cargando…</div>
+          <div class="ui-empty">{{ 'common.loading' | tx }}</div>
         } @else if (assigned()!.length === 0) {
-          <div class="ui-empty">Nadie tiene permisos de plataforma vigentes.</div>
+          <div class="ui-empty">{{ 'platform.nobodyHasCurrentPlatformPermissions' | tx }}</div>
         } @else {
           @for (u of assigned()!; track u.userId) {
             <div class="border-b border-line p-[1.15rem] last:border-b-0">
@@ -153,12 +154,12 @@ interface Change {
           <span class="text-sm text-muted">{{ u.email }}</span>
         </div>
         @if (!u.active) {
-          <span class="ui-status is-err">Inactivo</span>
+          <span class="ui-status is-err">{{ 'platform.inactive2' | tx }}</span>
         } @else if (!u.mfaEnabled) {
-          <span class="ui-status is-warn">Sin verificación en dos pasos</span>
+          <span class="ui-status is-warn">{{ 'platform.withoutTwoStepVerification' | tx }}</span>
         }
         @if (isYo(u)) {
-          <span class="ui-status is-info">Eres tú</span>
+          <span class="ui-status is-info">{{ 'platform.itIsYou' | tx }}</span>
         }
       </div>
       <ul class="m-0 mt-3 grid list-none gap-2 p-0 md:grid-cols-2">
@@ -175,7 +176,7 @@ interface Change {
               <div class="font-medium">{{ p.name }}</div>
               <div class="text-xs text-muted">{{ p.detail }}</div>
               @if (asignado?.expiresAt; as expires) {
-                <div class="text-xs text-warn">Vence el {{ expires | date: 'dd/MM/yyyy' }}</div>
+                <div class="text-xs text-warn">{{ 'platform.expires' | tx: { expires: (expires | date: 'dd/MM/yyyy') } }}</div>
               }
             </div>
             @if (!isYo(u)) {
@@ -186,7 +187,7 @@ interface Change {
                   [disabled]="busy()"
                   (click)="open(u, p.code, p.name, false)"
                 >
-                  Retirar
+                  {{ 'common.withdraw' | tx }}
                 </button>
               } @else if (u.active && u.mfaEnabled) {
                 <button
@@ -195,7 +196,7 @@ interface Change {
                   [disabled]="busy()"
                   (click)="open(u, p.code, p.name, true)"
                 >
-                  Asignar
+                  {{ 'platform.assign' | tx }}
                 </button>
               }
             }
@@ -206,12 +207,12 @@ interface Change {
 
     <app-modal
       [(isOpen)]="modal"
-      [title]="change()?.active ? 'Asignar permiso' : 'Retirar permiso'"
+      [title]="change()?.active ? ('platform.assignPermission' | tx) : ('platform.withdrawPermission' | tx)"
       [subtitle]="change() ? change()!.name + ' · ' + change()!.person.name : ''"
     >
       <div class="flex flex-col gap-3">
         <div class="ui-field">
-          <label class="ui-label" for="pp-reason">Motivo</label>
+          <label class="ui-label" for="pp-reason">{{ 'common.reason' | tx }}</label>
           <textarea
             id="pp-reason"
             class="ui-input min-h-20"
@@ -221,9 +222,9 @@ interface Change {
         </div>
         @if (change()?.active) {
           <div class="ui-field">
-            <label class="ui-label" for="pp-expires">Vence (opcional)</label>
+            <label class="ui-label" for="pp-expires">{{ 'platform.expiresOptional' | tx }}</label>
             <app-date-picker inputId="pp-expires" [minDate]="tomorrow" [(ngModel)]="expires" />
-            <p class="m-0 text-xs text-muted">Sin fecha, el permiso queda hasta que se retire.</p>
+            <p class="m-0 text-xs text-muted">{{ 'platform.withoutDatePermissionStaysUntil' | tx }}</p>
           </div>
         }
         @if (errorModal(); as e) {
@@ -232,7 +233,7 @@ interface Change {
       </div>
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="modal.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn"
@@ -242,7 +243,7 @@ interface Change {
           [disabled]="busy() || !reason.trim()"
           (click)="save()"
         >
-          {{ change()?.active ? 'Asignar' : 'Retirar' }}
+          {{ change()?.active ? ('platform.assign' | tx) : 'Retirar' }}
         </button>
       </ng-container>
     </app-modal>
@@ -295,7 +296,7 @@ export class PlatformPermissionsComponent {
       },
       error: (e) => {
         this.busy.set(false);
-        this.searchError.set(errorMessage(e, 'No pudimos buscar a la persona.'));
+        this.searchError.set(errorMessage(e, tx('platform.weCouldNotFindPerson')));
       },
     });
   }
@@ -317,10 +318,13 @@ export class PlatformPermissionsComponent {
     const c = this.change();
     const reason = this.reason.trim();
     if (!c || !reason) return;
+    const until = c.active && this.expires ? tx('platform.until', { expires: shortDate(this.expires) }) : '';
     const ok = await this.confirm.ask({
-      title: c.active ? '¿Asignar el permiso?' : '¿Retirar el permiso?',
-      message: `${c.name} ${c.active ? 'para' : 'de'} ${c.person.name}${c.active && this.expires ? `, hasta el ${shortDate(this.expires)}` : ''}. Queda registrado con tu motivo.`,
-      accept: c.active ? 'Sí, asignar' : 'Sí, retirar',
+      title: c.active ? tx('platform.assignPermission2') : tx('platform.withdrawPermission2'),
+      message: c.active
+        ? tx('platform.recordedReason', { name: c.name, name2: c.person.name, until: until })
+        : tx('platform.fromRecordedReason', { name: c.name, name2: c.person.name }),
+      accept: c.active ? tx('platform.yesAssign') : tx('common.yesWithdraw'),
       danger: !c.active,
     });
     if (!ok) return;
@@ -338,7 +342,7 @@ export class PlatformPermissionsComponent {
         next: () => {
           this.busy.set(false);
           this.modal.set(false);
-          this.toast.show(c.active ? 'Permiso asignado.' : 'Permiso retirado.', 'ok');
+          this.toast.show(c.active ? tx('platform.permissionAssigned') : tx('platform.permissionWithdrawn'), 'ok');
           this.load();
           if (this.found()?.userId === c.person.userId) {
             this.email = c.person.email;
@@ -347,7 +351,7 @@ export class PlatformPermissionsComponent {
         },
         error: (e) => {
           this.busy.set(false);
-          this.errorModal.set(errorMessage(e, 'No se pudo guardar el cambio.'));
+          this.errorModal.set(errorMessage(e, tx('platform.changeCouldNotSaved')));
         },
       });
   }
@@ -356,7 +360,7 @@ export class PlatformPermissionsComponent {
     this.error.set(null);
     this.api.platformAssignments().subscribe({
       next: (list) => this.assigned.set(list),
-      error: (e) => this.error.set(errorMessage(e, 'No pudimos cargar los permisos.')),
+      error: (e) => this.error.set(errorMessage(e, tx('platform.weCouldNotLoadPermissions'))),
     });
   }
 }

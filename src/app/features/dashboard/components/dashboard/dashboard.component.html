@@ -6,26 +6,26 @@
       </h2>
       <p class="m-0 mt-0.5 text-muted">
         @if (session.activeCompany(); as company) {
-          Así va hoy <strong class="font-semibold text-text">{{ company.legalName }}</strong>.
+          {{ 'dashboard.howTodayGoing' | tx }} <strong class="font-semibold text-text">{{ company.legalName }}</strong>.
         } @else {
-          Tu cuenta está lista.
+          {{ 'dashboard.accountReady' | tx }}
         }
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
       @if (!session.activeCompany()) {
         <a routerLink="/welcome/company" class="ui-btn ui-btn-primary"
-          ><app-icon name="building-2" [size]="17" />Registrar mi empresa</a
+          ><app-icon name="building-2" [size]="17" />{{ 'dashboard.registerMyCompany' | tx }}</a
         >
       }
       @if (can(permissions.documentsIssue)) {
         <a routerLink="/sales/issue" class="ui-btn ui-btn-primary"
-          ><app-icon name="file-plus-2" [size]="17" />Nueva factura o boleta</a
+          ><app-icon name="file-plus-2" [size]="17" />{{ 'dashboard.newInvoiceReceipt' | tx }}</a
         >
       }
       @if (can(permissions.viewReports)) {
         <a routerLink="/reports/sales" class="ui-btn ui-btn-ghost"
-          ><app-icon name="chart-column" [size]="17" />Ver reportes</a
+          ><app-icon name="chart-column" [size]="17" />{{ 'dashboard.viewReports' | tx }}</a
         >
       }
     </div>
@@ -35,11 +35,11 @@
     <section class="ui-alert is-warn flex-wrap" role="status">
       <app-icon name="list-checks" [size]="18" />
       <span class="min-w-0 flex-1"
-        ><strong class="block">Para emitir comprobantes, te falta configurar</strong
-        >{{ missing().join(' y ') }}. Te toma unos minutos.</span
+        ><strong class="block">{{ 'dashboard.issueDocumentsStillNeedSet' | tx }}</strong
+        >{{ 'dashboard.takesFewMinutes' | tx: { join: (missing().join(' y ')) } }}</span
       >
       <a routerLink="/settings/guided-setup" class="ui-btn ui-btn-primary ui-btn-sm"
-        >Completar ahora<app-icon name="arrow-right" [size]="15"
+        >{{ 'dashboard.completeNow' | tx }}<app-icon name="arrow-right" [size]="15"
       /></a>
     </section>
   }
@@ -47,15 +47,14 @@
   @if (renewal(); as notice) {
     <a routerLink="/settings/plan" class="ui-alert is-warn"
       ><app-icon name="calendar-clock" [size]="17" /><span
-        ><strong class="block">Tu plan {{ notice.text }} ({{ notice.date }})</strong>Renuévalo desde
-        Plan y facturación para seguir emitiendo sin interrupciones.</span
+        ><strong class="block">{{ 'dashboard.plan' | tx: { text: (notice.text), date: (notice.date) } }}</strong>{{ 'dashboard.renewFromPlanBillingKeep' | tx }}</span
       ></a
     >
   }
 
   @if (session.activeCompany()) {
     @if (loading()) {
-      <div class="ui-empty">Actualizando los datos de tu empresa…</div>
+      <div class="ui-empty">{{ 'dashboard.updatingCompanyDetails' | tx }}</div>
     } @else if (error(); as message) {
       <div class="ui-alert is-err">
         <span>{{ message }}</span><button
@@ -63,42 +62,42 @@
           class="ui-btn ui-btn-ghost ui-btn-sm"
           (click)="reload()"
         >
-          Reintentar
+          {{ 'common.retry' | tx }}
         </button>
       </div>
     } @else if (panel(); as data) {
       <div class="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
         <article class="ui-card ui-kpi">
-          <span class="text-[0.82rem] font-medium text-muted">Ventas de hoy</span>
+          <span class="text-[0.82rem] font-medium text-muted">{{ 'dashboard.todaySSales' | tx }}</span>
           <div class="ui-kpi-value">S/ {{ data.todaySales | number: '1.2-2' }}</div>
           <span class="text-xs text-dim"
-            >Ayer: S/ {{ data.yesterdaySales ?? 0 | number: '1.2-2' }}</span
+            >{{ 'dashboard.yesterdayS' | tx: { yesterdaySales: (data.yesterdaySales ?? 0 | number: '1.2-2') } }}</span
           >
         </article>
         <article class="ui-card ui-kpi">
-          <span class="text-[0.82rem] font-medium text-muted">Ventas del mes</span>
+          <span class="text-[0.82rem] font-medium text-muted">{{ 'dashboard.salesMonth' | tx }}</span>
           <div class="ui-kpi-value">S/ {{ data.monthSales | number: '1.2-2' }}</div>
           <span class="text-xs text-dim">
             @if (data.dollarsMonthSales) {
               Y US$ {{ data.dollarsMonthSales | number: '1.2-2' }} ·
             }
-            Netas: las notas de crédito restan
+            {{ 'dashboard.netCreditNotesAreSubtracted' | tx }}
           </span>
         </article>
         <article class="ui-card ui-kpi">
-          <span class="text-[0.82rem] font-medium text-muted">Emitidos hoy</span>
+          <span class="text-[0.82rem] font-medium text-muted">{{ 'dashboard.issuedToday' | tx }}</span>
           <div class="ui-kpi-value">{{ data.todayIssued }}</div>
-          <span class="text-xs text-dim">Facturas, boletas y notas</span>
+          <span class="text-xs text-dim">{{ 'dashboard.invoicesReceiptsNotes' | tx }}</span>
         </article>
         <article class="ui-card ui-kpi" style="--kpi-color: var(--warn); --kpi-bg: var(--warn-bg)">
-          <span class="text-[0.82rem] font-medium text-muted">Pendientes de SUNAT</span>
+          <span class="text-[0.82rem] font-medium text-muted">{{ 'common.pendingSunat' | tx }}</span>
           <div class="ui-kpi-value">{{ data.pending }}</div>
-          <span class="text-xs text-dim">Se reintentan solos</span>
+          <span class="text-xs text-dim">{{ 'dashboard.theyRetryThemselves' | tx }}</span>
         </article>
         <article class="ui-card ui-kpi" style="--kpi-color: var(--err); --kpi-bg: var(--err-bg)">
-          <span class="text-[0.82rem] font-medium text-muted">Rechazados</span>
+          <span class="text-[0.82rem] font-medium text-muted">{{ 'common.rejected2' | tx }}</span>
           <div class="ui-kpi-value">{{ data.rejected }}</div>
-          <span class="text-xs text-dim">Requieren revisión</span>
+          <span class="text-xs text-dim">{{ 'dashboard.needReview' | tx }}</span>
         </article>
       </div>
 
@@ -127,8 +126,8 @@
         <section class="ui-card">
           <header class="ui-card-header">
             <div>
-              <h2 class="ui-card-title">Este mes por tipo</h2>
-              <span class="ui-card-subtitle">Comprobantes aceptados por SUNAT</span>
+              <h2 class="ui-card-title">{{ 'dashboard.monthType' | tx }}</h2>
+              <span class="ui-card-subtitle">{{ 'dashboard.documentsAcceptedSunat' | tx }}</span>
             </div>
           </header>
           <div class="grid grid-cols-2 gap-3 px-[1.15rem] pb-4 sm:grid-cols-3 xl:grid-cols-5">
@@ -146,9 +145,9 @@
             }
             @if (data.voided) {
               <div class="rounded-lg border border-line px-3 py-2.5">
-                <span class="block text-xs text-muted">Anulados</span>
+                <span class="block text-xs text-muted">{{ 'common.voided' | tx }}</span>
                 <strong class="block text-lg tabular">{{ data.voided }}</strong>
-                <span class="text-xs text-dim">No suman a las ventas</span>
+                <span class="text-xs text-dim">{{ 'dashboard.theyDoNotAddSales' | tx }}</span>
               </div>
             }
           </div>
@@ -159,8 +158,8 @@
         <section class="ui-card flex flex-col">
           <header class="ui-card-header">
             <div>
-              <h2 class="ui-card-title">Ventas de los últimos 7 días</h2>
-              <span class="ui-card-subtitle">Ventas netas aceptadas en soles</span>
+              <h2 class="ui-card-title">{{ 'dashboard.salesLast7Days' | tx }}</h2>
+              <span class="ui-card-subtitle">{{ 'dashboard.acceptedNetSalesSoles' | tx }}</span>
             </div>
           </header>
           <div class="flex min-h-52 flex-1 items-end gap-2 px-[1.15rem] pt-5 pb-3 sm:gap-3">
@@ -179,8 +178,8 @@
         <section class="ui-card">
           <header class="ui-card-header">
             <div>
-              <h2 class="ui-card-title">Vista multiempresa</h2>
-              <span class="ui-card-subtitle">Ventas del mes por empresa</span>
+              <h2 class="ui-card-title">{{ 'dashboard.multiCompanyView' | tx }}</h2>
+              <span class="ui-card-subtitle">{{ 'dashboard.salesMonthCompany' | tx }}</span>
             </div>
           </header>
           <ul class="m-0 list-none px-[1.15rem] py-1">
@@ -191,13 +190,13 @@
                 <div class="min-w-0 flex-1">
                   <strong class="block truncate text-sm">{{ company.legalName }}</strong><span
                     class="text-xs text-dim"
-                    >{{ company.ruc }} · {{ company.issued }} emitidos</span
+                    >{{ 'dashboard.issued' | tx: { ruc: (company.ruc), issued: (company.issued) } }}</span
                   >
                 </div>
                 <strong class="tabular">S/ {{ company.monthSales | number: '1.2-2' }}</strong>
               </li>
             } @empty {
-              <li class="py-4 text-sm text-muted">Aún no tienes otras empresas con acceso.</li>
+              <li class="py-4 text-sm text-muted">{{ 'dashboard.doNotHaveAccessOther' | tx }}</li>
             }
           </ul>
         </section>
@@ -205,22 +204,22 @@
 
       <section class="ui-card">
         <header class="ui-card-header">
-          <h2 class="ui-card-title">Últimos comprobantes</h2>
+          <h2 class="ui-card-title">{{ 'dashboard.latestDocuments' | tx }}</h2>
           <span class="flex-1"></span
           ><a routerLink="/reports/sales" class="ui-btn ui-btn-ghost ui-btn-sm"
-            >Ver todos<app-icon name="arrow-right" [size]="14"
+            >{{ 'dashboard.viewAll' | tx }}<app-icon name="arrow-right" [size]="14"
           /></a>
         </header>
         <div class="ui-table-wrap ui-scroll hidden md:block">
           <table class="ui-table">
             <thead>
               <tr>
-                <th>Tipo</th>
-                <th>Comprobante</th>
-                <th>Cliente</th>
-                <th>Fecha</th>
-                <th class="is-num">Importe</th>
-                <th>Estado</th>
+                <th>{{ 'common.type' | tx }}</th>
+                <th>{{ 'common.document' | tx }}</th>
+                <th>{{ 'common.customer' | tx }}</th>
+                <th>{{ 'common.date' | tx }}</th>
+                <th class="is-num">{{ 'common.amount' | tx }}</th>
+                <th>{{ 'common.status' | tx }}</th>
               </tr>
             </thead>
             <tbody>
@@ -239,7 +238,7 @@
                       >{{ document.seriesNumber }}</a
                     >
                     @if (document.state?.modifiedDocument; as modified) {
-                      <div class="text-xs text-dim">Modifica {{ modified }}</div>
+                      <div class="text-xs text-dim">{{ 'common.modifies' | tx: { modified: (modified) } }}</div>
                     }
                   </td>
                   <td>
@@ -267,7 +266,7 @@
               } @empty {
                 <tr>
                   <td colspan="6" class="text-center text-muted">
-                    Aún no hay comprobantes en este período.
+                    {{ 'dashboard.thereAreNoDocumentsPeriod' | tx }}
                   </td>
                 </tr>
               }

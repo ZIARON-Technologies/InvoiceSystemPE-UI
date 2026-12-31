@@ -5,7 +5,8 @@ import { AuthService, PATH_CHOOSE_COMPANY, AUTH_PATHS } from '../services/auth/a
 import { ToastService } from '../services/ui/toast.service';
 import { PlanCapacitiesService } from '../services/subscription/plan-capacities.service';
 import { PlatformAccessService } from '../services/platform/platform-access.service';
-
+
+import { tx } from '../i18n/tx';
 /** Registro de una empresa nueva: se puede abrir aunque aún no se haya elegido empresa. */
 export const PATH_REGISTER_COMPANY = '/choose-company/new';
 /** Primera empresa obligatoria: pantalla completa, sin el panel de operación. */
@@ -84,7 +85,7 @@ export const permissionGuard =
       return true;
     }
     inject(ToastService).show(
-      'Tu perfil no tiene acceso a esa opción. Pídeselo al administrador de la empresa.',
+      tx('core.roleDoesNotHaveAccess'),
       'err',
     );
     return inject(Router).createUrlTree(['/start']);
@@ -100,7 +101,7 @@ export const platformPermissionGuard =
     if (await inject(PlatformAccessService).has(permission)) {
       return true;
     }
-    inject(ToastService).show('No tienes acceso a esa opción de plataforma.', 'err');
+    inject(ToastService).show(tx('core.doNotHaveAccessPlatform'), 'err');
     return inject(Router).createUrlTree(['/start']);
   };
 
@@ -111,7 +112,7 @@ export const publicApiGuard: CanActivateFn = async () => {
     return true;
   }
   inject(ToastService).show(
-    'Tu plan actual no incluye integraciones por API pública. Puedes revisar las opciones disponibles.',
+    tx('core.currentPlanDoesNotInclude'),
     'info',
   );
   return inject(Router).createUrlTree(['/settings/plan']);

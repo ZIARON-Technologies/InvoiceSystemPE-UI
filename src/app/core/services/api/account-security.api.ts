@@ -19,52 +19,52 @@ export class AccountSecurityApi {
 
   /** Obtiene el estado actual de las protecciones configuradas en la cuenta. */
   status(): Observable<SecurityStatus> {
-    return this.http.get<SecurityStatus>(API.securityRole.status);
+    return this.http.get<SecurityStatus>(API.myProfileSecurity.status);
   }
 
   /** Genera la clave y el QR. La verificación queda apagada hasta confirmar el primer código. */
   startMfa(): Observable<MfaSettings> {
-    return this.http.post<MfaSettings>(API.securityRole.startMfa, null);
+    return this.http.post<MfaSettings>(API.myProfileSecurity.startMfa, null);
   }
 
   /** Confirma el primer código TOTP y devuelve los códigos de recuperación de una sola visualización. */
   confirmMfa(code: string): Observable<RecoveryCodes> {
-    return this.http.post<RecoveryCodes>(API.securityRole.confirmMfa, { code });
+    return this.http.post<RecoveryCodes>(API.myProfileSecurity.confirmMfa, { code });
   }
 
   /** Reemplaza los códigos de recuperación; los anteriores dejan de servir. */
   regenerateCodes(code: string): Observable<RecoveryCodes> {
-    return this.http.post<RecoveryCodes>(API.securityRole.recoveryCodes, { code });
+    return this.http.post<RecoveryCodes>(API.myProfileSecurity.recoveryCodes, { code });
   }
 
   /** Desactiva la verificación en dos pasos tras confirmar contraseña y código. */
   deactivateMfa(currentPassword: string, code: string): Observable<void> {
     return this.http
-      .post(API.securityRole.deactivateMfa, { currentPassword, code })
+      .post(API.myProfileSecurity.deactivateMfa, { currentPassword, code })
       .pipe(map(() => undefined));
   }
 
   /** Envía un código al celular del perfil. Devuelve el destino enmascarado ("••• ••• 321"). */
   sendPhoneCode(channel: VerificationChannel): Observable<string> {
     return this.http
-      .post<{ destination: string }>(API.securityRole.codePhone, { channel })
+      .post<{ destination: string }>(API.myProfileSecurity.codePhone, { channel })
       .pipe(map((r) => r.destination));
   }
 
   /** Confirma el código recibido y marca el celular como respaldo verificado. */
   verifyPhone(code: string): Observable<void> {
     return this.http
-      .post(API.securityRole.phoneVerify, { code })
+      .post(API.myProfileSecurity.phoneVerify, { code })
       .pipe(map(() => undefined));
   }
 
   /** Últimos eventos de seguridad de la cuenta (inicios de sesión, cambios, bloqueos). */
   activity(): Observable<SecurityEvent[]> {
-    return this.http.get<SecurityEvent[]>(API.securityRole.activity);
+    return this.http.get<SecurityEvent[]>(API.myProfileSecurity.activity);
   }
 
   /** Confirma la identidad para una acción crítica: devuelve un token marcado por unos minutos. */
   reauthenticate(password: string, code: string | null): Observable<ReauthenticatedToken> {
-    return this.http.post<ReauthenticatedToken>(API.securityRole.reauthenticate, { password, code });
+    return this.http.post<ReauthenticatedToken>(API.myProfileSecurity.reauthenticate, { password, code });
   }
 }

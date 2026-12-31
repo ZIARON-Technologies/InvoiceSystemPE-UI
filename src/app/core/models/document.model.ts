@@ -1,3 +1,4 @@
+import { tx } from '../i18n/tx';
 /** Estado del comprobante en SUNAT (los mismos nombres que la API). */
 export type DocumentStatus =
   | 'Draft'
@@ -19,12 +20,12 @@ export type DocumentType = '01' | '03' | '07' | '08';
  * la boleta se abrevia "Boleta electrónica", a pedido del usuario. Los mismos nombres usa la API (`ReglasSerie`).
  */
 export const DOCUMENT_TYPE_NAME: Record<string, string> = {
-  '01': 'Factura electrónica',
-  '03': 'Boleta electrónica',
-  '07': 'Nota de crédito electrónica',
-  '08': 'Nota de débito electrónica',
-  '09': 'Guía de remisión remitente electrónica',
-  '31': 'Guía de remisión transportista electrónica',
+  get '01'() { return tx('common.electronicInvoice'); },
+  get '03'() { return tx('common.electronicReceipt'); },
+  get '07'() { return tx('core.electronicCreditNote'); },
+  get '08'() { return tx('core.electronicDebitNote'); },
+  get '09'() { return tx('core.electronicSenderDespatchAdvice'); },
+  get '31'() { return tx('core.electronicCarrierDespatchAdvice'); },
 };
 
 /** Tipo de afectación al IGV (catálogo 07) que se ofrece al emitir. */
@@ -36,8 +37,8 @@ export const IGV_AFFECTATIONS = [
 
 /** Monedas que acepta la API. */
 export const CURRENCIES = [
-  { code: 'PEN', name: 'Soles', symbol: 'S/' },
-  { code: 'USD', name: 'Dólares', symbol: 'US$' },
+  { code: 'PEN', get name() { return tx('core.soles'); }, symbol: 'S/' },
+  { code: 'USD', get name() { return tx('core.dollars'); }, symbol: 'US$' },
 ] as const;
 
 export interface DocumentSummary {
@@ -92,35 +93,35 @@ export function statusLabels(state?: DocumentState | null): StatusLabel[] {
   const labels: StatusLabel[] = [];
   if (state.voiding === 'InProcess') {
     labels.push({
-      text: 'Anulación en proceso',
+      text: tx('common.voidingProgress'),
       class: 'is-info',
-      title: `${state.voidingBatch ?? 'Anulación'}: esperando la respuesta de SUNAT.`,
+      title: tx('core.waitingSunatResponse', { voidingBatch: state.voidingBatch ?? tx('core.voiding') }),
     });
   } else if (state.voiding === 'Rejected') {
     labels.push({
-      text: 'Anulación rechazada',
+      text: tx('core.voidingRejected'),
       class: 'is-err',
-      title: state.voidingMessage ?? 'SUNAT no aceptó la anulación.',
+      title: state.voidingMessage ?? tx('core.sunatDidNotAcceptVoiding'),
     });
   }
   if (state.creditNotes > 0) {
     labels.push({
       text:
         state.creditNotes === 1
-          ? 'Con nota de crédito'
-          : `${state.creditNotes} notas de crédito`,
+          ? tx('common.creditNote')
+          : tx('core.creditNotes', { creditNotes: state.creditNotes }),
       class: 'is-warn',
-      title: 'Tiene notas de crédito emitidas. Ábrelo para verlas.',
+      title: tx('core.hasIssuedCreditNotesOpen'),
     });
   }
   if (state.debitNotes > 0) {
     labels.push({
       text:
         state.debitNotes === 1
-          ? 'Con nota de débito'
-          : `${state.debitNotes} notas de débito`,
+          ? tx('common.debitNote')
+          : tx('core.debitNotes', { debitNotes: state.debitNotes }),
       class: 'is-warn',
-      title: 'Tiene notas de débito emitidas. Ábrelo para verlas.',
+      title: tx('core.hasIssuedDebitNotesOpen'),
     });
   }
   return labels;
@@ -312,18 +313,18 @@ export const DETRACTION_OPERATION = '1001';
 export const PERCEPTION_OPERATION = '2001';
 
 export const INVOICE_OPERATION_TYPES = [
-  { code: INTERNAL_SALE_OPERATION, name: 'Venta interna' },
-  { code: DETRACTION_OPERATION, name: 'Sujeta a detracción' },
-  { code: PERCEPTION_OPERATION, name: 'Sujeta a percepción' },
-  { code: GOODS_EXPORT_OPERATION, name: 'Exportación de bienes' },
-  { code: SERVICE_EXPORT_OPERATION, name: 'Exportación de servicios' },
+  { code: INTERNAL_SALE_OPERATION, get name() { return tx('core.domesticSale'); } },
+  { code: DETRACTION_OPERATION, get name() { return tx('core.subjectDetraction'); } },
+  { code: PERCEPTION_OPERATION, get name() { return tx('core.subjectPerception'); } },
+  { code: GOODS_EXPORT_OPERATION, get name() { return tx('core.exportGoods'); } },
+  { code: SERVICE_EXPORT_OPERATION, get name() { return tx('core.exportServices'); } },
 ];
 
 /** Regímenes de percepción (catálogo 53) y su tasa. */
 export const PERCEPTION_REGIMES = [
-  { code: '51', name: 'Venta interna (2 %)', rate: 2 },
-  { code: '52', name: 'Adquisición de combustible (1 %)', rate: 1 },
-  { code: '53', name: 'Agente de percepción, tasa especial (0,5 %)', rate: 0.5 },
+  { code: '51', get name() { return tx('core.domesticSale2'); }, rate: 2 },
+  { code: '52', get name() { return tx('core.fuelPurchase1'); }, rate: 1 },
+  { code: '53', get name() { return tx('core.perceptionAgentSpecialRate0'); }, rate: 0.5 },
 ];
 
 /** Tasa de la retención del IGV. */
@@ -466,36 +467,36 @@ export function statusView(
     case 'Accepted':
       return { text: 'Accepted', class: 'is-ok' };
     case 'AcceptedWithObservations':
-      return { text: 'Aceptado con observaciones', class: 'is-warn' };
+      return { text: tx('core.acceptedObservations2'), class: 'is-warn' };
     case 'Rejected':
       return { text: 'Rejected', class: 'is-err' };
     case 'SubmissionError':
       return nextAttemptAt
-        ? { text: 'Reintentando envío', class: 'is-warn' }
-        : { text: 'Error de envío', class: 'is-err' };
+        ? { text: tx('core.retryingSubmission'), class: 'is-warn' }
+        : { text: tx('core.submissionError2'), class: 'is-err' };
     case 'Voided':
       return { text: 'Voided', class: 'is-err' };
     default:
-      return { text: 'Enviando a SUNAT', class: 'is-info' };
+      return { text: tx('core.sendingSunat'), class: 'is-info' };
   }
 }
 
 /** Estados que se ofrecen en el filtro de la lista. */
 export const STATUS_FILTER: { code: DocumentStatus; name: string }[] = [
-  { code: 'Accepted', name: 'Aceptados' },
-  { code: 'AcceptedWithObservations', name: 'Con observaciones' },
-  { code: 'Rejected', name: 'Rechazados' },
-  { code: 'SubmissionError', name: 'Con error de envío' },
-  { code: 'SubmissionPending', name: 'Por enviar' },
-  { code: 'Voided', name: 'Anulados' },
+  { code: 'Accepted', get name() { return tx('common.accepted'); } },
+  { code: 'AcceptedWithObservations', get name() { return tx('core.observations'); } },
+  { code: 'Rejected', get name() { return tx('common.rejected2'); } },
+  { code: 'SubmissionError', get name() { return tx('core.submissionError'); } },
+  { code: 'SubmissionPending', get name() { return tx('common.send'); } },
+  { code: 'Voided', get name() { return tx('common.voided'); } },
 ];
 
 /** Filtro por lo que pasó después de emitir: notas (solo facturas y boletas) o anulación. */
 export const STATE_FILTER: { code: string; name: string; originalOnly: boolean }[] = [
-  { code: 'WithCreditNote', name: 'Con nota de crédito', originalOnly: true },
-  { code: 'WithDebitNote', name: 'Con nota de débito', originalOnly: true },
-  { code: 'VoidingInProcess', name: 'Anulación en proceso', originalOnly: false },
-  { code: 'RejectedVoiding', name: 'Anulación rechazada', originalOnly: false },
+  { code: 'WithCreditNote', get name() { return tx('common.creditNote'); }, originalOnly: true },
+  { code: 'WithDebitNote', get name() { return tx('common.debitNote'); }, originalOnly: true },
+  { code: 'VoidingInProcess', get name() { return tx('common.voidingProgress'); }, originalOnly: false },
+  { code: 'RejectedVoiding', get name() { return tx('core.voidingRejected'); }, originalOnly: false },
 ];
 
 /** Mensaje amigable sobre cómo terminó una emisión o un reenvío. */
@@ -518,44 +519,44 @@ export function resultMessage(c: {
   status: DocumentStatus;
   nextAttemptAt?: string | null;
 }): ResultMessage {
-  const name = (DOCUMENT_TYPE_NAME[c.documentType] ?? 'Comprobante').toLowerCase();
+  const name = (DOCUMENT_TYPE_NAME[c.documentType] ?? tx('common.document')).toLowerCase();
   const type = name.charAt(0).toUpperCase() + name.slice(1);
   const doc = `${name} ${c.seriesNumber}`;
   switch (c.status) {
     case 'Accepted':
       return {
-        title: `¡${type} emitida!`,
-        text: `Tu ${doc} fue aceptada por SUNAT. Ya puedes entregársela a tu cliente.`,
+        title: tx('core.issued2', { type: type }),
+        text: tx('core.wasAcceptedSunatCanNow', { doc: doc }),
         notice: 'ok',
       };
     case 'AcceptedWithObservations':
       return {
-        title: `${type} emitida con observaciones`,
-        text: `Tu ${doc} fue aceptada por SUNAT y es válida. Revisa las observaciones para evitarlas la próxima vez.`,
+        title: tx('core.issuedObservations', { type: type }),
+        text: tx('core.wasAcceptedSunatValidCheck', { doc: doc }),
         notice: 'ok',
       };
     case 'Rejected':
       return {
-        title: `SUNAT rechazó la ${name}`,
-        text: `SUNAT rechazó la ${doc}. Revisa el motivo y emite una nueva con los datos corregidos.`,
+        title: tx('core.sunatRejected', { name: name }),
+        text: tx('core.sunatRejectedCheckReasonIssue', { doc: doc }),
         notice: 'err',
       };
     case 'SubmissionError':
       return c.nextAttemptAt
         ? {
-            title: `${type} guardada, enviando a SUNAT`,
-            text: `Tu ${doc} quedó guardada. SUNAT no respondió a tiempo: la enviaremos de nuevo automáticamente.`,
+            title: tx('core.savedSendingSunat', { type: type }),
+            text: tx('core.wasSavedSunatDidNot', { doc: doc }),
             notice: 'info',
           }
         : {
-            title: `${type} guardada, pero no se pudo enviar`,
-            text: `Tu ${doc} quedó guardada, pero no se pudo enviar a SUNAT. Revisa el motivo y usa «Reenviar a SUNAT».`,
+            title: tx('core.savedButCouldNotSent', { type: type }),
+            text: tx('core.wasSavedButCouldNot', { doc: doc }),
             notice: 'err',
           };
     default:
       return {
-        title: `${type} guardada`,
-        text: `Tu ${doc} quedó guardada y se enviará a SUNAT en unos segundos.`,
+        title: tx('core.saved', { type: type }),
+        text: tx('core.wasSavedWillSentSunat', { doc: doc }),
         notice: 'info',
       };
   }

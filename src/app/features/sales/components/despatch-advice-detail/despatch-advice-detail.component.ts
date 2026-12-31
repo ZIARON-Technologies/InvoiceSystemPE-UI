@@ -29,7 +29,9 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { saveFile } from '../../../../core/utils/files';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Detalle de una guía de remisión (al emitirla y en la lista): semáforo de SUNAT, traslado, partes, recorrido,
  * transporte, documentos relacionados y bienes, con enviar o consultar a SUNAT y las descargas (PDF A4 o ticket, XML y CDR). El PDF lo
@@ -37,7 +39,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
  */
 @Component({
   selector: 'app-despatch-advice-detail',
-  imports: [DatePipe, DecimalPipe, IconComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, IconComponent],
   templateUrl: './despatch-advice-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -80,10 +82,10 @@ export class DespatchAdviceDetailComponent {
     const g = this.despatchAdvice();
     return [
       { title: 'Sender', part: g.sender },
-      { title: 'Destinatario', part: g.recipient },
+      { title: tx('sales.recipient'), part: g.recipient },
       { title: 'Proveedor', part: g.provider },
       { title: 'Comprador', part: g.buyer },
-      { title: 'Paga el flete', part: g.payer },
+      { title: tx('sales.paysFreight'), part: g.payer },
     ].filter((p): p is { title: string; part: DespatchAdvicePart } => !!p.part);
   });
 
@@ -126,14 +128,14 @@ export class DespatchAdviceDetailComponent {
       !(await this.confirm.ask(
         query
           ? {
-              title: '¿Consultar la respuesta de SUNAT?',
-              message: `Se consultará si SUNAT ya aceptó la guía ${this.number()}.`,
-              accept: 'Sí, consultar',
+              title: tx('sales.checkSunatResponse'),
+              message: tx('sales.weWillCheckWhetherSunat', { number: this.number() }),
+              accept: tx('sales.yesCheck'),
             }
           : {
-              title: '¿Enviar la guía a SUNAT?',
-              message: `Se firmará y enviará la ${this.typeName().toLowerCase()} ${this.number()}.`,
-              accept: 'Sí, enviar',
+              title: tx('sales.sendDespatchAdviceSunat'),
+              message: tx('sales.willSignedSent', { typeName: this.typeName().toLowerCase(), number: this.number() }),
+              accept: tx('common.yesSend'),
             },
       ))
     ) {
@@ -145,14 +147,14 @@ export class DespatchAdviceDetailComponent {
         this.sending.set(false);
         const currentView = despatchAdviceStatusView(current.status);
         this.toast.show(
-          `Guía ${despatchAdviceNumber(current)}: ${currentView.text.toLowerCase()}.`,
+          tx('sales.despatchAdvice3', { current: despatchAdviceNumber(current), text: currentView.text.toLowerCase() }),
           currentView.class === 'is-ok' ? 'ok' : currentView.class === 'is-err' ? 'err' : 'info',
         );
         this.updated.emit(current);
       },
       error: (error: unknown) => {
         this.sending.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos enviar la guía.'), 'err');
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotSendDespatch')), 'err');
       },
     });
   }
@@ -169,7 +171,7 @@ export class DespatchAdviceDetailComponent {
       },
       error: (error: unknown) => {
         this.downloadingPdf.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos generar el PDF.'), 'err');
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotGeneratePdf')), 'err');
       },
     });
   }
@@ -182,7 +184,7 @@ export class DespatchAdviceDetailComponent {
           file === 'xml' ? `${this.number()}.xml` : `R-${this.number()}.zip`,
         ),
       error: (error: unknown) =>
-        this.toast.show(errorMessage(error, 'No pudimos descargar el archivo.'), 'err'),
+        this.toast.show(errorMessage(error, tx('sales.weCouldNotDownloadFile')), 'err'),
     });
   }
 }

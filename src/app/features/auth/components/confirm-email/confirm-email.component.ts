@@ -8,7 +8,9 @@ import { AuthService, AUTH_PATHS } from '../../../../core/services/auth/auth.ser
 import { fragmentToken } from '../../../../core/utils/links';
 import { errorsByField, errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Código de 6 dígitos (se aceptan espacios). */
 const CODE = /^\s*\d{3}\s*\d{3}\s*$/;
 
@@ -32,18 +34,17 @@ interface NavigationStatus {
  */
 @Component({
   selector: 'app-confirm-email',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, RouterLink, IconComponent],
   template: `
     <div>
-      <h1 class="auth-title">Confirma tu correo</h1>
+      <h1 class="auth-title">{{ 'common.confirmEmail' | tx }}</h1>
       <p class="auth-subtitle">
         @if (mode() === 'code' && aSent(); as destination) {
-          Te enviamos un código de 6 dígitos a <strong class="text-text">{{ destination }}</strong>.
-          Cópialo del correo y pégalo aquí.
+          {{ 'auth.weSent6DigitCode' | tx }} <strong class="text-text">{{ destination }}</strong>{{ 'auth.copyFromEmailPasteHere' | tx }}
         } @else if (mode() === 'code') {
-          Te enviaremos un código de 6 dígitos para comprobar que el correo es tuyo.
+          {{ 'auth.weWillSend6Digit' | tx }}
         } @else {
-          Estamos validando que esta dirección te pertenece.
+          {{ 'auth.weAreCheckingAddressBelongs' | tx }}
         }
       </p>
     </div>
@@ -51,16 +52,16 @@ interface NavigationStatus {
     @if (confirmed()) {
       <div class="ui-alert is-ok" role="status">
         <app-icon name="circle-check" [size]="18" />
-        <span><strong>Correo confirmado.</strong> Ya puedes ingresar al sistema.</span>
+        <span><strong>{{ 'auth.emailConfirmed' | tx }}</strong> {{ 'auth.canNowSignSystem2' | tx }}</span>
       </div>
       <a [routerLink]="paths.login" class="ui-btn ui-btn-primary w-full">
-        Iniciar sesión <app-icon name="arrow-right" [size]="18" />
+        {{ 'auth.sign2' | tx }} <app-icon name="arrow-right" [size]="18" />
       </a>
     } @else if (mode() === 'link') {
       @if (loading()) {
         <div class="ui-alert is-info" role="status">
           <app-icon name="loader-circle" [size]="18" class="ui-spin" />
-          <span>Confirmando tu correo…</span>
+          <span>{{ 'auth.confirmingEmail' | tx }}</span>
         </div>
       } @else if (error(); as message) {
         <div class="ui-alert is-err" role="alert">
@@ -68,14 +69,14 @@ interface NavigationStatus {
           <span>{{ message }}</span>
         </div>
         <button type="button" class="ui-btn ui-btn-primary w-full" (click)="useCode()">
-          Confirmar con un código <app-icon name="key-round" [size]="18" />
+          {{ 'auth.confirmCode' | tx }} <app-icon name="key-round" [size]="18" />
         </button>
-        <a [routerLink]="paths.login" class="ui-btn ui-btn-ghost w-full">Volver a iniciar sesión</a>
+        <a [routerLink]="paths.login" class="ui-btn ui-btn-ghost w-full">{{ 'auth.signAgain' | tx }}</a>
       }
     } @else {
       <form class="flex flex-col gap-4" novalidate [formGroup]="form" (submit)="send($event)">
         <div class="ui-field" [hidden]="aSent()">
-          <label class="ui-label" for="email">Correo electrónico</label>
+          <label class="ui-label" for="email">{{ 'common.emailAddress' | tx }}</label>
           <div class="ui-input-wrap">
             <app-icon name="mail" [size]="18" />
             <input
@@ -99,14 +100,14 @@ interface NavigationStatus {
           <div class="ui-alert is-info" role="status">
             <app-icon name="mail" [size]="17" />
             <span
-              >¿No te llegó? Revisa la carpeta de correo no deseado o pide otro código.
+              >{{ 'auth.didnTGetCheckSpam' | tx }}
               <button type="button" class="ui-link" (click)="changeEmail()">
-                Usar otro correo
+                {{ 'auth.useAnotherEmail' | tx }}
               </button></span
             >
           </div>
           <div class="ui-field">
-            <label class="ui-label" for="code">Código del correo</label>
+            <label class="ui-label" for="code">{{ 'auth.emailCode' | tx }}</label>
             <div class="ui-input-wrap">
               <app-icon name="key-round" [size]="18" />
               <input
@@ -125,7 +126,7 @@ interface NavigationStatus {
               <p class="ui-field-error">{{ e }}</p>
             } @else {
               <p class="ui-field-help">
-                Al completar los 6 dígitos se confirma solo. Vence en unos minutos.
+                {{ 'auth.confirmsItselfOnceEnter6' | tx }}
               </p>
             }
           </div>
@@ -147,7 +148,7 @@ interface NavigationStatus {
           } @else {
             <app-icon [name]="aSent() ? 'circle-check' : 'send'" [size]="18" />
           }
-          {{ aSent() ? 'Confirmar correo' : 'Enviarme un código' }}
+          {{ aSent() ? ('auth.confirmEmail' | tx) : ('auth.sendMeCode' | tx) }}
         </button>
         @if (aSent()) {
           <button
@@ -156,12 +157,12 @@ interface NavigationStatus {
             [disabled]="loading()"
             (click)="requestCode()"
           >
-            <app-icon name="rotate-ccw" [size]="17" />Enviar otro código
+            <app-icon name="rotate-ccw" [size]="17" />{{ 'common.sendAnotherCode' | tx }}
           </button>
         }
       </form>
       <p class="m-0 text-center text-muted">
-        <a [routerLink]="paths.login" class="ui-link">Volver a iniciar sesión</a>
+        <a [routerLink]="paths.login" class="ui-link">{{ 'auth.signAgain' | tx }}</a>
       </p>
     }
   `,
@@ -247,15 +248,15 @@ export class ConfirmEmailComponent {
     const control = this.form.controls[field];
     if (field === 'email') {
       return control.hasError('required')
-        ? 'Escribe tu correo.'
+        ? tx('auth.enterEmail')
         : control.hasError('email')
-          ? 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe'
+          ? tx('common.emailDoesNotLookValid')
           : null;
     }
     if (control.value.trim() === '') {
-      return 'Escribe el código de 6 dígitos que te llegó.';
+      return tx('common.enter6DigitCodeReceived');
     }
-    return CODE.test(control.value) ? null : 'El código tiene 6 dígitos.';
+    return CODE.test(control.value) ? null : tx('common.codeHas6Digits');
   }
 
   /** Primero pide el código; con el código ya pedido, confirma. */
@@ -346,7 +347,7 @@ export class ConfirmEmailComponent {
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        this.error.set(`${errorMessage(error)} Puedes confirmarlo con un código de 6 dígitos.`);
+        this.error.set(tx('auth.canConfirm6DigitCode', { error: errorMessage(error) }));
       },
     });
   }

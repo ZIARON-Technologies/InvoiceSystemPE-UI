@@ -14,7 +14,9 @@ import { applyErrorsApi, fieldError, nullOText } from '../../../../core/utils/fo
 import { initial, fullName } from '../../../../core/utils/text';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Usuarios con acceso a la empresa activa. Se agregan por correo: si la persona ya tiene cuenta recibe
  * el acceso al instante; si no, se crea con una contraseña temporal que se muestra una sola vez.
@@ -23,7 +25,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
  */
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, DatePipe, RouterLink, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, DatePipe, RouterLink, IconComponent, ModalComponent],
   templateUrl: './users.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -87,14 +89,14 @@ export class UsersComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.loadError.set(errorMessage(error, 'No pudimos cargar los usuarios.'));
+        this.loadError.set(errorMessage(error, tx('security.weCouldNotLoadUsers')));
         this.loading.set(false);
       },
     });
   }
 
   protected openNew(): void {
-    const issuer = this.roles().find((p) => p.name === 'Vendedor') ?? this.roles()[0];
+    const issuer = this.roles().find((p) => p.name === tx('security.salesperson')) ?? this.roles()[0];
     this.newItem.reset({
       email: '',
       publicIdRole: issuer?.publicId ?? '',
@@ -111,9 +113,9 @@ export class UsersComponent {
     field: 'email' | 'publicIdRole' | 'names' | 'paternalSurname' | 'maternalSurname',
   ): string | null {
     return fieldError(this.newItem.controls[field], this.newSent(), {
-      required: field === 'email' ? 'Escribe el correo de la persona.' : 'Elige un perfil.',
-      email: 'Ese correo no parece válido. Ejemplo: nombre@empresa.pe',
-      maxlength: 'Máximo 80 caracteres.',
+      required: field === 'email' ? tx('security.enterPersonSEmail') : tx('security.chooseRole'),
+      email: tx('common.emailDoesNotLookValid'),
+      maxlength: tx('common.maximum80Characters'),
     });
   }
 
@@ -124,9 +126,9 @@ export class UsersComponent {
     }
     const v = this.newItem.getRawValue();
     const confirmed = await this.confirm.ask({
-      title: '¿Dar acceso a este usuario?',
-      message: `${v.email.trim()} podrá entrar a esta empresa con el perfil elegido.`,
-      accept: 'Sí, dar acceso',
+      title: tx('security.giveAccessUser'),
+      message: tx('security.willAbleSignCompanyChosen', { email: v.email.trim() }),
+      accept: tx('security.yesGiveAccess'),
     });
     if (!confirmed) {
       return;
@@ -151,11 +153,11 @@ export class UsersComponent {
             this.temporaryPassword.set({ email: user.email, password: temporaryPassword });
           } else if (sentInvitation) {
             this.toast.show(
-              `Listo: enviamos a ${user.email} una invitación para que cree su contraseña. Si el enlace vence, puede usar «¿Olvidaste tu contraseña?».`,
+              tx('security.doneWeSentInvitationCreate', { email: user.email }),
               'ok',
             );
           } else {
-            this.toast.show(`Listo: ${user.names} ya tiene acceso a la empresa.`, 'ok');
+            this.toast.show(tx('security.doneNowHasAccessCompany', { names: user.names }), 'ok');
           }
         },
         error: (error: unknown) => {
@@ -177,9 +179,9 @@ export class UsersComponent {
     }
     try {
       await navigator.clipboard.writeText(datum.password);
-      this.toast.show('Copiamos la contraseña temporal.', 'ok');
+      this.toast.show(tx('security.weCopiedTemporaryPassword'), 'ok');
     } catch {
-      this.toast.show('No se pudo copiar. Selecciónala y cópiala a mano.', 'err');
+      this.toast.show(tx('security.couldNotCopiedSelectCopy'), 'err');
     }
   }
 
@@ -194,9 +196,9 @@ export class UsersComponent {
       return;
     }
     const confirmed = await this.confirm.ask({
-      title: '¿Guardar el acceso?',
-      message: `Se actualizará el acceso de ${fullName(user)} a esta empresa.`,
-      accept: 'Sí, guardar',
+      title: tx('security.saveAccess'),
+      message: tx('security.accessCompanyWillUpdated', { user: fullName(user) }),
+      accept: tx('common.yesSave'),
     });
     if (!confirmed) {
       return;
@@ -209,7 +211,7 @@ export class UsersComponent {
         this.users.update((list) =>
           list.map((u) => (u.publicId === updated.publicId ? updated : u)),
         );
-        this.toast.show(`Acceso actualizado: ${fullName(updated)}`, 'ok');
+        this.toast.show(tx('security.accessUpdated', { updated: fullName(updated) }), 'ok');
       },
       error: (error: unknown) => {
         this.accessSaving.set(false);
@@ -224,9 +226,9 @@ export class UsersComponent {
       return;
     }
     const confirmed = await this.confirm.ask({
-      title: '¿Restablecer el acceso?',
-      message: `${fullName(user)} recibirá una contraseña temporal nueva para crear la suya. Se cerrarán sus sesiones abiertas y, si tenía la verificación en dos pasos, se desactivará. Hazlo solo si confirmaste que es esa persona quien lo pide.`,
-      accept: 'Sí, restablecer',
+      title: tx('security.resetAccess2'),
+      message: tx('security.willReceiveNewTemporaryPassword', { user: fullName(user) }),
+      accept: tx('security.yesReset'),
       danger: true,
     });
     if (!confirmed) {
@@ -257,9 +259,9 @@ export class UsersComponent {
 
   protected async remove(user: CompanyUserSummary): Promise<void> {
     const confirmed = await this.confirm.ask({
-      title: '¿Quitar el acceso?',
-      message: `${fullName(user)} ya no podrá entrar a ${this.session.activeCompany()?.legalName}. Lo que registró (comprobantes, cambios) se conserva en el historial, y su cuenta y sus accesos a otras empresas no cambian. Puedes volver a darle acceso cuando quieras.`,
-      accept: 'Sí, quitar acceso',
+      title: tx('security.removeAccess3'),
+      message: tx('security.willNoLongerAbleSign', { user: fullName(user), legalName: this.session.activeCompany()?.legalName }),
+      accept: tx('security.yesRemoveAccess'),
       danger: true,
     });
     if (!confirmed) {
@@ -268,7 +270,7 @@ export class UsersComponent {
     this.api.removeAccess(user.publicId).subscribe({
       next: () => {
         this.users.update((list) => list.filter((u) => u.publicId !== user.publicId));
-        this.toast.show(`Acceso quitado: ${fullName(user)}`, 'ok');
+        this.toast.show(tx('security.accessRemoved', { user: fullName(user) }), 'ok');
       },
       error: (error: unknown) => this.toast.show(errorMessage(error), 'err'),
     });

@@ -3,19 +3,19 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { API } from '../../config/api.config';
-import { PasswordChange, RoleData, UserRole } from '../../models/my-profile.model';
+import { PasswordChange, ProfileData, UserProfile } from '../../models/my-profile.model';
 
 /** "Mi perfil" y cambio de contraseña. */
 @Injectable({ providedIn: 'root' })
-export class RoleApi {
+export class MyProfileApi {
   private readonly http = inject(HttpClient);
 
-  get(): Observable<UserRole> {
-    return this.http.get<UserRole>(API.role);
+  get(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(API.myProfile);
   }
 
-  update(data: RoleData): Observable<UserRole> {
-    return this.http.put<UserRole>(API.role, data);
+  update(data: ProfileData): Observable<UserProfile> {
+    return this.http.put<UserProfile>(API.myProfile, data);
   }
 
   /** Cierra las sesiones de otros navegadores; la de este se mantiene. */

@@ -20,7 +20,9 @@ import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Estado visible de una orden: texto claro y color. */
 interface VisibleStatus {
   text: string;
@@ -38,17 +40,17 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
  */
 @Component({
   selector: 'app-orders',
-  imports: [DatePipe, DecimalPipe, IconComponent, ModalComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, IconComponent, ModalComponent],
   template: `
     <section class="ui-card" aria-labelledby="orders-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="receipt-text" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="orders-title">Tus órdenes</h2>
-          <div class="ui-card-subtitle">El plan se activa en cuanto se confirma el pago.</div>
+          <h2 class="ui-card-title" id="orders-title">{{ 'subscriptions.orders' | tx }}</h2>
+          <div class="ui-card-subtitle">{{ 'subscriptions.planActivatedAsSoonAs' | tx }}</div>
         </div>
         <button class="ui-btn ui-btn-ghost ui-btn-sm" type="button" (click)="load()">
-          <app-icon name="rotate-ccw" [size]="15" />Actualizar
+          <app-icon name="rotate-ccw" [size]="15" />{{ 'common.refresh' | tx }}
         </button>
       </div>
 
@@ -59,16 +61,15 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
           </div>
         </div>
       } @else if (orders() === null) {
-        <div class="ui-empty">Cargando tus órdenes…</div>
+        <div class="ui-empty">{{ 'subscriptions.loadingOrders' | tx }}</div>
       } @else if (orders()!.length === 0) {
-        <div class="ui-empty">Todavía no tienes órdenes. Elige un plan para crear una.</div>
+        <div class="ui-empty">{{ 'subscriptions.haveNoOrdersYetChoose' | tx }}</div>
       } @else {
         @if (!paymentMethodHas() && pendingHas()) {
           <div class="border-b border-line px-[1.15rem] py-3">
             <div class="ui-alert is-info">
               <app-icon name="info" [size]="17" /><span
-                >Muy pronto podrás pagar aquí con tarjeta o Yape. Tus órdenes quedan
-                guardadas.</span
+                >{{ 'subscriptions.verySoonWillAblePay' | tx }}</span
               >
             </div>
           </div>
@@ -81,23 +82,22 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
               <div class="flex flex-wrap items-start gap-3">
                 <div class="min-w-0 flex-1">
                   <strong class="block">
-                    {{ r.order.planName }}{{ r.order.proposalOf ? ' a medida' : '' }} ·
+                    {{ r.order.planName }}{{ r.order.proposalOf ? ('subscriptions.custom' | tx) : '' }} ·
                     {{ r.order.cycle === 'Annual' ? 'annual' : 'mensual' }}
                     @if (r.order.changeOnFinish !== null) {
                       ·
                       {{
-                        r.order.changeOnFinish ? 'desde tu próximo período' : 'cambio inmediato'
+                        r.order.changeOnFinish ? ('subscriptions.fromNextPeriod' | tx) : ('subscriptions.immediateChange' | tx)
                       }}
                     }
                   </strong>
                   <span class="text-sm text-muted">
-                    Creada el {{ r.order.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                    {{ 'subscriptions.created' | tx: { createdAt: (r.order.createdAt | date: 'dd/MM/yyyy HH:mm') } }}
                     @if (r.coupon; as c) {
-                      · cupón {{ c.code }} (−S/ {{ c.discount | number: '1.2-2' }})
+                      {{ 'subscriptions.couponS' | tx: { code: (c.code), discount: (c.discount | number: '1.2-2') } }}
                     }
                     @if (r.start && r.end) {
-                      · vigente del {{ r.start | date: 'dd/MM/yyyy' }} al
-                      {{ r.end | date: 'dd/MM/yyyy' }}
+                      {{ 'subscriptions.validFrom' | tx: { start: (r.start | date: 'dd/MM/yyyy'), end: (r.end | date: 'dd/MM/yyyy') } }}
                     }
                   </span>
                 </div>
@@ -112,7 +112,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
               @if (p > 0) {
                 <ol
                   class="m-0 grid list-none grid-cols-3 gap-2 p-0 text-xs"
-                  aria-label="Avance de la orden"
+                  [attr.aria-label]="'subscriptions.orderProgress' | tx"
                 >
                   @for (t of steps; track t; let i = $index) {
                     <li class="flex flex-col gap-1">
@@ -130,7 +130,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
               }
 
               @if (r.voucher?.approved === false && r.voucher?.resolutionReason) {
-                <span class="text-sm text-err">Motivo: {{ r.voucher!.resolutionReason }}</span>
+                <span class="text-sm text-err">{{ 'subscriptions.reason' | tx: { resolutionReason: (r.voucher!.resolutionReason) } }}</span>
               }
 
               <div class="flex flex-wrap justify-end gap-2">
@@ -141,7 +141,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                     [disabled]="busy()"
                     (click)="applyWithoutCharge(r)"
                   >
-                    <app-icon name="circle-check" [size]="16" />Activar sin costo
+                    <app-icon name="circle-check" [size]="16" />{{ 'subscriptions.activateNoCost' | tx }}
                   </button>
                 } @else if (canPay(r)) {
                   @if (methods()?.configuredTestIzipay) {
@@ -151,7 +151,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                       [disabled]="busy()"
                       (click)="payIzipay(r)"
                     >
-                      <app-icon name="credit-card" [size]="16" />Pagar con tarjeta o Yape
+                      <app-icon name="credit-card" [size]="16" />{{ 'subscriptions.payCardYape' | tx }}
                     </button>
                   }
                   @if (methods()?.configuredTransfer) {
@@ -163,7 +163,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                       [disabled]="busy()"
                       (click)="openTransfer(r)"
                     >
-                      <app-icon name="banknote" [size]="16" />Pagar por transferencia
+                      <app-icon name="banknote" [size]="16" />{{ 'subscriptions.payTransfer' | tx }}
                     </button>
                   }
                 } @else if (paymentInProgress(r)) {
@@ -173,7 +173,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                     [disabled]="busy()"
                     (click)="queryPayment(r)"
                   >
-                    <app-icon name="rotate-ccw" [size]="15" />Consultar el pago
+                    <app-icon name="rotate-ccw" [size]="15" />{{ 'subscriptions.checkPayment' | tx }}
                   </button>
                 }
                 @if (r.couponStatus === 'Reserved' && !r.verifiedPayment && !r.voucher) {
@@ -183,7 +183,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                     [disabled]="busy()"
                     (click)="releaseCoupon(r)"
                   >
-                    Quitar el cupón
+                    {{ 'subscriptions.removeCoupon' | tx }}
                   </button>
                 }
               </div>
@@ -195,18 +195,18 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
 
     <app-modal
       [(isOpen)]="isTransferOpen"
-      title="Pagar por transferencia"
-      subtitle="Transfiere el importe exacto y envía la constancia. Un operador la revisa antes de activar el plan."
+      [title]="'subscriptions.payTransfer' | tx"
+      [subtitle]="'extra.transferExactAmountSendVoucher' | tx"
     >
       @if (selection(); as r) {
         <div class="flex flex-col gap-4">
           <p class="m-0 text-sm">
-            Importe a transferir:
+            {{ 'subscriptions.amountTransfer' | tx }}
             <strong class="font-display text-lg">S/ {{ r.order.amount | number: '1.2-2' }}</strong>
           </p>
           @if (transfer(); as t) {
             <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend class="ui-label mb-1">Cuenta de destino</legend>
+              <legend class="ui-label mb-1">{{ 'subscriptions.destinationAccount' | tx }}</legend>
               @for (c of t.accounts; track c.publicId) {
                 <label class="ui-check items-start rounded-lg border border-line p-3">
                   <input
@@ -217,18 +217,18 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                   />
                   <span class="min-w-0 break-words text-text">
                     <strong>{{ c.entity }}</strong> · {{ c.currency }}<br />
-                    Cuenta {{ c.accountNumber }}
+                    {{ 'subscriptions.account' | tx: { accountNumber: (c.accountNumber) } }}
                     @if (c.cci) {
                       <br />CCI {{ c.cci }}
                     }
-                    <br /><span class="text-muted">Titular: {{ c.holder }}</span>
+                    <br /><span class="text-muted">{{ 'subscriptions.holder' | tx: { holder: (c.holder) } }}</span>
                   </span>
                 </label>
               }
             </fieldset>
             <div class="ui-field">
               <label class="ui-label" for="voucher-file"
-                >Constancia (PNG o JPG, hasta {{ maxKb(t) }} KB)</label
+                >{{ 'subscriptions.voucherPngJpgUpKb' | tx: { t: (maxKb(t)) } }}</label
               >
               <input
                 id="voucher-file"
@@ -244,10 +244,10 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
                 [checked]="accepts()"
                 (change)="accepts.set($any($event.target).checked)"
               />
-              Acepto las condiciones de la orden y confirmo que transferí el importe indicado.
+              {{ 'subscriptions.iAcceptOrderTermsConfirm' | tx }}
             </label>
           } @else {
-            <div class="ui-empty">Cargando cuentas…</div>
+            <div class="ui-empty">{{ 'subscriptions.loadingAccounts' | tx }}</div>
           }
           @if (transferError(); as message) {
             <div class="ui-alert is-err" role="alert">
@@ -258,7 +258,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
       }
       <ng-container pie>
         <button class="ui-btn ui-btn-ghost" type="button" (click)="isTransferOpen.set(false)">
-          Cancelar
+          {{ 'common.cancel' | tx }}
         </button>
         <button
           class="ui-btn ui-btn-primary"
@@ -266,7 +266,7 @@ const VOUCHER_TYPES = ['image/png', 'image/jpeg'];
           [disabled]="busy() || !destination() || !file() || !accepts()"
           (click)="sendVoucher()"
         >
-          <app-icon name="send" [size]="16" />Enviar constancia
+          <app-icon name="send" [size]="16" />{{ 'subscriptions.sendVoucher' | tx }}
         </button>
       </ng-container>
     </app-modal>
@@ -281,7 +281,7 @@ export class OrdersComponent {
   private readonly auth = inject(AuthService);
   private readonly companies = inject(CompaniesApi);
 
-  protected readonly steps = ['Orden creada', 'Pago', 'Plan activo'];
+  protected readonly steps = [tx('subscriptions.orderCreated'), 'Pago', tx('common.activePlan')];
   protected readonly paymentMethodHas = computed(
     () => !!this.methods()?.configuredTestIzipay || !!this.methods()?.configuredTransfer,
   );
@@ -317,45 +317,45 @@ export class OrdersComponent {
         this.orders.set(
           [...page.items].sort((a, b) => Number(this.canPay(b)) - Number(this.canPay(a))),
         ),
-      error: (error) => this.error.set(errorMessage(error, 'No pudimos cargar tus órdenes.')),
+      error: (error) => this.error.set(errorMessage(error, tx('subscriptions.weCouldNotLoadOrders'))),
     });
   }
 
   /** Estado claro a partir de lo que informa la API (nunca de una respuesta del navegador). */
   protected status(r: OrderSummary): VisibleStatus {
     if (r.paymentIncident) {
-      return { text: 'Pago en revisión', tone: 'warn' };
+      return { text: tx('subscriptions.paymentUnderReview'), tone: 'warn' };
     }
     if (r.verifiedPayment && r.start) {
-      return { text: 'Plan aplicado', tone: 'ok' };
+      return { text: tx('subscriptions.planApplied'), tone: 'ok' };
     }
     if (r.verifiedPayment) {
-      return { text: 'Pago confirmado, aplicando el plan', tone: 'info' };
+      return { text: tx('subscriptions.paymentConfirmedApplyingPlan'), tone: 'info' };
     }
     if (r.couponStatus === 'Applied' && r.order.amount === 0) {
-      return { text: 'Plan aplicado', tone: 'ok' };
+      return { text: tx('subscriptions.planApplied'), tone: 'ok' };
     }
     if (r.voucher?.reviewPending) {
-      return { text: 'Constancia en revisión', tone: 'info' };
+      return { text: tx('subscriptions.voucherUnderReview'), tone: 'info' };
     }
     if (r.voucher?.approved === false) {
-      return { text: 'Constancia rechazada', tone: 'err' };
+      return { text: tx('subscriptions.voucherRejected'), tone: 'err' };
     }
     switch (r.checkoutStatus) {
       case 'UnknownResult':
-        return { text: 'Pago por confirmar', tone: 'warn' };
+        return { text: tx('subscriptions.paymentConfirm'), tone: 'warn' };
       case 'RequiresAuthentication':
-        return { text: 'Falta autenticar la tarjeta', tone: 'warn' };
+        return { text: tx('subscriptions.cardStillNeedsAuthentication'), tone: 'warn' };
       case 'ClosedWithoutPayment':
-        return { text: 'Cerrada sin pago', tone: 'err' };
+        return { text: tx('subscriptions.closedWithoutPayment'), tone: 'err' };
       case 'Preparing':
       case 'Prepared':
       case 'Reserved':
-        return { text: 'Pago en proceso', tone: 'info' };
+        return { text: tx('subscriptions.paymentProgress'), tone: 'info' };
       default:
         return r.couponStatus === 'Released'
-          ? { text: 'Cupón liberado', tone: 'err' }
-          : { text: 'Pendiente de pago', tone: 'warn' };
+          ? { text: tx('subscriptions.couponReleased'), tone: 'err' }
+          : { text: tx('subscriptions.pendingPayment'), tone: 'warn' };
     }
   }
 
@@ -405,9 +405,9 @@ export class OrdersComponent {
 
   protected async applyWithoutCharge(r: OrderSummary): Promise<void> {
     const ok = await this.confirm.ask({
-      title: '¿Aplicar el plan sin cobro?',
-      message: `${r.order.planName}: la orden tiene importe S/ 0.00 según el cálculo del sistema.`,
-      accept: 'Sí, aplicar',
+      title: tx('subscriptions.applyPlanWithoutCharge'),
+      message: tx('subscriptions.orderAmountS000', { planName: r.order.planName }),
+      accept: tx('subscriptions.yesApply'),
     });
     if (!ok) {
       return;
@@ -415,7 +415,7 @@ export class OrdersComponent {
     this.busy.set(true);
     if (r.order.changeOnFinish === null && r.order.proposalOf) {
       // Propuesta a medida de importe cero aceptada desde el acceso inicial.
-      this.api.applyProposalWithoutCharge(r.order.publicId).subscribe(this.end('Plan aplicado.'));
+      this.api.applyProposalWithoutCharge(r.order.publicId).subscribe(this.end(tx('subscriptions.planApplied2')));
       return;
     }
     const action =
@@ -425,9 +425,9 @@ export class OrdersComponent {
     action.subscribe({
       next: () => {
         if (r.order.changeOnFinish !== null) {
-          this.api.applyChangeWithoutCharge(r.order.publicId).subscribe(this.end('Cambio aplicado.'));
+          this.api.applyChangeWithoutCharge(r.order.publicId).subscribe(this.end(tx('subscriptions.changeApplied')));
         } else {
-          this.end('Plan aplicado.').next();
+          this.end(tx('subscriptions.planApplied2')).next();
         }
       },
       error: (error: unknown) => this.end('').error(error),
@@ -436,14 +436,14 @@ export class OrdersComponent {
 
   protected async releaseCoupon(r: OrderSummary): Promise<void> {
     const ok = await this.confirm.ask({
-      title: '¿Liberar el cupón?',
-      message: `La orden de ${r.order.planName} queda sin el cupón ${r.coupon?.code ?? ''}. Podrás crear otra orden.`,
-      accept: 'Sí, liberar',
+      title: tx('subscriptions.releaseCoupon'),
+      message: tx('subscriptions.orderNoLongerHasCoupon', { planName: r.order.planName, code: r.coupon?.code ?? '' }),
+      accept: tx('subscriptions.yesRelease'),
       danger: true,
     });
     if (ok) {
       this.busy.set(true);
-      this.api.releaseCoupon(r.order.publicId).subscribe(this.end('Cupón liberado.'));
+      this.api.releaseCoupon(r.order.publicId).subscribe(this.end(tx('subscriptions.couponReleased2')));
     }
   }
 
@@ -462,7 +462,7 @@ export class OrdersComponent {
       },
       error: (error) =>
         this.transferError.set(
-          errorMessage(error, 'No pudimos cargar las cuentas de destino.'),
+          errorMessage(error, tx('subscriptions.weCouldNotLoadDestination')),
         ),
     });
   }
@@ -475,7 +475,7 @@ export class OrdersComponent {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.transferError.set(null);
     if (file && (!VOUCHER_TYPES.includes(file.type) || file.size > t.maxBytesVoucher)) {
-      this.transferError.set(`Elige una imagen PNG o JPG de hasta ${this.maxKb(t)} KB.`);
+      this.transferError.set(tx('subscriptions.choosePngJpgImageUp', { t: this.maxKb(t) }));
       this.file.set(null);
       return;
     }
@@ -493,9 +493,9 @@ export class OrdersComponent {
       return;
     }
     const ok = await this.confirm.ask({
-      title: '¿Enviar la constancia?',
-      message: `Transferencia de S/ ${r.order.amount.toFixed(2)} a ${account.entity}. El plan se activará cuando un operador la confirme.`,
-      accept: 'Sí, enviar',
+      title: tx('subscriptions.sendVoucher2'),
+      message: tx('subscriptions.transferSPlanWillActivated', { toFixed: r.order.amount.toFixed(2), entity: account.entity }),
+      accept: tx('common.yesSend'),
     });
     if (!ok) {
       return;
@@ -507,11 +507,11 @@ export class OrdersComponent {
       this.api.sendVoucher(r.order.publicId, file, destination, terms).subscribe({
         next: () => {
           this.isTransferOpen.set(false);
-          this.end('Constancia enviada. Te avisaremos cuando se revise.').next();
+          this.end(tx('subscriptions.voucherSentWeWillLet')).next();
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.transferError.set(errorMessage(error, 'No pudimos enviar la constancia.'));
+          this.transferError.set(errorMessage(error, tx('subscriptions.weCouldNotSendVoucher')));
         },
       });
     // Un cambio de plan se acepta antes de pagarlo, con las condiciones calculadas por la API.
@@ -521,7 +521,7 @@ export class OrdersComponent {
         error: (error: unknown) => {
           this.busy.set(false);
           this.transferError.set(
-            errorMessage(error, 'El cambio de plan ya no está vigente.'),
+            errorMessage(error, tx('subscriptions.planChangeNoLongerValid')),
           );
         },
       });
@@ -533,9 +533,9 @@ export class OrdersComponent {
   /** Abre el formulario de Izipay: prepara la sesión en la API (una sola por orden) y espera su confirmación. */
   protected async payIzipay(r: OrderSummary): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `¿Pagar S/ ${r.order.amount.toFixed(2)}?`,
-      message: `${r.order.planName} ${r.order.cycle === 'Annual' ? 'anual' : 'mensual'}. Se abrirá el formulario seguro de Izipay para pagar con tarjeta o Yape; tus datos de pago no pasan por ${APP_NAME}.`,
-      accept: 'Sí, pagar',
+      title: tx('subscriptions.payS', { toFixed: r.order.amount.toFixed(2) }),
+      message: tx('extra.secureIzipayFormWillOpen', { planName: r.order.planName, cycle: r.order.cycle === 'Annual' ? tx('extra.annual') : tx('extra.monthly'), APP_NAME: APP_NAME }),
+      accept: tx('subscriptions.yesPay'),
     });
     if (!ok) {
       return;
@@ -562,12 +562,12 @@ export class OrdersComponent {
         ruc: company.ruc,
       });
       if (response.code === '00') {
-        this.toast.show('Pago enviado. Lo estamos confirmando…', 'info');
+        this.toast.show(tx('subscriptions.paymentSentWeAreConfirming'), 'info');
         await this.waitConfirmation(r.order.publicId);
       } else {
         // Lo que diga el formulario no es definitivo: la orden queda para consultar, nunca para repetir.
         this.toast.show(
-          response.messageUser || 'El pago no se completó. Consulta el estado de la orden.',
+          response.messageUser || tx('subscriptions.paymentWasNotCompletedCheck'),
           'err',
         );
       }
@@ -575,7 +575,7 @@ export class OrdersComponent {
       this.toast.show(
         error instanceof Error && !('status' in error)
           ? error.message
-          : errorMessage(error, 'No pudimos abrir el pago.'),
+          : errorMessage(error, tx('subscriptions.weCouldNotOpenPayment')),
         'err',
       );
     } finally {
@@ -611,19 +611,19 @@ export class OrdersComponent {
         return;
       }
     }
-    this.toast.show('Tu pago se está confirmando. Te avisaremos; no vuelvas a pagar.', 'info');
+    this.toast.show(tx('extra.paymentBeingConfirmedWeWill'), 'info');
   }
 
   private izipayStatusText(status: string): string {
     switch (status) {
       case 'payment-recorded':
-        return 'Pago confirmado. Tu plan se activa en unos segundos.';
+        return tx('subscriptions.paymentConfirmedPlanActivatedFew');
       case 'in-review':
-        return 'Recibimos tu pago y lo estamos revisando.';
+        return tx('subscriptions.weReceivedPaymentAreReviewing');
       case 'closed-without-payment':
-        return 'El pago no se realizó.';
+        return tx('subscriptions.paymentWasNotMade');
       default:
-        return 'Tu pago aún se está confirmando. No vuelvas a pagar.';
+        return tx('subscriptions.paymentStillBeingConfirmedDo');
     }
   }
 
@@ -638,7 +638,7 @@ export class OrdersComponent {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.toast.show(errorMessage(error, 'No pudimos completar la operación.'), 'err');
+        this.toast.show(errorMessage(error, tx('subscriptions.weCouldNotCompleteOperation')), 'err');
         this.load();
       },
     };

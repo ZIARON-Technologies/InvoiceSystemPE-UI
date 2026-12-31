@@ -1,13 +1,13 @@
 <section class="ui-card">
   <div class="ui-toolbar flex-wrap">
     <div class="min-w-0 flex-1">
-      <strong>Webhooks</strong>
+      <strong>{{ 'common.webhooks' | tx }}</strong>
       <p class="m-0 text-sm text-muted">
-        Tu sistema recibe un aviso cuando SUNAT acepta o rechaza un comprobante o una guía.
+        {{ 'integrations.systemGetsNotificationWhenSunat' | tx }}
       </p>
     </div>
     <button class="ui-btn ui-btn-primary max-sm:w-full" type="button" (click)="newItem()">
-      <app-icon name="plus" [size]="17" />Nuevo webhook
+      <app-icon name="plus" [size]="17" />{{ 'integrations.newWebhook' | tx }}
     </button>
   </div>
 
@@ -15,18 +15,18 @@
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else if (loading()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   } @else if (webhooks().length === 0) {
     <div class="ui-empty">
       <app-icon name="webhook" [size]="28" />
-      <strong>Aún no tienes webhooks</strong>
-      Registra la dirección HTTPS de tu sistema para recibir los cambios de estado al instante.
+      <strong>{{ 'integrations.haveNoWebhooksYet' | tx }}</strong>
+      {{ 'integrations.registerHttpsAddressSystemReceive' | tx }}
     </div>
   } @else {
     <ul class="m-0 flex list-none flex-col p-0">
@@ -38,7 +38,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-sm break-all">{{ w.url }}</span>
               <span class="ui-status" [class]="w.active ? 'is-ok' : 'is-warn'">{{
-                w.active ? 'Activo' : 'Pausado'
+                w.active ? 'Activo' : ('integrations.paused' | tx)
               }}</span>
             </div>
             <div class="text-xs text-dim">
@@ -47,20 +47,17 @@
               }
             </div>
             <div class="text-xs text-dim">
-              Último aviso:
-              {{
-                w.lastDeliveryAt
+              {{ 'integrations.lastNotification' | tx: { date: (w.lastDeliveryAt
                   ? (w.lastDeliveryAt | date: 'dd/MM/yyyy HH:mm')
-                  : 'ninguno todavía'
-              }}
+                  : ('integrations.noneYet' | tx)) } }}
             </div>
           </div>
           <div class="flex flex-wrap gap-1">
             <button
               type="button"
               class="ui-icon-btn"
-              title="Historial de avisos"
-              [attr.aria-label]="'Historial de ' + w.url"
+              [title]="'integrations.notificationHistory' | tx"
+              [attr.aria-label]="('integrations.history' | tx) + w.url"
               (click)="historyView(w)"
             >
               <app-icon name="history" [size]="17" />
@@ -68,8 +65,8 @@
             <button
               type="button"
               class="ui-icon-btn"
-              title="Editar"
-              [attr.aria-label]="'Editar ' + w.url"
+              [title]="'integrations.edit' | tx"
+              [attr.aria-label]="('integrations.edit' | tx) + w.url"
               (click)="edit(w)"
             >
               <app-icon name="pencil" [size]="17" />
@@ -77,8 +74,8 @@
             <button
               type="button"
               class="ui-icon-btn"
-              title="Generar un secreto nuevo"
-              [attr.aria-label]="'Generar un secreto nuevo para ' + w.url"
+              [title]="'integrations.generateNewSecret' | tx"
+              [attr.aria-label]="('integrations.generateNewSecret2' | tx) + w.url"
               (click)="regenerate(w)"
             >
               <app-icon name="key-round" [size]="17" />
@@ -87,7 +84,7 @@
               type="button"
               class="ui-icon-btn"
               title="Eliminar"
-              [attr.aria-label]="'Eliminar ' + w.url"
+              [attr.aria-label]="('integrations.delete' | tx) + w.url"
               (click)="remove(w)"
             >
               <app-icon name="trash-2" [size]="17" />
@@ -101,8 +98,8 @@
 
 <app-modal
   [(isOpen)]="isOpen"
-  [title]="editing() ? 'Editar webhook' : 'Nuevo webhook'"
-  subtitle="Solo direcciones HTTPS públicas."
+  [title]="editing() ? ('integrations.editWebhook' | tx) : ('integrations.newWebhook' | tx)"
+  [subtitle]="'extra.publicHttpsAddressesOnly' | tx"
   width="sm"
 >
   <form
@@ -113,7 +110,7 @@
     (ngSubmit)="save()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="webhook-url">Dirección (URL)</label>
+      <label class="ui-label" for="webhook-url">{{ 'integrations.addressUrl' | tx }}</label>
       <input
         id="webhook-url"
         type="url"
@@ -129,7 +126,7 @@
       }
     </div>
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend class="ui-label mb-1">Avisar cuando</legend>
+      <legend class="ui-label mb-1">{{ 'integrations.notifyWhen' | tx }}</legend>
       @for (e of events(); track e.code) {
         <label class="ui-check">
           <input
@@ -146,12 +143,12 @@
     </fieldset>
     <label class="ui-check">
       <input type="checkbox" formControlName="active" />
-      Activo (desmárcalo para pausar los avisos)
+      {{ 'integrations.activeUncheckPauseNotifications' | tx }}
     </label>
   </form>
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="isOpen.set(false)">
-      <app-icon name="x" [size]="17" />Cancelar
+      <app-icon name="x" [size]="17" />{{ 'common.cancel' | tx }}
     </button>
     <button
       class="ui-btn ui-btn-primary"
@@ -168,15 +165,15 @@
 
 <app-modal
   [isOpen]="secret() !== null"
-  title="Guarda el secreto"
-  subtitle="Por seguridad, no se volverá a mostrar."
+  [title]="'extra.saveSecret' | tx"
+  [subtitle]="'extra.securityWillNotShownAgain' | tx"
   width="sm"
 >
   @if (secret(); as s) {
     <div class="flex flex-col gap-3">
       <p class="m-0 text-sm text-muted">
-        Úsalo en tu sistema para comprobar que cada aviso a
-        <strong class="text-text">{{ s.url }}</strong> viene de nosotros (cabecera
+        {{ 'integrations.useSystemCheckEachNotification' | tx }}
+        <strong class="text-text">{{ s.url }}</strong> {{ 'integrations.comesFromUsHeader' | tx }}
         <code>X-InvoiceSystem-Signature</code>, HMAC-SHA256).
       </p>
       <code class="ui-secret text-sm break-all">{{ s.secret }}</code>
@@ -184,10 +181,10 @@
   }
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="copySecret()">
-      <app-icon name="copy" [size]="16" />Copiar
+      <app-icon name="copy" [size]="16" />{{ 'common.copy' | tx }}
     </button>
     <button class="ui-btn ui-btn-primary" type="button" (click)="secret.set(null)">
-      Ya lo guardé
+      {{ 'integrations.iAlreadySaved2' | tx }}
     </button>
   </ng-container>
 </app-modal>
@@ -195,23 +192,23 @@
 <app-modal
   [isOpen]="ofHistory() !== null"
   (isOpenChange)="!$event && ofHistory.set(null)"
-  title="Historial de avisos"
+  [title]="'integrations.notificationHistory' | tx"
   [subtitle]="ofHistory()?.url ?? ''"
   width="lg"
 >
   @if (deliveries(); as list) {
     @if (list.length === 0) {
-      <div class="ui-empty">Todavía no hubo avisos para este webhook.</div>
+      <div class="ui-empty">{{ 'integrations.thereHaveBeenNoNotifications' | tx }}</div>
     } @else {
       <div class="ui-table-wrap">
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Evento</th>
-              <th>Estado</th>
-              <th class="text-right">Intentos</th>
-              <th>Respuesta</th>
-              <th>Entregado</th>
+              <th>{{ 'integrations.event' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
+              <th class="text-right">{{ 'integrations.attempts' | tx }}</th>
+              <th>{{ 'integrations.response' | tx }}</th>
+              <th>{{ 'integrations.delivered' | tx }}</th>
             </tr>
           </thead>
           <tbody>
@@ -229,7 +226,7 @@
                   @if (e.deliveredAt) {
                     {{ e.deliveredAt | date: 'dd/MM/yyyy HH:mm' }}
                   } @else if (e.nextAttemptAt) {
-                    Reintento {{ e.nextAttemptAt | date: 'dd/MM HH:mm' }}
+                    {{ 'integrations.retry' | tx: { nextAttemptAt: (e.nextAttemptAt | date: 'dd/MM HH:mm') } }}
                   } @else {
                     —
                   }
@@ -242,12 +239,12 @@
     }
   } @else {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   }
   <ng-container pie>
     <button class="ui-btn ui-btn-ghost" type="button" (click)="ofHistory.set(null)">
-      Cerrar
+      {{ 'common.close' | tx }}
     </button>
   </ng-container>
 </app-modal>

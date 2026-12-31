@@ -14,13 +14,16 @@ import { ConfirmService } from '../../../../core/services/ui/confirm.service';
 import { ToastService } from '../../../../core/services/ui/toast.service';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
+import { dateLocale } from '../../../../core/i18n/language';
 type CertificateField = 'solUser' | 'solPassword' | 'certificate' | 'certificatePassword';
 
 /** Configuración segura del certificado y las credenciales SOL de la empresa activa. */
 @Component({
   selector: 'app-certificate',
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent],
   templateUrl: './certificate.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,10 +74,10 @@ export class CertificateComponent {
     if (!expires) {
       return '';
     }
-    const date = new Intl.DateTimeFormat('es-PE', { dateStyle: 'long' }).format(new Date(expires));
+    const date = new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'long' }).format(new Date(expires));
     return this.expirationStatus() === 'expired'
-      ? `El certificado venció el ${date}. Actualízalo antes de emitir.`
-      : `El certificado vence el ${date}. Te recomendamos actualizarlo con anticipación.`;
+      ? tx('companies.certificateExpiredUpdateBeforeIssuing', { date: date })
+      : tx('companies.certificateExpiresWeRecommendUpdating', { date: date });
   }
 
   constructor() {
@@ -95,7 +98,7 @@ export class CertificateComponent {
       this.selectedFile.set(null);
       this.form.controls.certificate.setValue('');
       input.value = '';
-      this.error.set('Selecciona un certificado digital con extensión .pfx.');
+      this.error.set(tx('companies.selectDigitalCertificatePfxExtension'));
       return;
     }
 
@@ -111,7 +114,7 @@ export class CertificateComponent {
 
   protected fieldError(field: CertificateField): string | null {
     const control = this.form.controls[field];
-    return this.sent() && control.invalid ? 'Este dato es obligatorio.' : null;
+    return this.sent() && control.invalid ? tx('common.fieldRequired') : null;
   }
 
   protected async save(): Promise<void> {
@@ -123,10 +126,10 @@ export class CertificateComponent {
 
     const value = this.form.getRawValue();
     const confirmed = await this.confirm.ask({
-      title: '¿Guardar certificado digital?',
+      title: tx('companies.saveDigitalCertificate'),
       message:
-        'Las credenciales se guardarán cifradas y no podrán verse nuevamente.',
-      accept: 'Sí, guardar certificado',
+        tx('companies.credentialsWillStoredEncryptedCannot'),
+      accept: tx('companies.yesSaveCertificate'),
     });
     if (!confirmed) {
       return;
@@ -152,7 +155,7 @@ export class CertificateComponent {
           this.form.reset();
           this.sent.set(false);
           this.saving.set(false);
-          this.toast.show('Certificado guardado de forma segura.', 'ok');
+          this.toast.show(tx('companies.certificateSavedSecurely'), 'ok');
           this.saved.emit();
         },
         error: (error: unknown) => {

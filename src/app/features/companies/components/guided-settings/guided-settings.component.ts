@@ -7,14 +7,16 @@ import { CompaniesApi } from '../../../../core/services/api/companies.api';
 import { SeriesApi } from '../../../../core/services/api/series.api';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { AccountSecurityComponent } from '../../../my-profile/components/account-security/account-security.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /**
  * Guía de puesta en marcha de la empresa activa. No guarda estado artificial: cada paso se obtiene
  * de los datos reales y sigue siendo accesible desde Configuración cuando el usuario lo necesite.
  */
 @Component({
   selector: 'app-guided-settings',
-  imports: [RouterLink, IconComponent, AccountSecurityComponent],
+  imports: [TxPipe, RouterLink, IconComponent, AccountSecurityComponent],
   templateUrl: './guided-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -59,7 +61,7 @@ export class GuidedSettingsComponent {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('No pudimos revisar la configuración de tu empresa. Inténtalo nuevamente.');
+        this.error.set(tx('companies.weCouldNotCheckCompany'));
         this.loading.set(false);
       },
     });

@@ -4,35 +4,35 @@
       <app-icon name="search" [size]="17" />
       <input
         type="search"
-        placeholder="Buscar por serie (T001), documento o destinatario…"
-        aria-label="Buscar guías"
+        [placeholder]="'sales.searchSeriesT001DocumentRecipient' | tx"
+        [attr.aria-label]="'sales.searchDespatchAdvices' | tx"
         [value]="search()"
         (input)="filter('search', $event)"
       />
     </label>
     <select
       class="ui-select w-auto max-sm:w-full"
-      aria-label="Tipo de guía"
+      [attr.aria-label]="'sales.despatchAdviceType' | tx"
       [value]="type()"
       (change)="filter('type', $event)"
     >
-      <option value="">Remitente y transportista</option>
-      <option value="Sender">Remitente</option>
-      <option value="Carrier">Transportista</option>
+      <option value="">{{ 'sales.senderCarrier' | tx }}</option>
+      <option value="Sender">{{ 'sales.sender2' | tx }}</option>
+      <option value="Carrier">{{ 'sales.carrier' | tx }}</option>
     </select>
     <select
       class="ui-select w-auto max-sm:w-full"
-      aria-label="Estado en SUNAT"
+      [attr.aria-label]="'sales.statusSunat' | tx"
       [value]="status()"
       (change)="filter('status', $event)"
     >
-      <option value="">Todos los estados</option>
+      <option value="">{{ 'sales.allStatuses' | tx }}</option>
       @for (e of statuses; track e.code) {
         <option [value]="e.code">{{ e.name }}</option>
       }
     </select>
     <div class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
-      <span>Traslado desde</span>
+      <span>{{ 'sales.transportFrom' | tx }}</span>
       <app-date-picker
         class="w-36 max-sm:flex-1"
         inputId="despatch-advices-from"
@@ -41,7 +41,7 @@
       />
     </div>
     <div class="flex items-center gap-1.5 text-[0.84rem] text-dim max-sm:w-full">
-      <span>hasta</span>
+      <span>{{ 'sales.until' | tx }}</span>
       <app-date-picker
         class="w-36 max-sm:flex-1"
         inputId="despatch-advices-until"
@@ -54,7 +54,7 @@
         class="ui-btn ui-btn-primary ui-btn-sm ml-auto max-sm:w-full"
         routerLink="/sales/issue-despatch-advice"
       >
-        <app-icon name="plus" [size]="15" />Nueva guía
+        <app-icon name="plus" [size]="15" />{{ 'sales.newDespatchAdvice' | tx }}
       </a>
     }
   </div>
@@ -63,7 +63,7 @@
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else if (page(); as p) {
@@ -71,16 +71,16 @@
       <div class="ui-empty">
         <app-icon name="truck" [size]="28" />
         @if (filtered()) {
-          <strong>Sin resultados</strong>
-          No hay guías con esos filtros.
+          <strong>{{ 'common.noResults' | tx }}</strong>
+          {{ 'sales.thereAreNoDespatchAdvices' | tx }}
           <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="clear()">
-            Quitar filtros
+            {{ 'sales.clearFilters' | tx }}
           </button>
         } @else {
-          <strong>Aún no tienes guías de remisión</strong>
+          <strong>{{ 'sales.haveNoDespatchAdvicesYet' | tx }}</strong>
           @if (canIssue()) {
             <a class="ui-btn ui-btn-ghost ui-btn-sm mt-1" routerLink="/sales/issue-despatch-advice">
-              <app-icon name="plus" [size]="15" />Emitir la primera
+              <app-icon name="plus" [size]="15" />{{ 'sales.issueFirstOne' | tx }}
             </a>
           }
         }
@@ -90,10 +90,10 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Número</th>
-              <th>Tipo</th>
-              <th>Traslado</th>
-              <th>Destinatario</th>
+              <th>{{ 'common.number' | tx }}</th>
+              <th>{{ 'common.type' | tx }}</th>
+              <th>{{ 'sales.transport2' | tx }}</th>
+              <th>{{ 'sales.recipient' | tx }}</th>
               <th>SUNAT</th>
             </tr>
           </thead>
@@ -144,7 +144,7 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                aria-label="Página anterior"
+                [attr.aria-label]="'common.previousPage' | tx"
                 [disabled]="p.pageNumber <= 1"
                 (click)="irA(p.pageNumber - 1)"
               >
@@ -154,7 +154,7 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                aria-label="Página siguiente"
+                [attr.aria-label]="'common.nextPage' | tx"
                 [disabled]="p.pageNumber >= pagesTotal()"
                 (click)="irA(p.pageNumber + 1)"
               >
@@ -167,7 +167,7 @@
     }
   } @else {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   }
 </section>
@@ -175,7 +175,7 @@
 <app-modal [(isOpen)]="isOpen" width="lg" [title]="titleDetail()">
   @if (loadingDetail()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   } @else if (detailError(); as message) {
     <div class="ui-alert is-err"><app-icon name="circle-alert" [size]="18" />{{ message }}</div>
@@ -183,6 +183,6 @@
     <app-despatch-advice-detail [despatchAdvice]="d" (updated)="onUpdate($event)" />
   }
   <ng-container pie>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">Cerrar</button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">{{ 'common.close' | tx }}</button>
   </ng-container>
 </app-modal>

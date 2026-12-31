@@ -23,7 +23,9 @@ import {
 } from '../../../../shared/components/start-steps/start-steps.component';
 import { CertificateComponent } from '../certificate/certificate.component';
 import { CompanyFormComponent } from '../company-form/company-form.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Pasos del asistente después de crear la cuenta (el índice coincide con `TEXTOS_PASOS_INICIO`). */
 type Step = 'company' | 'series' | 'certificate' | 'ready';
 const INDEX: Record<Step, number> = { company: 1, series: 2, certificate: 3, ready: 4 };
@@ -41,7 +43,7 @@ const SERIES_RECEIPT = /^B[A-Z0-9]{3}$/;
  */
 @Component({
   selector: 'app-setup-wizard',
-  imports: [
+  imports: [TxPipe, 
     ReactiveFormsModule,
     BrandComponent,
     IconComponent,
@@ -125,13 +127,13 @@ export class SetupWizardComponent {
     field: 'invoice' | 'receipt' | 'lastInvoice' | 'lastReceipt',
   ): string | null {
     return fieldError(this.seriesForm.controls[field], this.sentSeries(), {
-      required: 'Escribe el código de la serie.',
+      required: tx('companies.enterSeriesCode'),
       pattern:
         field === 'invoice'
-          ? 'Empieza con F y tiene 4 caracteres. Ejemplo: F001.'
-          : 'Empieza con B y tiene 4 caracteres. Ejemplo: B001.',
-      min: 'No puede ser negativo.',
-      max: 'Número demasiado grande.',
+          ? tx('companies.startsFHas4Characters')
+          : tx('companies.startsBHas4Characters'),
+      min: tx('companies.cannotNegative'),
+      max: tx('companies.numberTooLarge'),
     });
   }
 
@@ -161,9 +163,9 @@ export class SetupWizardComponent {
       return;
     }
     const ok = await this.confirm.ask({
-      title: '¿Crear las series?',
-      message: `Se crearán ${newItems.map((s) => s.code).join(' y ')}. Después ya no podrás cambiar sus códigos.`,
-      accept: 'Sí, crear',
+      title: tx('companies.createSeries2'),
+      message: tx('companies.willCreatedAfterwardsWillNot', { join: newItems.map((s) => s.code).join(' y ') }),
+      accept: tx('common.yesCreate'),
     });
     if (!ok) return;
     this.creatingSeries.set(true);
@@ -174,11 +176,11 @@ export class SetupWizardComponent {
       }
       this.listSeries.set(true);
       this.skipped.update((o) => o.filter((i) => i !== INDEX.series));
-      this.toast.show('Series creadas.', 'ok');
+      this.toast.show(tx('companies.seriesCreated'), 'ok');
       this.irA('certificate');
     } catch (error) {
       if (!applyErrorsApi(this.seriesForm, error)) {
-        this.seriesError.set(errorMessage(error, 'No pudimos crear las series.'));
+        this.seriesError.set(errorMessage(error, tx('companies.weCouldNotCreateSeries')));
       }
     } finally {
       this.creatingSeries.set(false);

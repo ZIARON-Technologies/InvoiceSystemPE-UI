@@ -5,6 +5,7 @@ import { PickerKind } from '../../../core/models/date-picker.model';
 import { IconComponent } from '../icon/icon.component';
 import { PickerBase, pickerProviders } from './core/picker-base';
 
+import { TxPipe } from '../../../core/i18n/tx.pipe';
 /**
  * Solo hora (`hh:mm`, 24 h). Valor: `'HH:mm'` (o `Date` de hoy a esa hora).
  * Admite `minTime`, `maxTime` y `minuteStep`.
@@ -13,7 +14,7 @@ import { PickerBase, pickerProviders } from './core/picker-base';
  */
 @Component({
   selector: 'app-time-picker',
-  imports: [NgTemplateOutlet, IconComponent],
+  imports: [TxPipe, NgTemplateOutlet, IconComponent],
   templateUrl: './core/picker-input.html',
   styleUrl: './core/picker-input.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

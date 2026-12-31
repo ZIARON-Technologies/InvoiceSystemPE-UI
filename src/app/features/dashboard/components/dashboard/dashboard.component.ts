@@ -19,11 +19,13 @@ import {
   expirationText,
 } from '../../../../core/utils/renewal';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 /** Panel principal alimentado por datos reales de la API. */
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, RouterLink, IconComponent],
+  imports: [TxPipe, DatePipe, DecimalPipe, RouterLink, IconComponent],
   templateUrl: './dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -117,13 +119,13 @@ export class DashboardComponent {
     this.seriesApi.list().subscribe({
       next: (series) => {
         const types = new Set(series.filter((s) => s.active).map((s) => s.documentType));
-        if (!types.has('01') || !types.has('03')) missing.add('las series de facturas y boletas');
+        if (!types.has('01') || !types.has('03')) missing.add(tx('dashboard.invoiceReceiptSeries'));
         publish();
       },
     });
     this.certificateApi.get().subscribe({
       next: (c) => {
-        if (!c.configured) missing.add('el certificado digital y tu clave SOL');
+        if (!c.configured) missing.add(tx('dashboard.digitalCertificateSolPassword'));
         publish();
       },
     });
@@ -133,7 +135,7 @@ export class DashboardComponent {
 /** Saludo según la hora local. */
 export function greetingByHour(hour: number): string {
   if (hour >= 5 && hour < 12) {
-    return 'Buenos días';
+    return tx('dashboard.goodMorning');
   }
-  return hour >= 12 && hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  return hour >= 12 && hour < 19 ? tx('dashboard.goodAfternoon') : tx('dashboard.goodEvening');
 }

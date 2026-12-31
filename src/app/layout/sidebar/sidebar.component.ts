@@ -21,7 +21,8 @@ import { PlatformAccessService } from '../../core/services/platform/platform-acc
 import { pathUntil, filterMenu, allowedMenu, menuPaths } from '../../core/utils/menu.utils';
 import { BrandComponent } from '../../shared/components/brand/brand.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../core/i18n/tx.pipe';
 /**
  * Sidebar: brand, buscador y menú de hasta 3 niveles (como peajes).
  * - Al navegar se abren las secciones y grupos que contienen la pantalla actual.
@@ -32,7 +33,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
  */
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet, IconComponent, BrandComponent],
+  imports: [TxPipe, RouterLink, RouterLinkActive, NgTemplateOutlet, IconComponent, BrandComponent],
   templateUrl: './sidebar.component.html',
   host: {
     class: 'app-sidebar',

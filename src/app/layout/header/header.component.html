@@ -1,7 +1,7 @@
 <button
   type="button"
   class="app-header-btn"
-  aria-label="Mostrar u ocultar el menú"
+  [attr.aria-label]="'layout.showHideMenu' | tx"
   aria-controls="main-menu"
   (click)="layout.toggleSidebar()"
 >
@@ -11,7 +11,7 @@
 <!-- Empresa activa (solo en celular; en pantallas grandes va bajo el nombre del usuario). Solo informa:
      se cambia desde el menú del usuario. -->
 @if (session.activeCompany(); as company) {
-  <div class="app-header-company" [attr.aria-label]="'Empresa activa: ' + company.legalName">
+  <div class="app-header-company" [attr.aria-label]="('layout.activeCompany' | tx) + company.legalName">
     <span class="app-company-avatar" aria-hidden="true">{{ session.companyInitial() }}</span>
     <span class="app-header-company-text">
       <span class="app-header-company-name">{{ company.legalName }}</span>
@@ -26,7 +26,7 @@
 @if (canIssue()) {
   <a routerLink="/sales/issue" class="ui-btn ui-btn-brand hide-mobile">
     <app-icon name="plus" [size]="17" [strokeWidth]="2.4" />
-    <span>Emitir<span class="max-lg:hidden">&nbsp;comprobante</span></span>
+    <span>{{ 'layout.issue' | tx }}<span class="max-lg:hidden">{{ 'layout.document3' | tx }}</span></span>
   </a>
 
   <span class="app-header-sep hide-mobile" aria-hidden="true"></span>
@@ -37,7 +37,7 @@
   <button
     type="button"
     class="app-header-btn"
-    aria-label="Cambiar el tema"
+    [attr.aria-label]="'layout.changeTheme' | tx"
     aria-haspopup="menu"
     [attr.aria-expanded]="isOpen() === 'tema'"
     (click)="toggle('tema', $event)"
@@ -46,7 +46,7 @@
   </button>
   @if (isOpen() === 'tema') {
     <div class="ui-dropdown" role="menu">
-      <div class="ui-dropdown-title">Tema</div>
+      <div class="ui-dropdown-title">{{ 'layout.theme' | tx }}</div>
       @for (mode of modes; track mode.value) {
         <button
           type="button"
@@ -71,7 +71,7 @@
 <button
   type="button"
   class="app-header-btn hide-mobile"
-  [attr.aria-label]="completeScreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+  [attr.aria-label]="completeScreen() ? ('layout.exitFullScreen' | tx) : ('layout.fullScreen' | tx)"
   (click)="toggleCompleteScreen()"
 >
   <app-icon [name]="completeScreen() ? 'minimize' : 'maximize'" [size]="18" />
@@ -84,7 +84,7 @@
     class="app-user"
     aria-haspopup="menu"
     [attr.aria-expanded]="isOpen() === 'user'"
-    [attr.aria-label]="'Menú de ' + session.fullName()"
+    [attr.aria-label]="('layout.menu2' | tx) + session.fullName()"
     (click)="toggle('user', $event)"
   >
     <span class="app-avatar" aria-hidden="true">{{ session.initial() }}</span>
@@ -119,7 +119,7 @@
             (click)="chooseTheme(mode.value)"
           >
             <app-icon [name]="mode.icon" [size]="17" />
-            <span class="flex-1">Tema {{ mode.text.toLowerCase() }}</span>
+            <span class="flex-1">{{ 'layout.theme2' | tx: { text: (mode.text.toLowerCase()) } }}</span>
             @if (theme.mode() === mode.value) {
               <app-icon name="check" [size]="16" />
             }
@@ -133,16 +133,16 @@
         class="ui-dropdown-item no-underline"
         (click)="isOpen.set(null)"
       >
-        <app-icon name="user" [size]="17" />Mi perfil
+        <app-icon name="user" [size]="17" />{{ 'common.myProfile' | tx }}
       </a>
       <!-- Abre "Elige tu empresa" (ahí también se registra otra) -->
       @if (session.companiesTotal() > 0) {
         <button type="button" role="menuitem" class="ui-dropdown-item" (click)="changeCompany()">
-          <app-icon name="building-2" [size]="17" />Crear o cambiar empresa
+          <app-icon name="building-2" [size]="17" />{{ 'layout.createSwitchCompany' | tx }}
         </button>
       }
       <button type="button" role="menuitem" class="ui-dropdown-item" (click)="signOut()">
-        <app-icon name="log-out" [size]="17" />Cerrar sesión
+        <app-icon name="log-out" [size]="17" />{{ 'common.signOut' | tx }}
       </button>
     </div>
   }

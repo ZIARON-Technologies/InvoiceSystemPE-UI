@@ -4,20 +4,20 @@
       <app-icon name="search" [size]="17" />
       <input
         type="search"
-        placeholder="Buscar por RUC, DNI o nombre…"
-        aria-label="Buscar clientes"
+        [placeholder]="'catalogs.searchRucDniName' | tx"
+        [attr.aria-label]="'catalogs.searchCustomers' | tx"
         [value]="search()"
         (input)="onSearch($event)"
       />
     </label>
     <label class="ui-check">
       <input type="checkbox" [checked]="includeInactive()" (change)="toggleInactive($event)" />
-      Ver desactivados
+      {{ 'catalogs.showInactive' | tx }}
     </label>
     <span class="flex-1 max-sm:hidden"></span>
     @if (canEdit()) {
       <button type="button" class="ui-btn ui-btn-primary max-sm:w-full" (click)="open(null)">
-        <app-icon name="user-plus" [size]="17" />Nuevo cliente
+        <app-icon name="user-plus" [size]="17" />{{ 'catalogs.newCustomer' | tx }}
       </button>
     }
   </div>
@@ -26,7 +26,7 @@
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="reload()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else if (page(); as p) {
@@ -34,14 +34,14 @@
       <div class="ui-empty">
         <app-icon name="users" [size]="28" />
         @if (search()) {
-          <strong>Sin resultados</strong>
-          No hay clientes que coincidan con «{{ search() }}».
+          <strong>{{ 'common.noResults' | tx }}</strong>
+          {{ 'catalogs.noCustomersMatch' | tx: { search: (search()) } }}
         } @else {
-          <strong>Aún no tienes clientes</strong>
-          Regístralos aquí o al emitir tu primera factura.
+          <strong>{{ 'catalogs.haveNoCustomersYet' | tx }}</strong>
+          {{ 'catalogs.registerThemHereWhenIssue' | tx }}
           @if (canEdit()) {
             <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mt-1" (click)="open(null)">
-              <app-icon name="plus" [size]="15" />Registrar cliente
+              <app-icon name="plus" [size]="15" />{{ 'catalogs.registerCustomer' | tx }}
             </button>
           }
         }
@@ -52,12 +52,12 @@
         <table class="ui-table">
           <thead>
             <tr>
-              <th>Documento</th>
-              <th>Nombre o razón social</th>
-              <th>Contacto</th>
-              <th>Estado</th>
+              <th>{{ 'common.document2' | tx }}</th>
+              <th>{{ 'catalogs.nameLegalName' | tx }}</th>
+              <th>{{ 'common.contact' | tx }}</th>
+              <th>{{ 'common.status' | tx }}</th>
               @if (canEdit()) {
-                <th class="w-24"><span class="sr-only">Acciones</span></th>
+                <th class="w-24"><span class="sr-only">{{ 'catalogs.actions' | tx }}</span></th>
               }
             </tr>
           </thead>
@@ -82,7 +82,7 @@
                 </td>
                 <td>
                   <span class="ui-status" [class.is-ok]="c.active" [class.is-err]="!c.active">
-                    {{ c.active ? 'Activo' : 'Desactivado' }}
+                    {{ c.active ? 'Activo' : ('catalogs.inactive' | tx) }}
                   </span>
                 </td>
                 @if (canEdit()) {
@@ -90,8 +90,8 @@
                     <button
                       type="button"
                       class="ui-icon-btn"
-                      title="Editar"
-                      [attr.aria-label]="'Editar a ' + c.name"
+                      [title]="'integrations.edit' | tx"
+                      [attr.aria-label]="('catalogs.edit' | tx) + c.name"
                       (click)="open(c)"
                     >
                       <app-icon name="pencil" [size]="17" />
@@ -100,8 +100,8 @@
                       type="button"
                       class="ui-icon-btn"
                       [class.is-danger]="c.active"
-                      [title]="c.active ? 'Desactivar' : 'Activar'"
-                      [attr.aria-label]="(c.active ? 'Desactivar a ' : 'Activar a ') + c.name"
+                      [title]="c.active ? 'Desactivar' : ('common.activate' | tx)"
+                      [attr.aria-label]="(c.active ? ('catalogs.deactivate' | tx) : ('catalogs.activate' | tx)) + c.name"
                       (click)="changeStatus(c)"
                     >
                       <app-icon [name]="c.active ? 'ban' : 'rotate-ccw'" [size]="17" />
@@ -124,7 +124,7 @@
                 <span class="ui-tag">{{ shortType[c.documentType] }}</span>
                 <span class="font-mono">{{ c.documentNumber }}</span>
                 @if (!c.active) {
-                  <span class="ui-status is-err">Desactivado</span>
+                  <span class="ui-status is-err">{{ 'catalogs.inactive' | tx }}</span>
                 }
               </div>
             </div>
@@ -132,7 +132,7 @@
               <button
                 type="button"
                 class="ui-icon-btn"
-                [attr.aria-label]="'Editar a ' + c.name"
+                [attr.aria-label]="('catalogs.edit' | tx) + c.name"
                 (click)="open(c)"
               >
                 <app-icon name="pencil" [size]="18" />
@@ -153,16 +153,16 @@
                 [disabled]="p.pageNumber <= 1"
                 (click)="irA(p.pageNumber - 1)"
               >
-                <app-icon name="chevron-left" [size]="16" />Anterior
+                <app-icon name="chevron-left" [size]="16" />{{ 'common.previous' | tx }}
               </button>
-              <span class="px-2">Página {{ p.pageNumber }} de {{ pagesTotal() }}</span>
+              <span class="px-2">{{ 'catalogs.page' | tx: { pageNumber: (p.pageNumber), pagesTotal: (pagesTotal()) } }}</span>
               <button
                 type="button"
                 class="ui-btn ui-btn-ghost ui-btn-sm"
                 [disabled]="p.pageNumber >= pagesTotal()"
                 (click)="irA(p.pageNumber + 1)"
               >
-                Siguiente<app-icon name="chevron-right" [size]="16" />
+                {{ 'common.next' | tx }}<app-icon name="chevron-right" [size]="16" />
               </button>
             </div>
           }
@@ -171,15 +171,15 @@
     }
   } @else {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando clientes…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'catalogs.loadingCustomers' | tx }}
     </div>
   }
 </section>
 
 <app-modal
   [(isOpen)]="isOpen"
-  [title]="editing() ? 'Editar cliente' : 'Nuevo cliente'"
-  subtitle="Sus datos salen en las facturas y boletas que le emitas."
+  [title]="editing() ? ('catalogs.editCustomer' | tx) : ('catalogs.newCustomer' | tx)"
+  [subtitle]="'extra.theirDetailsAppearInvoicesReceipts' | tx"
 >
   <form
     id="form-customer"
@@ -190,7 +190,7 @@
   >
     <div class="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
       <div class="ui-field">
-        <label class="ui-label" for="customer-type">Documento</label>
+        <label class="ui-label" for="customer-type">{{ 'common.document2' | tx }}</label>
         <select id="customer-type" class="ui-select" formControlName="documentType">
           @for (t of types; track t.code) {
             <option [value]="t.code">{{ t.name }}</option>
@@ -198,7 +198,7 @@
         </select>
       </div>
       <div class="ui-field">
-        <label class="ui-label" for="customer-number">Número</label>
+        <label class="ui-label" for="customer-number">{{ 'common.number' | tx }}</label>
         <input
           id="customer-number"
           class="ui-input font-mono tracking-wide"
@@ -220,7 +220,7 @@
 
     <div class="ui-field">
       <label class="ui-label" for="customer-name">{{
-        isRuc() ? 'Razón social' : 'Nombres y apellidos'
+        isRuc() ? ('common.legalName' | tx) : ('catalogs.namesSurnames' | tx)
       }}</label>
       <input
         id="customer-name"
@@ -236,7 +236,7 @@
 
     <div class="ui-field">
       <label class="ui-label" for="customer-address"
-        >Dirección <span class="font-normal text-dim">(opcional)</span></label
+        >{{ 'common.address' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
       >
       <input
         id="customer-address"
@@ -253,7 +253,7 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="ui-field">
         <label class="ui-label" for="customer-email"
-          >Correo <span class="font-normal text-dim">(opcional)</span></label
+          >{{ 'common.email' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
         >
         <input
           id="customer-email"
@@ -266,12 +266,12 @@
         @if (error('email'); as e) {
           <p class="ui-field-error">{{ e }}</p>
         } @else {
-          <p class="ui-field-help">Para enviarle sus comprobantes.</p>
+          <p class="ui-field-help">{{ 'catalogs.sendThemTheirDocuments' | tx }}</p>
         }
       </div>
       <div class="ui-field">
         <label class="ui-label" for="customer-phone"
-          >Teléfono <span class="font-normal text-dim">(opcional)</span></label
+          >{{ 'common.phone' | tx }} <span class="font-normal text-dim">{{ 'common.optional' | tx }}</span></label
         >
         <input
           id="customer-phone"
@@ -295,7 +295,7 @@
   </form>
   <ng-container pie>
     <button type="button" class="ui-btn ui-btn-ghost" (click)="isOpen.set(false)">
-      <app-icon name="x" [size]="17" />Cancelar
+      <app-icon name="x" [size]="17" />{{ 'common.cancel' | tx }}
     </button>
     <button
       type="submit"
@@ -304,10 +304,10 @@
       [disabled]="saving()"
     >
       @if (saving()) {
-        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Guardando…
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'common.saving' | tx }}
       } @else {
         <app-icon [name]="editing() ? 'save' : 'user-plus'" [size]="17" />{{
-          editing() ? 'Guardar cambios' : 'Registrar cliente'
+          editing() ? ('common.saveChanges' | tx) : ('catalogs.registerCustomer' | tx)
         }}
       }
     </button>

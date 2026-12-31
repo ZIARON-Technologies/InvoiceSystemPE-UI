@@ -1,14 +1,14 @@
 <section class="ui-card">
   <div class="ui-toolbar">
     <div class="min-w-0 flex-1">
-      <h2 class="ui-card-title">Personas con acceso</h2>
+      <h2 class="ui-card-title">{{ 'security.peopleAccess' | tx }}</h2>
       <div class="ui-card-subtitle">
         A {{ session.activeCompany()?.legalName }} · {{ activeItems() }}
         {{ activeItems() === 1 ? 'active' : 'activas' }}
       </div>
     </div>
     <a routerLink="/security/roles" class="ui-btn ui-btn-ghost max-sm:hidden">
-      <app-icon name="list-checks" [size]="17" />Perfiles
+      <app-icon name="list-checks" [size]="17" />{{ 'security.roles' | tx }}
     </a>
     <button
       type="button"
@@ -16,19 +16,19 @@
       [disabled]="loading()"
       (click)="openNew()"
     >
-      <app-icon name="user-plus" [size]="17" />Agregar usuario
+      <app-icon name="user-plus" [size]="17" />{{ 'security.addUser' | tx }}
     </button>
   </div>
 
   @if (loading()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Cargando…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'common.loading' | tx }}
     </div>
   } @else if (loadError(); as message) {
     <div class="ui-empty">
       <app-icon name="circle-alert" [size]="24" />{{ message }}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="load()">
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else {
@@ -40,7 +40,7 @@
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="font-semibold">{{ fullName(u) }}</span>
               @if (u.isSameYou) {
-                <span class="ui-tag is-primary">Tú</span>
+                <span class="ui-tag is-primary">{{ 'security.you' | tx }}</span>
               }
             </div>
             <div class="truncate text-[0.82rem] text-dim">{{ u.email }}</div>
@@ -51,15 +51,15 @@
           </div>
           <div class="hidden w-44 flex-none text-[0.82rem] md:block">
             @if (!u.active) {
-              <span class="ui-status is-err">Sin acceso</span>
+              <span class="ui-status is-err">{{ 'security.noAccess' | tx }}</span>
             } @else if (u.mustChangePassword) {
-              <span class="ui-status is-warn">Aún no entra</span>
+              <span class="ui-status is-warn">{{ 'security.notSignedYet' | tx }}</span>
             } @else {
               <span class="text-dim">
                 {{
                   u.lastAccess
-                    ? 'Entró el ' + (u.lastAccess | date: 'dd/MM/yyyy')
-                    : 'Sin ingresos'
+                    ? ('security.signed' | tx) + (u.lastAccess | date: 'dd/MM/yyyy')
+                    : ('security.noSignIns' | tx)
                 }}
               </span>
             }
@@ -69,9 +69,9 @@
               type="button"
               class="ui-icon-btn"
               [disabled]="u.isSameYou"
-              [attr.aria-label]="'Cambiar el acceso de ' + u.names"
+              [attr.aria-label]="('security.changeAccess' | tx) + u.names"
               [title]="
-                u.isSameYou ? 'No puedes cambiar tu propio acceso' : 'Cambiar perfil o estado'
+                u.isSameYou ? ('security.cannotChangeOwnAccess' | tx) : ('security.changeRoleStatus' | tx)
               "
               (click)="openEdit(u)"
             >
@@ -82,8 +82,8 @@
                 type="button"
                 class="ui-icon-btn"
                 [disabled]="resetting() === u.publicId"
-                [attr.aria-label]="'Restablecer el acceso de ' + u.names"
-                title="Restablecer acceso (perdió su contraseña o su teléfono)"
+                [attr.aria-label]="('security.resetAccess' | tx) + u.names"
+                [title]="'security.resetAccessLostTheirPassword' | tx"
                 (click)="reset(u)"
               >
                 <app-icon name="key-round" [size]="17" />
@@ -93,8 +93,8 @@
               type="button"
               class="ui-icon-btn is-danger"
               [disabled]="u.isSameYou"
-              [attr.aria-label]="'Quitar el acceso de ' + u.names"
-              [title]="u.isSameYou ? 'No puedes quitarte el acceso' : 'Quitar acceso'"
+              [attr.aria-label]="('security.removeAccess2' | tx) + u.names"
+              [title]="u.isSameYou ? ('security.cannotRemoveOwnAccess' | tx) : ('security.removeAccess' | tx)"
               (click)="remove(u)"
             >
               <app-icon name="user-x" [size]="17" />
@@ -109,8 +109,8 @@
 <!-- Agregar usuario -->
 <app-modal
   [(isOpen)]="adding"
-  title="Agregar usuario"
-  subtitle="Dale acceso a esta empresa a una persona de tu equipo o a tu contador."
+  [title]="'security.addUser' | tx"
+  [subtitle]="'extra.giveAccessCompanySomeoneTeam' | tx"
 >
   <form
     id="form-new"
@@ -120,7 +120,7 @@
     (ngSubmit)="add()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="new-email">Correo</label>
+      <label class="ui-label" for="new-email">{{ 'common.email' | tx }}</label>
       <div class="ui-input-wrap">
         <app-icon name="mail" [size]="18" />
         <input
@@ -136,12 +136,12 @@
       @if (newError('email'); as e) {
         <p class="ui-field-error">{{ e }}</p>
       } @else {
-        <p class="ui-field-help">Si ya tiene cuenta, recibe el acceso al instante.</p>
+        <p class="ui-field-help">{{ 'security.ifTheyAlreadyHaveAccount' | tx }}</p>
       }
     </div>
 
     <div class="ui-field">
-      <label class="ui-label" for="new-role">Perfil</label>
+      <label class="ui-label" for="new-role">{{ 'security.role' | tx }}</label>
       <select
         id="new-role"
         class="ui-select"
@@ -156,25 +156,24 @@
         <p class="ui-field-error">{{ e }}</p>
       } @else {
         <p class="ui-field-help">
-          Define lo que podrá hacer. Revísalos en
-          <a routerLink="/security/roles" class="ui-link">Perfiles</a>.
+          {{ 'security.definesWhatTheyCanDo' | tx }}
+          <a routerLink="/security/roles" class="ui-link">{{ 'security.roles' | tx }}</a>.
         </p>
       }
     </div>
 
     <fieldset class="m-0 flex flex-col gap-3 rounded-lg border border-line p-3">
-      <legend class="px-1 text-[0.8rem] text-dim">Solo si aún no tiene cuenta</legend>
+      <legend class="px-1 text-[0.8rem] text-dim">{{ 'security.onlyIfTheyDoNot' | tx }}</legend>
       @if (asksNames()) {
         <div class="ui-alert is-info">
           <app-icon name="info" [size]="17" />
           <span
-            >Ese correo aún no tiene cuenta. Escribe sus nombres y apellidos: crearemos su cuenta
-            con una contraseña temporal.</span
+            >{{ 'security.emailHasNoAccountYet' | tx }}</span
           >
         </div>
       }
       <div class="ui-field">
-        <label class="ui-label" for="new-names">Nombres</label>
+        <label class="ui-label" for="new-names">{{ 'common.firstNames' | tx }}</label>
         <input
           id="new-names"
           class="ui-input"
@@ -188,7 +187,7 @@
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="ui-field">
-          <label class="ui-label" for="new-paternal-surname">Apellido paterno</label>
+          <label class="ui-label" for="new-paternal-surname">{{ 'common.paternalSurname' | tx }}</label>
           <input
             id="new-paternal-surname"
             class="ui-input"
@@ -201,7 +200,7 @@
           }
         </div>
         <div class="ui-field">
-          <label class="ui-label" for="new-maternal-surname">Apellido materno</label>
+          <label class="ui-label" for="new-maternal-surname">{{ 'common.maternalSurname' | tx }}</label>
           <input
             id="new-maternal-surname"
             class="ui-input"
@@ -218,7 +217,7 @@
   </form>
   <ng-container pie>
     <button type="button" class="ui-btn ui-btn-ghost" (click)="adding.set(false)">
-      Cancelar
+      {{ 'common.cancel' | tx }}
     </button>
     <button
       type="submit"
@@ -227,9 +226,9 @@
       [disabled]="newSaving()"
     >
       @if (newSaving()) {
-        <app-icon name="loader-circle" [size]="17" class="ui-spin" />Agregando…
+        <app-icon name="loader-circle" [size]="17" class="ui-spin" />{{ 'security.adding' | tx }}
       } @else {
-        Dar acceso
+        {{ 'security.giveAccess' | tx }}
       }
     </button>
   </ng-container>
@@ -239,21 +238,19 @@
 <app-modal
   [isOpen]="!!temporaryPassword()"
   (isOpenChange)="!$event && temporaryPassword.set(null)"
-  [title]="temporaryPassword()?.reset ? 'Acceso restablecido' : 'Cuenta creada'"
+  [title]="temporaryPassword()?.reset ? ('security.accessReset' | tx) : ('security.accountCreated' | tx)"
   width="sm"
 >
   @if (temporaryPassword(); as datum) {
     <div class="flex flex-col gap-3">
       <p class="m-0 text-muted">
-        Entrégale a <strong class="text-text">{{ datum.email }}</strong> esta contraseña temporal
-        por un medio seguro (en persona o por teléfono). Al entrar tendrá que crear una propia.
+        {{ 'security.give' | tx }} <strong class="text-text">{{ datum.email }}</strong> {{ 'security.temporaryPasswordThroughSecureChannel' | tx }}
       </p>
       @if (datum.deactivatedVerification) {
         <div class="ui-alert is-info">
           <app-icon name="shield" [size]="17" />
           <span
-            >Su verificación en dos pasos quedó desactivada. Recomiéndale activarla otra vez desde
-            Mi perfil.</span
+            >{{ 'security.theirTwoStepVerificationWas' | tx }}</span
           >
         </div>
       }
@@ -262,7 +259,7 @@
         <button
           type="button"
           class="ui-icon-btn"
-          aria-label="Copiar la contraseña"
+          [attr.aria-label]="'security.copyPassword' | tx"
           (click)="copyPassword()"
         >
           <app-icon name="copy" [size]="17" />
@@ -271,14 +268,14 @@
       <div class="ui-alert is-warn">
         <app-icon name="triangle-alert" [size]="17" />
         <span
-          >Por seguridad <strong>no la volveremos a mostrar</strong>. Cópiala antes de cerrar.</span
+          >{{ 'security.security' | tx }} <strong>{{ 'security.weWillNotShowAgain' | tx }}</strong>{{ 'security.copyBeforeClosing' | tx }}</span
         >
       </div>
     </div>
   }
   <ng-container pie>
     <button type="button" class="ui-btn ui-btn-primary" (click)="temporaryPassword.set(null)">
-      Ya la copié
+      {{ 'security.iAlreadyCopied' | tx }}
     </button>
   </ng-container>
 </app-modal>
@@ -287,7 +284,7 @@
 <app-modal
   [isOpen]="!!editing()"
   (isOpenChange)="!$event && editing.set(null)"
-  title="Cambiar acceso"
+  [title]="'extra.changeAccess' | tx"
   [subtitle]="editing() ? fullName(editing()!) + ' · ' + editing()!.email : ''"
   width="sm"
 >
@@ -298,7 +295,7 @@
     (ngSubmit)="saveAccess()"
   >
     <div class="ui-field">
-      <label class="ui-label" for="access-role">Perfil</label>
+      <label class="ui-label" for="access-role">{{ 'security.role' | tx }}</label>
       <select id="access-role" class="ui-select" formControlName="publicIdRole">
         @for (p of roles(); track p.publicId) {
           <option [value]="p.publicId">{{ p.name }}</option>
@@ -307,18 +304,18 @@
     </div>
     <label class="ui-check">
       <input type="checkbox" formControlName="active" />
-      Puede entrar a esta empresa
+      {{ 'security.canSignCompany' | tx }}
     </label>
   </form>
   <ng-container pie>
-    <button type="button" class="ui-btn ui-btn-ghost" (click)="editing.set(null)">Cancelar</button>
+    <button type="button" class="ui-btn ui-btn-ghost" (click)="editing.set(null)">{{ 'common.cancel' | tx }}</button>
     <button
       type="submit"
       form="form-access"
       class="ui-btn ui-btn-primary"
       [disabled]="accessSaving()"
     >
-      Guardar
+      {{ 'common.save' | tx }}
     </button>
   </ng-container>
 </app-modal>

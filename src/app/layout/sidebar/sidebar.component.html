@@ -2,20 +2,20 @@
 <a
   appBrand
   routerLink="/start"
-  aria-label="InvoiceSystem — Inicio"
+  [attr.aria-label]="'layout.invoicesystemStart' | tx"
   (click)="onChooseScreen()"
 ></a>
 
 <div class="app-sidebar-body ui-scroll">
   <!-- Buscador del menú -->
   <div class="app-menu-search" role="search">
-    <label for="menu-filter" class="sr-only">Buscar en el menú</label>
+    <label for="menu-filter" class="sr-only">{{ 'layout.searchMenu' | tx }}</label>
     <app-icon name="search" [size]="15" class="app-menu-search-icon" />
     <input
       #searchInput
       id="menu-filter"
       type="search"
-      placeholder="Buscar en el menú…"
+      [placeholder]="'layout.searchMenu2' | tx"
       autocomplete="off"
       spellcheck="false"
       aria-controls="main-menu"
@@ -26,14 +26,14 @@
     <kbd aria-hidden="true" [hidden]="filtering()">Ctrl K</kbd>
   </div>
 
-  <nav aria-label="Navegación principal">
+  <nav [attr.aria-label]="'layout.mainNavigation' | tx">
     <ul class="app-menu" id="main-menu">
       @for (item of menu(); track item.id) {
         <ng-container *ngTemplateOutlet="node; context: { $implicit: item, level: 1 }" />
       }
     </ul>
     @if (filtering() && menu().length === 0) {
-      <p class="app-menu-empty">Sin resultados para «{{ filter().trim() }}»</p>
+      <p class="app-menu-empty">{{ 'layout.noResults' | tx: { filter: (filter().trim()) } }}</p>
     }
   </nav>
 </div>

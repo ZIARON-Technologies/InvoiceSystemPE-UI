@@ -9,10 +9,12 @@ import { errorMessage } from '../../../../core/utils/api-errors';
 import { applyErrorsApi, fieldError } from '../../../../core/utils/forms';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 @Component({
   selector: 'app-series',
-  imports: [ReactiveFormsModule, IconComponent, ModalComponent],
+  imports: [TxPipe, ReactiveFormsModule, IconComponent, ModalComponent],
   templateUrl: './series.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -58,7 +60,7 @@ export class SeriesComponent {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        this.error.set(errorMessage(error, 'No pudimos cargar las series.'));
+        this.error.set(errorMessage(error, tx('series.weCouldNotLoadSeries')));
         this.loading.set(false);
       },
     });
@@ -77,9 +79,9 @@ export class SeriesComponent {
     const value = this.form.getRawValue();
     const data: DocumentSeriesData = { ...value, code: value.code.trim().toUpperCase() };
     const confirmed = await this.confirm.ask({
-      title: '¿Crear la serie?',
-      message: `Se creará la serie ${data.code}. Después ya no podrás cambiar su código.`,
-      accept: 'Sí, crear serie',
+      title: tx('series.createSeries2'),
+      message: tx('series.seriesWillCreatedAfterwardsWill', { code: data.code }),
+      accept: tx('series.yesCreateSeries'),
     });
     if (!confirmed) return;
     this.saving.set(true);
@@ -91,8 +93,8 @@ export class SeriesComponent {
         const next = completeNumber(series.code, series.numberNext);
         this.toast.show(
           series.lastNumber > 0
-            ? `Serie ${series.code} creada. Tu próxima ${type} será la ${next}.`
-            : `Serie ${series.code} creada. Tu primera ${type} será la ${next}.`,
+            ? tx('series.seriesCreatedNextWill', { code: series.code, type: type, next: next })
+            : tx('series.seriesCreatedFirstWill', { code: series.code, type: type, next: next }),
           'ok',
         );
         this.reload();
@@ -116,8 +118,8 @@ export class SeriesComponent {
         );
         this.toast.show(
           updated.active
-            ? `Serie ${updated.code} activada.`
-            : `Serie ${updated.code} desactivada.`,
+            ? tx('series.seriesActivated', { code: updated.code })
+            : tx('series.seriesDeactivated', { code: updated.code }),
           'ok',
         );
       },
@@ -127,10 +129,10 @@ export class SeriesComponent {
 
   protected fieldError(name: 'documentType' | 'code' | 'lastNumber'): string | null {
     return fieldError(this.form.controls[name], this.sent(), {
-      required: 'Este dato es obligatorio.',
-      pattern: 'Escribe cuatro letras o números.',
-      min: 'Debe ser 0 o mayor.',
-      max: 'El número es demasiado alto.',
+      required: tx('common.fieldRequired'),
+      pattern: tx('series.enterFourLettersNumbers'),
+      min: tx('series.must0Greater'),
+      max: tx('series.numberTooHigh'),
     });
   }
 }

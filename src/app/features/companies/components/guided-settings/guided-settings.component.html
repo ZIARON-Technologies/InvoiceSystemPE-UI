@@ -1,18 +1,17 @@
 <section class="mx-auto flex w-full max-w-4xl flex-col gap-4">
   <header class="ui-card p-5 sm:p-7">
-    <p class="m-0 text-sm font-semibold text-primary">Configuración inicial</p>
+    <p class="m-0 text-sm font-semibold text-primary">{{ 'common.initialSetup' | tx }}</p>
     <h2 class="mt-1 mb-2 font-display text-2xl font-semibold tracking-tight">
-      Dejemos lista tu empresa
+      {{ 'companies.letSGetCompanyReady' | tx }}
     </h2>
     <p class="m-0 max-w-2xl text-muted">
-      Tu empresa ya está registrada. Las series y el certificado puedes configurarlos ahora o más
-      adelante; serán obligatorios recién antes de emitir comprobantes electrónicos.
+      {{ 'companies.companyRegisteredCanSetUp' | tx }}
     </p>
   </header>
 
   @if (loading()) {
     <div class="ui-empty">
-      <app-icon name="loader-circle" [size]="22" class="ui-spin" />Revisando tu configuración…
+      <app-icon name="loader-circle" [size]="22" class="ui-spin" />{{ 'companies.checkingSetup' | tx }}
     </div>
   } @else if (error(); as message) {
     <div class="ui-alert is-err">
@@ -21,7 +20,7 @@
         class="ui-btn ui-btn-ghost ui-btn-sm"
         (click)="reload()"
       >
-        Reintentar
+        {{ 'common.retry' | tx }}
       </button>
     </div>
   } @else {
@@ -31,11 +30,11 @@
           ><app-icon name="circle-check" [size]="20"
         /></span>
         <div class="min-w-0 flex-1">
-          <strong class="block">1. Empresa registrada</strong
-          ><span class="text-sm text-muted">{{ nameCompany() }} está lista para trabajar.</span>
+          <strong class="block">{{ 'companies.n1CompanyRegistered' | tx }}</strong
+          ><span class="text-sm text-muted">{{ 'companies.readyWork' | tx: { nameCompany: (nameCompany()) } }}</span>
         </div>
         <a routerLink="/settings/company" class="ui-btn ui-btn-ghost ui-btn-sm"
-          >Revisar datos</a
+          >{{ 'companies.reviewDetails' | tx }}</a
         >
       </li>
       <li
@@ -50,12 +49,12 @@
           ><app-icon [name]="listSeries() ? 'circle-check' : 'list-ordered'" [size]="20"
         /></span>
         <div class="min-w-0 flex-1">
-          <strong class="block">2. Series y numeración</strong
+          <strong class="block">{{ 'companies.n2SeriesNumbering' | tx }}</strong
           ><span class="text-sm text-muted">
             @if (listSeries()) {
-              Ya tienes al menos una serie activa.
+              {{ 'companies.alreadyHaveLeastOneActive' | tx }}
             } @else {
-              Crea una serie para facturas, boletas u otros comprobantes que emitirás.
+              {{ 'companies.createSeriesInvoicesReceiptsOther' | tx }}
             }
           </span>
         </div>
@@ -64,7 +63,7 @@
           class="ui-btn"
           [class.ui-btn-primary]="!listSeries()"
           [class.ui-btn-ghost]="listSeries()"
-          >{{ listSeries() ? 'Ver series' : 'Configurar ahora' }}</a
+          >{{ listSeries() ? ('companies.viewSeries' | tx) : ('companies.setUpNow' | tx) }}</a
         >
       </li>
       <li
@@ -79,12 +78,12 @@
           ><app-icon [name]="readyCertificate() ? 'circle-check' : 'shield-check'" [size]="20"
         /></span>
         <div class="min-w-0 flex-1">
-          <strong class="block">3. Certificado digital y usuario SOL</strong
+          <strong class="block">{{ 'companies.n3DigitalCertificateSolUser' | tx }}</strong
           ><span class="text-sm text-muted">
             @if (readyCertificate()) {
-              Tus credenciales de emisión están configuradas.
+              {{ 'companies.issuingCredentialsAreConfigured' | tx }}
             } @else {
-              Puedes cargar tus credenciales ahora o hacerlo cuando estés listo para emitir.
+              {{ 'companies.canUploadCredentialsNowWhen' | tx }}
             }
           </span>
         </div>
@@ -93,45 +92,43 @@
           class="ui-btn"
           [class.ui-btn-primary]="!readyCertificate()"
           [class.ui-btn-ghost]="readyCertificate()"
-          >{{ readyCertificate() ? 'Ver certificado' : 'Configurar ahora' }}</a
+          >{{ readyCertificate() ? ('companies.viewCertificate' | tx) : ('companies.setUpNow' | tx) }}</a
         >
       </li>
     </ol>
 
     <!-- Paso recomendado (no bloquea): proteger la cuenta de quien administra la empresa. -->
     <app-account-security
-      subtitle="Recomendado, no obligatorio: activa la verificación en dos pasos para que nadie más pueda emitir con tu cuenta."
+      [subtitle]="'extra.recommendedNotRequiredTurnTwo' | tx"
     />
 
     <div class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
       <div class="min-w-0 flex-1">
-        <strong class="block">Guía rápida para empezar</strong
+        <strong class="block">{{ 'companies.quickStartGuide' | tx }}</strong
         ><span class="text-sm text-muted"
-          >Registra tus datos, prepara series y certificado, y emite solo cuando SUNAT acepte el
-          comprobante.</span
+          >{{ 'companies.registerDetailsPrepareSeriesCertificate' | tx }}</span
         >
       </div>
-      <a routerLink="/sales/issue" class="ui-btn ui-btn-ghost">Ver cómo emitir</a>
+      <a routerLink="/sales/issue" class="ui-btn ui-btn-ghost">{{ 'companies.seeHowIssue' | tx }}</a>
     </div>
 
     @if (readyForIssue()) {
       <div class="ui-alert is-ok">
         <app-icon name="circle-check" [size]="18" /><span
-          ><strong class="block">Todo listo para emitir</strong>Ya puedes registrar clientes y
-          productos o crear tu primer comprobante electrónico.</span
+          ><strong class="block">{{ 'companies.allSetIssue' | tx }}</strong>{{ 'companies.canNowRegisterCustomersProducts' | tx }}</span
         ><a routerLink="/sales/issue" class="ui-btn ui-btn-primary ui-btn-sm"
-          >Emitir comprobante</a
+          >{{ 'common.issueDocument' | tx }}</a
         >
       </div>
     } @else {
       <div class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <div class="min-w-0 flex-1">
-          <strong class="block">¿Prefieres continuar después?</strong
+          <strong class="block">{{ 'companies.wouldRatherContinueLater' | tx }}</strong
           ><span class="text-sm text-muted"
-            >No perderás nada. Estas opciones seguirán disponibles en Configuración.</span
+            >{{ 'companies.willNotLoseAnythingThese' | tx }}</span
           >
         </div>
-        <a routerLink="/start" class="ui-btn ui-btn-ghost">Ir al panel</a>
+        <a routerLink="/start" class="ui-btn ui-btn-ghost">{{ 'companies.goDashboard' | tx }}</a>
       </div>
     }
   }

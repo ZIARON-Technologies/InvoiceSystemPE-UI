@@ -10,7 +10,8 @@ import {
   PickerKind,
   PickerValueType,
 } from '../../../../core/models/date-picker.model';
-
+
+import { tx } from '../../../../core/i18n/tx';
 // ─── Especificación por tipo ──────────────────────────────────────────────────
 
 /**
@@ -27,14 +28,14 @@ export const PICKER_SPECS: Record<PickerKind, PickerSpec> = {
   date: { mask: '99/99/9999', placeholder: 'dd/mm/aaaa', icon: 'calendar' },
   datetime: {
     mask: '99/99/9999 99:99',
-    placeholder: 'dd/mm/aaaa hh:mm',
+    get placeholder() { return tx('shared.ddMmYyyyHhMm'); },
     icon: 'calendar-clock',
   },
   time: { mask: '99:99', placeholder: 'hh:mm', icon: 'clock-3' },
   month: { mask: '99/9999', placeholder: 'mm/aaaa', icon: 'calendar-days' },
   range: {
     mask: '99/99/9999 - 99/99/9999',
-    placeholder: 'dd/mm/aaaa - dd/mm/aaaa',
+    get placeholder() { return tx('shared.ddMmYyyyDdMm'); },
     icon: 'calendar-range',
   },
 };
@@ -397,16 +398,16 @@ export function valueKey(value: unknown): string {
 // ─── Errores ──────────────────────────────────────────────────────────────────
 
 export const DEFAULT_PICKER_MESSAGES: PickerErrorMessages = {
-  dateFormat: 'Fecha incompleta. Escríbela así: {format}.',
-  dateInvalid: 'El valor {value} no es válido.',
-  dateDisabled: 'La fecha {value} no está disponible.',
-  dateMin: 'Debe ser igual o posterior a {limit}.',
-  dateMax: 'Debe ser igual o anterior a {limit}.',
-  timeMin: 'La hora debe ser igual o posterior a {limit}.',
-  timeMax: 'La hora debe ser igual o anterior a {limit}.',
-  rangeOrder: 'La fecha inicial no puede ser posterior a la final.',
-  rangeIncomplete: 'Completa la fecha inicial y la final.',
-  rangeMaxDays: 'El rango no puede superar {limit} días.',
+  get dateFormat() { return tx('shared.incompleteDateWriteLike'); },
+  get dateInvalid() { return tx('shared.valueNotValid'); },
+  get dateDisabled() { return tx('shared.dateNotAvailable'); },
+  get dateMin() { return tx('shared.mustAfter'); },
+  get dateMax() { return tx('shared.mustBefore'); },
+  get timeMin() { return tx('shared.timeMustAfter'); },
+  get timeMax() { return tx('shared.timeMustBefore'); },
+  get rangeOrder() { return tx('shared.startDateCannotAfterEnd'); },
+  get rangeIncomplete() { return tx('shared.fillStartEndDates'); },
+  get rangeMaxDays() { return tx('shared.rangeCannotExceedDays'); },
 };
 
 /** Mensaje del error, con `{format}`, `{value}` y `{limit}` reemplazados. */
@@ -439,35 +440,35 @@ export const DEFAULT_RANGE_PRESETS: DateRangePreset[] = [
     },
   },
   {
-    label: 'Ayer',
+    get label() { return tx('shared.yesterday'); },
     range: () => {
       const yesterday = addDays(startOfDay(new Date()), -1);
       return [yesterday, yesterday];
     },
   },
   {
-    label: 'Últimos 7 días',
+    get label() { return tx('shared.last7Days'); },
     range: () => {
       const today = startOfDay(new Date());
       return [addDays(today, -6), today];
     },
   },
   {
-    label: 'Últimos 30 días',
+    get label() { return tx('shared.last30Days'); },
     range: () => {
       const today = startOfDay(new Date());
       return [addDays(today, -29), today];
     },
   },
   {
-    label: 'Este mes',
+    get label() { return tx('shared.month'); },
     range: () => {
       const today = new Date();
       return [startOfMonth(today), endOfMonth(today)];
     },
   },
   {
-    label: 'Mes anterior',
+    get label() { return tx('shared.lastMonth'); },
     range: () => {
       const today = new Date();
       const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
@@ -475,7 +476,7 @@ export const DEFAULT_RANGE_PRESETS: DateRangePreset[] = [
     },
   },
   {
-    label: 'Este año',
+    get label() { return tx('shared.year'); },
     range: () => {
       const year = new Date().getFullYear();
       return [new Date(year, 0, 1), new Date(year, 11, 31)];

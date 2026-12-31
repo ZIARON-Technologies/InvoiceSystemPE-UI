@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 import { IconComponent } from '../icon/icon.component';
-
+
+import { TxPipe } from '../../../core/i18n/tx.pipe';
+import { tx } from '../../../core/i18n/tx';
 /** Situación de un paso del inicio: ya hecho, el que se está haciendo, dejado para después o por hacer. */
 export type StepStatus = 'done' | 'current' | 'skipped' | 'pending';
 
@@ -14,12 +16,12 @@ export interface StartStep {
 
 /** Textos de los pasos del inicio, en orden: cuenta, empresa, series y certificado. */
 export const START_STEP_TEXTS = [
-  { title: 'Tu cuenta', detail: 'Tus datos y el código que te enviamos al correo.' },
-  { title: 'Tu empresa', detail: 'Escribe el RUC y completamos los datos desde SUNAT.' },
-  { title: 'Series', detail: 'Las de tus facturas y boletas. Puedes hacerlo después.' },
+  { get title() { return tx('shared.account'); }, get detail() { return tx('shared.detailsCodeWeSentEmail'); } },
+  { get title() { return tx('shared.company'); }, get detail() { return tx('shared.enterRucWeFillDetails'); } },
+  { get title() { return tx('common.series2'); }, get detail() { return tx('shared.onesInvoicesReceiptsCanDo'); } },
   {
-    title: 'Certificado digital',
-    detail: 'Tu certificado y clave SOL para enviar a SUNAT. Puedes hacerlo después.',
+    get title() { return tx('common.digitalCertificate'); },
+    get detail() { return tx('shared.certificateSolPasswordSendSunat'); },
   },
 ] as const;
 
@@ -30,9 +32,9 @@ export const START_STEP_TEXTS = [
  */
 @Component({
   selector: 'app-start-steps',
-  imports: [IconComponent],
+  imports: [TxPipe, IconComponent],
   template: `
-    <ol class="auth-aside-steps" aria-label="Pasos para empezar">
+    <ol class="auth-aside-steps" [attr.aria-label]="'shared.stepsGetStarted' | tx">
       @for (step of steps(); track step.title; let i = $index) {
         <li
           [class]="'is-' + step.status"
@@ -49,9 +51,9 @@ export const START_STEP_TEXTS = [
             ><strong
               >{{ step.title }}
               @if (step.status === 'done') {
-                <span class="sr-only">(hecho)</span>
+                <span class="sr-only">{{ 'shared.done' | tx }}</span>
               } @else if (step.status === 'skipped') {
-                <small>Para después</small>
+                <small>{{ 'shared.later' | tx }}</small>
               }</strong
             >{{ step.detail }}</span
           >

@@ -7,7 +7,9 @@ import {
 } from '../../../../core/services/api/platform.api';
 import { errorMessage } from '../../../../core/utils/api-errors';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 /** Un indicador que se dibuja como columnas por mes. */
@@ -21,26 +23,26 @@ interface Series {
 const SERIES: readonly Series[] = [
   {
     key: 'newAccounts',
-    title: 'Cuentas nuevas',
-    help: 'Registros del mes',
+    get title() { return tx('platform.newAccounts'); },
+    get help() { return tx('platform.signUpsMonth'); },
     soles: false,
   },
   {
     key: 'firstSubscriptions',
-    title: 'Primeras contrataciones',
-    help: 'Cuentas que pagaron su primer plan',
+    get title() { return tx('platform.firstSubscriptions'); },
+    get help() { return tx('platform.accountsPaidTheirFirstPlan'); },
     soles: false,
   },
   {
     key: 'expiredWithoutRenew',
-    title: 'Vencidas sin renovar',
-    help: 'Último plan pagado terminó en el mes',
+    get title() { return tx('platform.expiredWithoutRenewal'); },
+    get help() { return tx('platform.lastPaidPlanEndedMonth'); },
     soles: false,
   },
   {
     key: 'gatewayCharged',
-    title: 'Cobrado por pasarela',
-    help: 'Pagos verificados menos devoluciones (S/)',
+    get title() { return tx('platform.chargedGateway'); },
+    get help() { return tx('platform.verifiedPaymentsMinusRefundsS'); },
     soles: true,
   },
 ];
@@ -52,15 +54,15 @@ const SERIES: readonly Series[] = [
  */
 @Component({
   selector: 'app-platform-trends',
-  imports: [DecimalPipe, IconComponent],
+  imports: [TxPipe, DecimalPipe, IconComponent],
   template: `
     <section class="ui-card" aria-labelledby="trends-title">
       <div class="ui-card-header">
         <span class="ui-kpi-icon"><app-icon name="chart-column" [size]="17" /></span>
         <div class="min-w-0 flex-1">
-          <h2 class="ui-card-title" id="trends-title">Cómo va el negocio</h2>
+          <h2 class="ui-card-title" id="trends-title">{{ 'platform.howBusinessDoing' | tx }}</h2>
           <div class="ui-card-subtitle">
-            Últimos 12 meses (hora de Perú). El mes actual va hasta hoy.
+            {{ 'platform.last12MonthsPeruTime' | tx }}
           </div>
         </div>
       </div>
@@ -69,7 +71,7 @@ const SERIES: readonly Series[] = [
           <div class="ui-alert is-err" role="alert">{{ e }}</div>
         </div>
       } @else if (data() === null) {
-        <div class="ui-empty">Cargando…</div>
+        <div class="ui-empty">{{ 'common.loading' | tx }}</div>
       } @else {
         <div class="grid gap-4 p-[1.15rem] sm:grid-cols-2 xl:grid-cols-4">
           @for (s of series; track s.key) {
@@ -80,7 +82,7 @@ const SERIES: readonly Series[] = [
                 <span class="block text-xs text-dim">{{ s.help }}</span>
                 <span class="block font-display text-lg font-semibold">
                   {{ s.soles ? 'S/ ' : '' }}{{ current(s) | number: (s.soles ? '1.2-2' : '1.0-0') }}
-                  <span class="text-xs font-normal text-dim">este mes</span>
+                  <span class="text-xs font-normal text-dim">{{ 'platform.month2' | tx }}</span>
                 </span>
               </figcaption>
               <div class="flex h-24 items-end gap-[2px] border-b border-line" role="list">
@@ -112,18 +114,18 @@ const SERIES: readonly Series[] = [
           }
         </div>
         <details class="border-t border-line px-[1.15rem] py-3">
-          <summary class="cursor-pointer text-sm font-medium">Ver como tabla</summary>
+          <summary class="cursor-pointer text-sm font-medium">{{ 'platform.viewAsTable' | tx }}</summary>
           <div class="ui-table-wrap mt-3">
             <table class="ui-table">
               <thead>
                 <tr>
-                  <th scope="col">Mes</th>
-                  <th scope="col" class="text-right">Cuentas nuevas</th>
-                  <th scope="col" class="text-right">Primeras contrataciones</th>
-                  <th scope="col" class="text-right">Vencidas sin renovar</th>
-                  <th scope="col" class="text-right">Períodos aplicados</th>
-                  <th scope="col" class="text-right">Importe de períodos (S/)</th>
-                  <th scope="col" class="text-right">Cobrado por pasarela (S/)</th>
+                  <th scope="col">{{ 'platform.month' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.newAccounts' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.firstSubscriptions' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.expiredWithoutRenewal' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.appliedPeriods' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.periodAmountS' | tx }}</th>
+                  <th scope="col" class="text-right">{{ 'platform.chargedGatewayS' | tx }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,7 +144,7 @@ const SERIES: readonly Series[] = [
             </table>
           </div>
           <p class="m-0 mt-2 text-xs text-dim">
-            El importe de períodos incluye transferencias aprobadas y no es ingreso conciliado.
+            {{ 'platform.periodAmountIncludesApprovedTransfers' | tx }}
           </p>
         </details>
       }
@@ -168,7 +170,7 @@ export class PlatformTrendsComponent {
   constructor() {
     this.api.trends(12).subscribe({
       next: (data) => this.data.set(data),
-      error: (e) => this.error.set(errorMessage(e, 'No pudimos cargar las tendencias.')),
+      error: (e) => this.error.set(errorMessage(e, tx('platform.weCouldNotLoadTrends'))),
     });
   }
 

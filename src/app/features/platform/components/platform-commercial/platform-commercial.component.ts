@@ -20,7 +20,9 @@ import { formatNumber, readNumber } from '../../../../core/utils/numbers';
 import { DatePickerComponent } from '../../../../shared/components/date-picker';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
-
+
+import { TxPipe } from '../../../../core/i18n/tx.pipe';
+import { tx } from '../../../../core/i18n/tx';
 type Tab = 'plans' | 'coupons' | 'destinations' | 'entities';
 
 /** Inicio del día en Perú (UTC−5) expresado en UTC. */
@@ -40,7 +42,7 @@ const integer = (value: string): number | null => {
  */
 @Component({
   selector: 'app-platform-commercial',
-  imports: [
+  imports: [TxPipe, 
     DatePipe,
     DecimalPipe,
     ReactiveFormsModule,
@@ -139,9 +141,9 @@ export class PlatformCommercialComponent {
     const control = groups[form].get(field);
     return control
       ? fieldError(control, this.sent(), {
-          required: 'Completa este campo.',
-          maxlength: 'Es demasiado largo.',
-          pattern: 'Revisa el formato.',
+          required: tx('platform.fillField'),
+          maxlength: tx('common.tooLong'),
+          pattern: tx('platform.checkFormat'),
         })
       : null;
   }
@@ -152,7 +154,7 @@ export class PlatformCommercialComponent {
 
   private load(): void {
     this.error.set(null);
-    const error = (e: unknown) => this.error.set(errorMessage(e, 'No pudimos cargar los datos.'));
+    const error = (e: unknown) => this.error.set(errorMessage(e, tx('platform.weCouldNotLoadData')));
     switch (this.tab()) {
       case 'plans':
         this.api.plans().subscribe({ next: (v) => this.plans.set(v), error });
@@ -189,7 +191,7 @@ export class PlatformCommercialComponent {
   private failure(form: FormGroup, e: unknown): void {
     this.busy.set(false);
     if (!applyErrorsApi(form, e)) {
-      this.errorModal.set(errorMessage(e, 'No se pudo guardar.'));
+      this.errorModal.set(errorMessage(e, tx('platform.couldNotSaved')));
     }
   }
 
@@ -221,10 +223,10 @@ export class PlatformCommercialComponent {
       .map((b) => b.trim())
       .filter(Boolean);
     const ok = await this.confirm.ask({
-      title: `¿Guardar el plan ${f.name}?`,
+      title: tx('platform.savePlan', { name: f.name }),
       message:
-        'Las órdenes y períodos ya contratados conservan sus condiciones; el cambio vale para nuevas contrataciones.',
-      accept: 'Sí, guardar',
+        tx('extra.ordersPeriodsAlreadySubscribedKeep'),
+      accept: tx('common.yesSave'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -244,7 +246,7 @@ export class PlatformCommercialComponent {
       .subscribe({
         next: () => {
           if (benefits.join('\n') === p.benefits.join('\n')) {
-            this.finish(this.modalPlan, 'Plan guardado.');
+            this.finish(this.modalPlan, tx('platform.planSaved'));
             return;
           }
           // Guardar el plan cambia su versión: se lee la nueva antes de reemplazar los beneficios.
@@ -252,7 +254,7 @@ export class PlatformCommercialComponent {
             next: (plans) => {
               const version = plans.find((x) => x.code === p.code)?.version ?? null;
               this.api.updateBenefits(p.code, benefits, version).subscribe({
-                next: () => this.finish(this.modalPlan, 'Plan y beneficios guardados.'),
+                next: () => this.finish(this.modalPlan, tx('platform.planBenefitsSaved')),
                 error: (e) => this.failure(this.formPlan, e),
               });
             },
@@ -274,18 +276,21 @@ export class PlatformCommercialComponent {
     const f = this.couponForm.getRawValue();
     const percentage = readNumber(f.percentage);
     if (this.couponForm.invalid || percentage === null || percentage <= 0 || percentage > 100) {
-      this.errorModal.set('Revisa el código y un porcentaje entre 0 y 100.');
+      this.errorModal.set(tx('platform.checkCodePercentageBetween0'));
       return;
     }
     const duration = f.typeDuration === 'forever' ? null : integer(f.duration);
+    const term =
+      f.typeDuration === 'forever'
+        ? tx('platform.asLongAsSubscriptionLasts')
+        : f.typeDuration === 'months'
+          ? tx('platform.monthS2', { duration: duration })
+          : tx('platform.dayS2', { duration: duration });
+    const planNote = f.planCode ? tx('platform.plan', { planCode: f.planCode }) : '';
     const ok = await this.confirm.ask({
-      title: `¿Crear el cupón ${f.code.trim().toUpperCase()}?`,
-      message: `Descuento de ${percentage}% ${
-        f.typeDuration === 'forever'
-          ? 'mientras dure la suscripción'
-          : `por ${duration} ${f.typeDuration === 'months' ? 'mes(es)' : 'día(s)'}`
-      }${f.planCode ? ` en el plan ${f.planCode}` : ''}.`,
-      accept: 'Sí, crear',
+      title: tx('platform.createCoupon2', { code: f.code.trim().toUpperCase() }),
+      message: tx('platform.discount2', { percentage: percentage, term: term, planNote: planNote }),
+      accept: tx('common.yesCreate'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -302,22 +307,22 @@ export class PlatformCommercialComponent {
         publicIdAccount: null,
       })
       .subscribe({
-        next: () => this.finish(this.couponModal, 'Cupón creado.'),
+        next: () => this.finish(this.couponModal, tx('platform.couponCreated')),
         error: (e) => this.failure(this.couponForm, e),
       });
   }
 
   protected async deactivateCoupon(c: Coupon): Promise<void> {
     const ok = await this.confirm.ask({
-      title: `¿Desactivar el cupón ${c.code}?`,
-      message: 'Ya no se podrá usar en nuevas órdenes. Los descuentos ya aplicados se conservan.',
-      accept: 'Sí, desactivar',
+      title: tx('platform.deactivateCoupon', { code: c.code }),
+      message: tx('platform.canNoLongerUsedNew'),
+      accept: tx('common.yesDeactivate'),
       danger: true,
     });
     if (!ok) return;
     this.api.deactivateCoupon(c.publicId).subscribe({
       next: () => {
-        this.toast.show('Cupón desactivado.', 'ok');
+        this.toast.show(tx('platform.couponDeactivated'), 'ok');
         this.load();
       },
       error: (e) => this.toast.show(errorMessage(e), 'err'),
@@ -325,9 +330,9 @@ export class PlatformCommercialComponent {
   }
 
   protected couponDuration(c: Coupon): string {
-    if (c.durationMonths) return `${c.durationMonths} mes(es)`;
-    if (c.durationDays) return `${c.durationDays} día(s)`;
-    return 'Sin límite';
+    if (c.durationMonths) return tx('platform.monthS3', { durationMonths: c.durationMonths });
+    if (c.durationDays) return tx('platform.dayS3', { durationDays: c.durationDays });
+    return tx('platform.noLimit');
   }
 
   // ---------- Destinos ----------
@@ -342,9 +347,9 @@ export class PlatformCommercialComponent {
     const f = this.destinationForm.getRawValue();
     const entity = this.entities().find((e) => e.code === f.entityCode);
     const ok = await this.confirm.ask({
-      title: '¿Agregar la cuenta de destino?',
-      message: `${entity?.name ?? f.entityCode} · ${f.accountNumber.trim()} a nombre de ${f.holder.trim()}. Se ofrecerá a los clientes para pagar por transferencia.`,
-      accept: 'Sí, agregar',
+      title: tx('platform.addDestinationAccount'),
+      message: tx('platform.nameWillOfferedCustomersPay', { entityCode: entity?.name ?? f.entityCode, accountNumber: f.accountNumber.trim(), holder: f.holder.trim() }),
+      accept: tx('platform.yesAdd'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -357,22 +362,22 @@ export class PlatformCommercialComponent {
         cci: nullOText(f.cci),
       })
       .subscribe({
-        next: () => this.finish(this.destinationModal, 'Cuenta de destino agregada.'),
+        next: () => this.finish(this.destinationModal, tx('platform.destinationAccountAdded')),
         error: (e) => this.failure(this.destinationForm, e),
       });
   }
 
   protected async deactivateDestination(d: TransferDestination): Promise<void> {
     const ok = await this.confirm.ask({
-      title: '¿Desactivar la cuenta de destino?',
-      message: `${d.entity} · ${d.accountNumber}. No se ofrecerá para pagos nuevos; las constancias ya enviadas se pueden revisar.`,
-      accept: 'Sí, desactivar',
+      title: tx('platform.deactivateDestinationAccount'),
+      message: tx('extra.willNotOfferedNewPayments', { entity: d.entity, accountNumber: d.accountNumber }),
+      accept: tx('common.yesDeactivate'),
       danger: true,
     });
     if (!ok) return;
     this.api.deactivateDestination(d.publicId).subscribe({
       next: () => {
-        this.toast.show('Cuenta de destino desactivada.', 'ok');
+        this.toast.show(tx('platform.destinationAccountDeactivated'), 'ok');
         this.load();
       },
       error: (e) => this.toast.show(errorMessage(e), 'err'),
@@ -400,11 +405,11 @@ export class PlatformCommercialComponent {
     const f = this.entityForm.getRawValue();
     const edited = this.editedEntity();
     const ok = await this.confirm.ask({
-      title: edited ? `¿Guardar ${f.name.trim()}?` : `¿Registrar ${f.name.trim()}?`,
+      title: edited ? tx('platform.save', { name: f.name.trim() }) : tx('platform.register', { name: f.name.trim() }),
       message: edited
-        ? 'El código no cambia. Una entidad inactiva no se ofrece para nuevas cuentas de destino.'
-        : 'El código no se podrá cambiar después. Evita registrar el mismo banco con otro código.',
-      accept: 'Sí, guardar',
+        ? tx('platform.codeDoesNotChangeInactive')
+        : tx('platform.codeCannotChangedLaterAvoid'),
+      accept: tx('common.yesSave'),
     });
     if (!ok) return;
     this.busy.set(true);
@@ -412,7 +417,7 @@ export class PlatformCommercialComponent {
       ? this.api.updateEntity(edited.publicId, f.name.trim(), f.active)
       : this.api.createEntity(f.code.trim().toUpperCase(), f.name.trim());
     request.subscribe({
-      next: () => this.finish(this.entityModal, 'Entidad guardada.'),
+      next: () => this.finish(this.entityModal, tx('platform.bankSaved')),
       error: (e) => this.failure(this.entityForm, e),
     });
   }
